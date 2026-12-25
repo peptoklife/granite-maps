@@ -1,4 +1,4 @@
-/* Trail Cheat: save a piece of the live map in this browser, so the map, its layers and the 3D view open there
+/* Trailcheat: save a piece of the live map in this browser, so the map, its layers and the 3D view open there
    with no signal. Nothing is asked for until the visitor taps Save, and everything stays on the device.
 
    Saved: USGS topo, USGS imagery, the 3D heights, the layer files and the site's own files. NOT saved: the sharper Oregon

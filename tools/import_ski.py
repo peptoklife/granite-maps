@@ -106,13 +106,13 @@ def main():
     html = swap(html, (f'data-base="/{slug}/"', f'data-base="{at}"', 1), ('"/img/favicon.svg"', '"/favicon.svg"', 1),
                 ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1), ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1),
                 ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 5), ('"/img/', '"/ski/app/img/', 1),
-                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trail Cheat map</a>', 1),
+                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trailcheat map</a>', 1),
                 ('<meta name="robots" content="noindex">\n', "", 1), ('d="M36 8 25 3l3 5-3 5z"', 'd="M42 8 22 0l5 8-5 8z"', 1))
     shutil.rmtree(out, ignore_errors=True)
     for k in ("data", "dem", "photo", "topo"):
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
     write(html, out, "index.html")
-    write(json.dumps({"name": f"{name} ski map, Trail Cheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
+    write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
           out, "manifest.webmanifest")

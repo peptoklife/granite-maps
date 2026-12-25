@@ -1,4 +1,4 @@
-/* Trail Cheat: the way back to a marked spot, sharing a spot, and how much a route climbs.
+/* Trailcheat: the way back to a marked spot, sharing a spot, and how much a route climbs.
    Your position is read only after you tap one of these, stays on this device, and is never sent to us. */
 (function () {
   'use strict';

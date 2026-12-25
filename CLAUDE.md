@@ -1,4 +1,4 @@
-# Trail Cheat: rules for anyone (or any AI) working on this site
+# Trailcheat: rules for anyone (or any AI) working on this site
 
 A free, public website of maps for about 50 miles in every direction from the town of
 Granite, Oregon. People open it on a phone, see where they are, switch between topo and
@@ -73,6 +73,17 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   In Idaho: `fetch_land.py` keeps BLM's "Private land" so a tap can say so (never shaded; `fetch_lots.py` and anything that
   draws `land` must skip that kind) and "Military land"; `fetch_lots.py` takes only parcels of about 10 acres or more, shape only;
   BLM routes carry `use` (single track, ATV, UTV) and `note` (BLM's own limit, such as "Closed January 15 - July 31").
+- More Idaho, western Montana and northern Nevada (25 Dec 2026): 20 more areas on the same grid, squares of 0.80 x 0.58 degrees (column edges from -117.40, row edges
+  42.165, 42.745, 43.325 and so on), never overlapping `eaglecap`. Idaho: `mccall`, `yellowpine`, `middlefork`, `challis`, `stanley`, `ketchum`, `salmon`, `losttrail` (the last two
+  are `("ID", "MT")`). Montana: `bitterroot`, `missoula`, `philipsburg`, `anaconda`, `butte`, `pioneer` (`tools/montana.py`). Nevada: `santarosa`, `mountaincity`, `jarbidge`,
+  `paradise`, `tuscarora`, `elko` (`tools/nevada.py`). The north and east of Idaho, the rest of western Montana and 21 squares of northern Nevada are still to do.
+  - A server can send an empty answer without an error: every fetch must check it against the server's own count.
+  - The MVUM service has almost no routes for the Beaverhead-Deerlodge National Forest (`philipsburg`, `anaconda`, `butte`, `pioneer`): keep the warning.
+  - Nevada has no property lines (the state's parcel layer forbids copying; no public county service found) and no BLM route records.
+  - "Tribal land" has its own color and tells people to ask the tribe. It is not in the printed legend yet: add it there before the first sheet that touches a reservation.
+  - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
+  - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
+  - Names with marks the map font lacks (many Indigenous creek names) are drawn without the mark; `vendor/fonts/.../768-1023.pbf` and `8192-8447.pbf` are empty on purpose, so the request does not fail.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -142,7 +153,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   One map leads to everything (the owner's rule, 25 Dec 2026): the main map draws the runs on the resort's own map and the lifts (`ski_runs`, `ski_lifts`, group `ski`, on by default,
   written by the import tool, then `build_layers.py`), a badge shows from far out, and its popup opens the 3D map, whose header leads back (`map#go=<id>`). The place name in the map's
   header opens the list of places (`#area-open`), and `map#go=<area or resort id>` links straight to one. A new kind of map must be reachable this way too.
-  Each new resort goes in `SKI` in `js/map.js`. Its worker (`ski/<slug>-sw.js`) reaches only its own page;
+  Each new resort goes in `SKI` in `js/map.js`. Brundage Mountain (`/ski/brundage`, 25 Dec 2026) is the second; it has no PDF. Its worker (`ski/<slug>-sw.js`) reaches only its own page;
   like `sw.js`, never delete one that has been published. It needs the same MapLibre as the site (4.7.1). Each resort needs the owner's yes, and so does any PDF. The owner made the Bogus Basin PDF free (release `ski-v1`, never in the repository): import with `--pdf <its address>` or its buttons vanish. `.vercelignore` must keep the slash in `/data`: without it the ski data is not published.
   Keep: unofficial, follow ski patrol, ropes and signs; credits to OpenStreetMap (run and lift data stays under the ODbL), USGS / USDA NAIP, Meta / World Resources Institute.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
@@ -217,7 +228,7 @@ from town (property lines less).
    `tools/make_sheet.py --base topo` makes topo sheets on the USGS topo (6x6 at `--ft 4`, 12x12 at `--ft 8`; published for Granite
    on 25 Dec 2026).
 3. Field-test the PDFs in Avenza and NomadTracks: not done yet.
-4. The site is named "Trail Cheat" (the owner renamed it on 25 Dec 2026; it was "Backroad Country Maps"), because it may grow beyond
+4. The site is named "Trailcheat", one word everywhere (the owner's choice, 25 Dec 2026; it was "Trail Cheat" for a day and "Backroad Country Maps" before), because it may grow beyond
    Granite, possibly to Idaho BLM land. "Granite, Oregon" is the first area. OSIP imagery
    stops at the Oregon line, so an Idaho area needs another imagery source.
 
@@ -288,6 +299,9 @@ from town (property lines less).
     service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
     approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
     classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
+- Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
+  "not a survey", not for mailing lists); Fish, Wildlife & Parks hunting districts (credit them, with the date); BLM's national roads, trails and recreation sites.
+- Nevada sources (checked 25 Dec 2026, addresses in `tools/nevada.py`): BLM Nevada land records (asks to be credited; known to be off in places); Department of Wildlife hunt units.
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.
 

@@ -1,4 +1,4 @@
-/* Trail Cheat: "Stand here and look around". The camera stands on one spot, a little above the ground, and
+/* Trailcheat: "Stand here and look around". The camera stands on one spot, a little above the ground, and
    turns in place, so the hills on the screen can be matched with the hills outside. Heights are drawn as they are (1x).
    MapLibre 4.7.1 has no such view, so this file sets its camera by hand. The version is pinned: check all of this
    again (the names that start with _, nearZ, farZ, terrain.pointCoordinate) before moving to another one. */

@@ -1,6 +1,6 @@
 ---
 name: map-12x12
-description: Make or check a 12x12 mile Trail Cheat sheet. Use whenever a 12x12 map is asked for, changed, reviewed or published.
+description: Make or check a 12x12 mile Trailcheat sheet. Use whenever a 12x12 map is asked for, changed, reviewed or published.
 ---
 
 # 12x12 mile sheet

@@ -1,4 +1,4 @@
-/* Trail Cheat: the 3D view. A button under the zoom buttons turns the hills on and off.
+/* Trailcheat: the 3D view. A button under the zoom buttons turns the hills on and off.
    Off by default, and no elevation is asked for until it is switched on. Heights are drawn taller than they are
    on purpose (EXAGGERATION), and the map says so while 3D is on. */
 (function () {

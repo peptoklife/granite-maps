@@ -1,4 +1,4 @@
-/* Trail Cheat: sun and shade. Where the sun is on a day and time, when the hills let it reach a spot, and which ground on the
+/* Trailcheat: sun and shade. Where the sun is on a day and time, when the hills let it reach a spot, and which ground on the
    map lies in the shade of the hills. Worked out on this device from the ground heights. Trees and clouds are not in it. */
 (function () {
   'use strict';

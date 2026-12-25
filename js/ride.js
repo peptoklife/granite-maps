@@ -1,4 +1,4 @@
-/* Trail Cheat: what can I ride today? Pick a machine and a day: the map shows only the motor routes that the Forest Service and
+/* Trailcheat: what can I ride today? Pick a machine and a day: the map shows only the motor routes that the Forest Service and
    BLM records list as open to it on that day. Roads they say nothing about keep their own colors. */
 (function () {
   'use strict';

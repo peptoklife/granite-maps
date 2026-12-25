@@ -45,7 +45,7 @@ DARK = (0.13, 0.10, 0.08)
 WHITE = (1, 1, 1)
 
 
-LAND_KINDS = ("National forest", "BLM land", "State land", "State park", "State wildlife area")
+LAND_KINDS = ("National forest", "BLM land", "State land", "State park", "State wildlife area", "Local government land")
 
 
 def rgb(hex_color):
@@ -459,7 +459,7 @@ class Sheet:
 
         # public land: national forest, BLM, state and other federal, one light color each
         for key, kinds, opacity in (("landForest", ("National forest",), 0.16), ("landBLM", ("BLM land",), 0.24),
-                                    ("landState", ("State land", "State park", "State wildlife area"), 0.24),
+                                    ("landState", ("State land", "State park", "State wildlife area", "Local government land"), 0.24),
                                     ("landOther", None, 0.24)):
             area([f for f in load("land") if f["properties"].get("kind") != "Private land" and
                   ((f["properties"].get("kind") in kinds) if kinds else f["properties"].get("kind") not in LAND_KINDS)], L[key],
@@ -865,7 +865,7 @@ class Sheet:
         self.legend_strip()
         self.georeference()
         self.doc.set_metadata({"title": f"{a.title} {a.miles:g} x {a.miles:g} mile {'topo' if a.base == 'topo' else 'satellite'} map",
-                               "subject": "Geotagged map for offline use", "producer": "Trail Cheat"})
+                               "subject": "Geotagged map for offline use", "producer": "Trailcheat"})
         self.doc.save(a.out, deflate=True, garbage=3)
         print(f"saved {a.out}: {os.path.getsize(a.out) / 1e6:.1f} MB")
 

@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-119.95, 40.3], [-113.0, 46.6]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-119.95, 40.3], [-111.4, 47.7]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -97,11 +97,11 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'Oregon: Umatilla National Forest side only. Idaho and Nevada: the national forests. Dashed means seasonal: tap the route for dates.',
+      note: 'Oregon: Umatilla National Forest side only. Idaho, Montana and Nevada: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon). Dashed means seasonal: tap the route for dates.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
-      note: 'Who manages the land, from BLM records. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. Tapped military land: access is limited, stay out unless the installation says it is open.',
+      note: 'Who manages the land, from BLM records and, in Montana, the State Library. Boundaries are approximate. No shading means private or not recorded: tap to check. Tribal land: you may need the tribe’s permission to be there. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
@@ -112,14 +112,14 @@
       note: 'Bogus Basin and Brundage Mountain so far. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties. None for the rest of Idaho or for Nevada: tap to see whether land is private.',
+      note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties. In Montana, parcels of about 10 acres or more. None for the rest of Idaho or for Nevada: tap to see whether land is private.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
       samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game, Nevada Department of Wildlife). In Nevada only the units are shown. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Nevada Department of Wildlife). In Montana (deer and elk districts) and Nevada only the units are shown. Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -185,9 +185,9 @@
         // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
         satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
         naip: { type: 'raster', tiles: [NAIP], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
-          attribution: 'Idaho and Nevada imagery: USDA NAIP via USGS The National Map' },
+          attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP via USGS The National Map' },
         naip2: { type: 'raster', tiles: [NAIP], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
-          attribution: 'Idaho and Nevada imagery: USDA NAIP via USGS The National Map' },
+          attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP via USGS The National Map' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -206,7 +206,7 @@
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, Nevada Department of Wildlife, Oregon and Idaho counties, © OpenStreetMap contributors'
+    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife & Parks, Montana State Library, Nevada Department of Wildlife, Oregon and Idaho counties, © OpenStreetMap contributors'
   }), 'bottom-right');
   // Start with the credits folded away on small screens; the full list is in the panel.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
@@ -402,7 +402,7 @@
       // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
       var by = function (forest, blm, state, tribal, other) {
         return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
-          'State land', state, 'State park', state, 'State wildlife area', state, 'Tribal land', tribal, other];
+          'State land', state, 'State park', state, 'State wildlife area', state, 'Local government land', state, 'Tribal land', tribal, other];
       };
       // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded
       var shown = function (v) { return ['case', ['==', ['get', 'kind'], 'Private land'], 0, v]; };
@@ -425,7 +425,9 @@
       add('hunting', { id: 'hunt-line', type: 'line', source: 'hunt_units', layout: ROUND,
         paint: { 'line-color': L.huntUnit, 'line-width': 3, 'line-dasharray': [2.6, 1.5] } });
       add('hunting', { id: 'hunt-label', type: 'symbol', source: 'hunt_units', minzoom: 8,
-        layout: label({ 'text-field': ['concat', ['get', 'name'], ' unit ', ['to-string', ['get', 'num']]],
+        layout: label({ 'text-field': ['case', ['in', ' elk management unit', ['get', 'name']],      // Montana: hunting districts
+          ['concat', ['slice', ['get', 'name'], 0, ['index-of', ' elk management unit', ['get', 'name']]], ' hunting district ', ['to-string', ['get', 'num']]],
+          ['concat', ['get', 'name'], ' unit ', ['to-string', ['get', 'num']]]],
           'text-size': 12.5, 'symbol-spacing': 520, 'text-offset': [0, 1.1] }),
         paint: { 'text-color': '#4a044e', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
     },
@@ -914,7 +916,7 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: Oregon Department of Fish and Wildlife, Idaho Fish and Game, or Nevada Department of Wildlife.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife & Parks, or Nevada Department of Wildlife.');
     } else if (s === 'gates') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -952,7 +954,7 @@
       row(el, 'Land', p.name ? p.kind : '');
       if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       if (p.kind === 'Tribal land') row(el, 'Access', 'You may need the tribe’s permission to be here, to camp, hunt or fish, or to ride. Ask the tribal office first.');
-      row(el, 'Note', 'Land type from BLM records. Boundaries are approximate.');
+      row(el, 'Note', 'Land type from BLM records or, in Montana, the State Library. Boundaries are approximate.');
     } else if (s === 'none') {
       h.textContent = 'Public land';
       row(el, 'Note', 'The county lists this lot as public. The records here do not say who manages it.');
@@ -1275,7 +1277,10 @@
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
       var unit = map.queryRenderedFeatures(e.point, { layers: ['hunt-fill'] })[0];
-      if (unit) row(node, 'Hunting unit', unit.properties.name + ' (unit ' + unit.properties.num + ')');
+      if (unit) {
+        var emu = / elk management unit$/.test(unit.properties.name);
+        row(node, emu ? 'Hunting district' : 'Hunting unit', unit.properties.name + (emu ? ' (district ' : ' (unit ') + unit.properties.num + ')');
+      }
     }
     return node;
   }

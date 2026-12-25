@@ -1,6 +1,6 @@
 {
-  "name": "Trail Cheat",
-  "short_name": "Trail Cheat",
+  "name": "Trailcheat",
+  "short_name": "Trailcheat",
   "description": "Free topo and satellite maps of the backcountry in eastern Oregon and southwest Idaho.",
   "start_url": "map.html",
   "scope": "./",

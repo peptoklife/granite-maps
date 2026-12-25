@@ -1,4 +1,4 @@
-# Trail Cheat
+# Trailcheat
 
 Free backroad maps, starting with the country around Granite, Oregon: topo and satellite, roads, Forest Service
 motor vehicle routes, hiking trails, wilderness and property lines, plus geotagged PDF maps to

@@ -1,4 +1,4 @@
-/* Trail Cheat: ground heights read on the device, for "How much it climbs" and "Sun and shade". The same free tiles the 3D view
+/* Trailcheat: ground heights read on the device, for "How much it climbs" and "Sun and shade". The same free tiles the 3D view
    uses (Terrain Tiles, USGS 3DEP). Nothing is asked of that server until one of the two is opened. Zoom 13 is the finest. */
 (function () {
   'use strict';

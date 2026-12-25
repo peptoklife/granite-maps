@@ -1,6 +1,6 @@
 ---
 name: map-3x3
-description: Make or check a 3x3 mile Trail Cheat sheet. Use whenever a 3x3 map is asked for, changed, reviewed or published.
+description: Make or check a 3x3 mile Trailcheat sheet. Use whenever a 3x3 map is asked for, changed, reviewed or published.
 ---
 
 # 3x3 mile sheet

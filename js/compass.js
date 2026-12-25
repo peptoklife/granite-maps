@@ -1,4 +1,4 @@
-/* Trail Cheat: the compass button. In 3D: a tap turns the map north up, a double tap looks straight down (and
+/* Trailcheat: the compass button. In 3D: a tap turns the map north up, a double tap looks straight down (and
    a second double tap tilts again). On the flat map, on phones and tablets: a tap shows which way the device faces.
    The map never turns with the phone. Phones measure from magnetic north, about 13 degrees off here, so the reading is
    corrected to true north for the spot on the map. Everything is worked out on the device; nothing is sent. */

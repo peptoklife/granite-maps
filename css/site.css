@@ -332,3 +332,25 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .embed-idle .actions, .embed-idle .maplibregl-ctrl-bottom-right, .embed-idle .maplibregl-ctrl-bottom-left { display: none; }
 
 .layer[hidden] { display: none; }
+
+/* 3D: its button and the way back to north, under the zoom buttons */
+.view3d { display: flex; flex-direction: column; gap: 8px; }
+.view3d button {
+  width: 46px; height: 46px; padding: 0; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 12px; cursor: pointer;
+  background: #fff; color: var(--ink); font-size: 17px; font-weight: 750; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+.view3d button[hidden], .view3d-note[hidden] { display: none; }
+.view3d button:not(:disabled):hover { background-color: #fff; }     /* MapLibre would make it see-through */
+.view3d button[aria-pressed="true"], .view3d button[aria-pressed="true"]:not(:disabled):hover { background: var(--brand); color: #fff; border-color: #fff; }
+#view3d-north { position: relative; display: grid; place-items: center; }
+#view3d-north[hidden] { display: none; }
+#view3d-north span { position: absolute; font-size: 11px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.view3d-note {
+  position: absolute; pointer-events: none; margin: 0; padding: 2px 8px; border-radius: 6px;
+  left: calc(10px + var(--safe-l)); bottom: calc(88px + var(--safe-b));
+  background: rgba(255, 255, 255, 0.9); color: var(--ink); font-size: 12.5px; font-weight: 600;
+}
+.embed-idle .view3d { display: none; }
+.in-3d .maplibregl-ctrl-scale { display: none; }
+/* one more credit in 3D: keep the credits clear of the buttons on wide screens */
+@media (min-width: 800px) { .in-3d .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 550px); } }

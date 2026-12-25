@@ -244,8 +244,17 @@
   function inView(a) {
     return onScreen(a) || AREAS.some(function (o) { return o.beside === a.id && onScreen(o); });
   }
+  function flatBounds() {
+    var c = map.getCenter(), el = map.getContainer(), world = 512 * Math.pow(2, map.getZoom());
+    var r = map.getBearing() * Math.PI / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r)), w = el.clientWidth, h = el.clientHeight;
+    var lng = (w * cos + h * sin) / 2 / world * 360, lat = (w * sin + h * cos) / 2 / world * 360 * Math.cos(c.lat * Math.PI / 180);
+    return new maplibregl.LngLatBounds([c.lng - lng, c.lat - lat], [c.lng + lng, c.lat + lat]);
+  }
   function onScreen(a) {
     var b = map.getBounds(), c = map.getCenter(), x = a.box;
+    // Tilted (3D), the view reaches far toward the horizon: count only the ground a flat map would show here,
+    // so 3D never loads more areas than the flat map does.
+    if (map.getPitch() > 0 || map.getBearing()) b = flatBounds();
     var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
     return hit && (map.getZoom() >= 8.5 || (c.lng > x[0] && c.lng < x[2] && c.lat > x[1] && c.lat < x[3]));

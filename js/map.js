@@ -961,7 +961,8 @@
     { name: 'Granite to Sumpter, topo', file: 'Granite_to_Sumpter_Topo.pdf', mb: 76, box: [-118.4631, 44.6683, -118.1532, 44.889] },
     { name: 'Granite to Sumpter, satellite', file: 'Granite_to_Sumpter_Satellite.pdf', mb: 180, box: [-118.4631, 44.6683, -118.1532, 44.889] },
     { name: 'Granite to Olive Lake, topo', file: 'Granite_to_Olive_Lake_Topo.pdf', mb: 60, box: [-118.6306, 44.7066, -118.382, 44.8837] },
-    { name: 'Granite to Olive Lake, satellite', file: 'Granite_to_Olive_Lake_Satellite.pdf', mb: 190, box: [-118.6306, 44.7066, -118.382, 44.8837] }
+    { name: 'Granite to Olive Lake, satellite', file: 'Granite_to_Olive_Lake_Satellite.pdf', mb: 190, box: [-118.6306, 44.7066, -118.382, 44.8837] },
+    { name: 'Bogus Basin ski map', file: 'Bogus_Basin_Map.pdf', mb: 19, set: 'ski-v1', box: [-116.12489, 43.74995, -116.05449, 43.78823] }
   ];
   function copyButton(text, shown) {
     var b = document.createElement('button');

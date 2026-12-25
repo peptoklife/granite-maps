@@ -64,7 +64,7 @@
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
     return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
-      edge: key.indexOf('trail') === 0 ? 'white' : 'dark' };
+      edge: /^(trail|ski)/.test(key) && key !== 'skiExpert' ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
   function sampleLine(s) {
@@ -107,6 +107,9 @@
     { id: 'sites', label: 'Campgrounds, trailheads, fuel and services', on: true,
       note: 'Forest Service and BLM sites; fuel, clinics, ranger stations, lookouts and hot springs are from OpenStreetMap volunteers. Check it is open before you go.',
       samples: SITES.map(S) },
+    { id: 'ski', label: 'Ski areas', on: true,
+      note: 'Bogus Basin so far. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
+      samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties.',
       samples: [S('lotPrivate'), S('lotPublic')] },
@@ -216,7 +219,7 @@
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
-    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'],
+    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
     gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
@@ -330,6 +333,12 @@
           if (sec) sec.hidden = !some;
         });
         fill();
+        var go = /^#go=([a-z0-9-]+)$/.exec(window.location.hash);      // a link straight to a place (front page, ski maps)
+        if (go) {
+          SKI.forEach(function (s) { if (s.id === go[1]) goSki(s); });
+          d.forEach(function (a) { if (a.id === go[1]) goArea(a); });
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
       })
       .catch(function () { showToast('The map layers did not load. Check your signal and reload the page.', true); });
   }
@@ -482,6 +491,31 @@
         layout: label({ 'text-field': ['get', 'name'] }),
         paint: { 'text-color': '#1e3a8a', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
     },
+    ski: function () {
+      src('ski_runs'); src('ski_lifts');
+      var w = function (k) { return ['interpolate', ['linear'], ['zoom'], 10, 0.8 * k, 13, 2.2 * k, 17, 4.4 * k]; };
+      add('ski', { id: 'ski-case', type: 'line', source: 'ski_runs', minzoom: 10, layout: ROUND,
+        paint: { 'line-color': ['match', ['get', 'color'], 'expert', '#2b2118', '#ffffff'], 'line-opacity': 0.85, 'line-width': w(1.8) } });
+      add('ski', { id: 'ski-runs', type: 'line', source: 'ski_runs', minzoom: 10, layout: ROUND,
+        paint: { 'line-color': ['match', ['get', 'color'], 'green', L.skiEasy, 'blue', L.skiMore, 'expert', L.skiExpert, L.skiMost], 'line-width': w(1) } });
+      add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.85, 'line-width': w(2) } });
+      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': w(1.2) } });
+      add('ski', { id: 'ski-label', type: 'symbol', source: 'ski_runs', minzoom: 13.5, filter: ['has', 'name'],
+        layout: label({ 'text-field': ['get', 'name'] }),
+        paint: { 'text-color': '#111827', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
+      if (!map.getSource('ski_areas')) {        // the badge shows from far out, before the area's files load
+        map.addSource('ski_areas', { type: 'geojson', data: { type: 'FeatureCollection', features: SKI.map(function (s) {
+          return { type: 'Feature', properties: { name: s.name + ' ski area', id: s.id },
+            geometry: { type: 'Point', coordinates: [(s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2] } };
+        }) } });
+        var c = badge('skiArea', 52);
+        map.addImage('skiArea', c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
+      }
+      add('ski', { id: 'ski-icon', type: 'symbol', source: 'ski_areas',
+        layout: { 'icon-image': 'skiArea', 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 6, 0.8, 12, 1.2],
+          'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12.5, 'text-offset': [0, 1.4], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+        paint: { 'text-color': L.skiArea, 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
+    },
     wilderness: function () {
       src('wilderness');
       add('wilderness', { id: 'wild-fill', type: 'fill', source: 'wilderness',
@@ -572,7 +606,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -880,6 +914,15 @@
         el.appendChild(m);
       }
       row(el, 'Warning', 'Old mines are dangerous: stay out of shafts, tunnels and buildings. The spot can be hundreds of feet off, and it may be a private claim.');
+    } else if (s === 'ski_areas') {
+      h.textContent = p.name;
+      el.setAttribute('data-ski', p.id);
+      row(el, 'Note', 'Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs.');
+    } else if (s === 'ski_runs' || s === 'ski_lifts') {
+      h.textContent = p.name || (s === 'ski_runs' ? 'Ski run' : 'Ski lift');
+      row(el, 'What', s === 'ski_lifts' ? p.type : LEGEND[{ green: 'skiEasy', blue: 'skiMore', expert: 'skiExpert' }[p.color] || 'skiMost'].label);
+      row(el, 'Drop', p.drop_ft ? Number(p.drop_ft).toLocaleString('en-US') + ' ft over ' + (p.length_ft / 5280).toFixed(1) + ' miles' : '');
+      row(el, 'Note', p.resort + ', unofficial. Follow ski patrol, ropes and signs.');
     } else if (s === 'snow_trails') {
       h.textContent = p.name || 'Snowmobile trail';
       row(el, 'Number', p.id);
@@ -896,7 +939,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line',
+  var TAP = ['ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
@@ -917,7 +960,7 @@
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/';
   // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
-  var SKI = [{ name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823] }];
+  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823] }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1096,12 +1139,12 @@
       el.appendChild(look);
     }
     SKI.forEach(function (s) {
-      if (lngLat.lng < s.box[0] || lngLat.lng > s.box[2] || lngLat.lat < s.box[1] || lngLat.lat > s.box[3]) return;
+      if (el.getAttribute('data-ski') !== s.id && (lngLat.lng < s.box[0] || lngLat.lng > s.box[2] || lngLat.lat < s.box[1] || lngLat.lat > s.box[3])) return;
       var a = document.createElement('a');
       a.className = 'copy ski';
       a.href = s.at;
       a.target = '_top';                  // out of the front page's window
-      a.textContent = s.name + ' 3D ski map';
+      a.textContent = 'Open the 3D ski map';
       el.insertBefore(a, h);
     });
     var here = SHEETS.filter(function (s) {
@@ -1352,17 +1395,29 @@
     li.appendChild(b);
     findList.appendChild(li);
   }
+  function goArea(a) {
+    showFind(false);
+    map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11 });
+  }
+  function goSki(s) {                         // to the ski area on this map, with the way into its 3D map open
+    showFind(false);
+    if (spot) spot.remove();
+    var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
+    map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
+    var told = false, tell = function () { if (!told && !spot && map.getBounds().contains(mid)) coords(mid); told = true; };
+    map.once('idle', tell);
+    setTimeout(tell, 6000);
+  }
+  function skiEntry(s) { entry(s.name + ' ski area', 'Ski runs and lifts, and the way into its 3D map', function () { goSki(s); }); }
   function search() {
     var text = findBox.value.trim();
     findList.textContent = '';
     if (!text) {                          // nothing typed yet: the areas, one tap away
-      findNote.textContent = AREAS && AREAS.length ? HELP + ' Or go straight to an area:' : HELP;
+      findNote.textContent = AREAS && AREAS.length ? HELP + ' Or go straight to a place:' : HELP;
+      SKI.forEach(skiEntry);
       (AREAS || []).forEach(function (a) {
         if (a.beside) return;
-        entry(a.name, 'Go to this area', function () {
-          showFind(false);
-          map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11 });
-        });
+        entry(a.name, 'Go to this area', function () { goArea(a); });
       });
       return;
     }
@@ -1371,6 +1426,10 @@
       entry(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), 'GPS coordinates: go there', function () { goCoords(c); });
       n++;
     }
+    SKI.forEach(function (s) {
+      var hay = (s.name + ' ski area resort lift skiing').toLowerCase();
+      if (text.toLowerCase().split(/\s+/).every(function (t) { return hay.indexOf(t) >= 0; })) { skiEntry(s); n++; }
+    });
     var found = matches(text);
     found.forEach(function (p) { entry(p[0], p[1], function () { go(p); }); });
     n += found.length;
@@ -1379,8 +1438,9 @@
       : !places ? 'Loading the list of names…'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
   }
-  function showFind(on) {
+  function showFind(on, listFirst) {
     find.hidden = !on;
+    $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
     if (!on) return;
     if (!placesAsked) {
@@ -1391,14 +1451,20 @@
             return fresh('layers/' + a.id + '/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
           }));
         })
-        .then(function (lists) { places = [].concat.apply([], lists); search(); })
+        .then(function (lists) { places = [].concat.apply([], lists); if (findBox.value.trim()) search(); })
         .catch(function () { placesAsked = false; findNote.textContent = 'The list of names did not load. Coordinates still work. Close and reopen to try again.'; });
     }
     search();
+    if (listFirst) {                          // the list, not a phone's keyboard over it
+      var first = findList.querySelector('button');
+      (first || $('find-close')).focus();
+      return;
+    }
     findBox.focus();
     findBox.select();
   }
   findOpen.addEventListener('click', function () { showFind(find.hidden); });
+  $('area-open').addEventListener('click', function () { findBox.value = ''; showFind(find.hidden, true); });
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
   findBox.addEventListener('input', search);
   findBox.addEventListener('keydown', function (e) {

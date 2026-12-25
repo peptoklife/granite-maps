@@ -8,6 +8,8 @@ What changes on the way in:
 - Addresses that started at the root of its own site now start at /ski/. MapLibre is the site's own copy (the same version).
 - Its offline worker looks after /ski/<slug> only, and only clears its own old copies. It never touches the worker in
   sw.js (saved areas of the main map), and that one leaves these pages alone.
+- The runs on the resort's own map, and the lifts, also go to data/<area>/ so the main map draws them. Then run
+  AREA=<area> python3 tools/build_layers.py, and add the resort to SKI in js/map.js.
 - The PDF and its buttons are left out unless --pdf says where a free one is. A PDF is never copied into the repository.
 Every replacement must be found: if the ski project changes, this stops instead of making a half-moved page.
 """
@@ -18,6 +20,8 @@ import json
 import os
 import re
 import shutil
+
+import areas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRIVATE = re.compile(r"/Users/|awesome|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
@@ -83,7 +87,7 @@ def main():
     html = swap(html, (f'data-base="/{slug}/"', f'data-base="{at}"', 1), ('"/img/favicon.svg"', '"/favicon.svg"', 1),
                 ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1), ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1),
                 ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 5), ('"/img/', '"/ski/app/img/', 1),
-                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', '<a href="/">Trail Cheat</a>', 1),
+                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trail Cheat map</a>', 1),
                 ('<meta name="robots" content="noindex">\n', "", 1))
     shutil.rmtree(out, ignore_errors=True)
     for k in ("data", "dem", "photo", "topo"):
@@ -118,6 +122,19 @@ def main():
     h.update(sw.encode())
     write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), ROOT, "ski", f"{slug}-sw.js")
 
+    # For the main map: into the area the resort is in, beside any other resort there
+    def features(n):
+        return json.loads(read(src, slug, "data", n + ".geojson"))["features"]
+    runs = [f for f in features("runs") if f["properties"]["on_resort_map"]]
+    lon, lat = runs[0]["geometry"]["coordinates"][0][:2]
+    area = [k for k, d in areas.AREAS.items() if d["box"][0] <= lon < d["box"][2] and d["box"][1] <= lat < d["box"][3]][0]
+    for n, feats, props in (("ski_runs", runs, ("name", "color", "drop_ft", "length_ft")), ("ski_lifts", features("lifts"), ("name", "type"))):
+        path = os.path.join(ROOT, "data", *([] if area == "granite" else [area]), n + ".geojson")
+        old = json.loads(read(path))["features"] if os.path.exists(path) else []
+        new = [{"type": "Feature", "properties": {**{p: f["properties"][p] for p in props if f["properties"].get(p)}, "resort": name},
+                "geometry": {"type": f["geometry"]["type"], "coordinates": [c[:2] for c in f["geometry"]["coordinates"]]}} for f in feats]
+        write(json.dumps({"type": "FeatureCollection", "features": [f for f in old if f["properties"]["resort"] != name] + new}), path)
+
     # Nothing private, nothing left pointing at the old addresses
     size = 0
     for folder, _, names in os.walk(os.path.join(ROOT, "ski")):
@@ -133,6 +150,7 @@ def main():
                 old = re.search(r"""["'(]/(img|css|js|%s|vendor/fonts)/""" % slug, read(p))
                 if old:
                     raise SystemExit(f"old address {old.group()!r} in {p}")
+    print(f"next: AREA={area} python3 tools/build_layers.py")
     print(f"{name}: ski/{slug}, {size / 1e6:.0f} MB with the shared code, {len(keep)} files always kept, {'with' if a.pdf else 'no'} PDF")
 
 

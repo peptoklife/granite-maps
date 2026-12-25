@@ -77,8 +77,8 @@ if not a.place:
     check(len(re.findall(r"\b\d{7}\b", text)) >= 5, "road numbers are searchable text")
 elif sheet_places.PLACES[a.place]["forest"]:             # Idaho forests number roads 312A and trails 317 or 660003
     check(len(re.findall(r"\b\d{3}[A-Z]\d?\b|\b\d{6}\b|#\d{3}\b", text)) >= 3, "road or trail numbers are searchable text")
-# on the website only: steep ground would hide the photo, and buildings are drawn in 3D
-missing = [v["label"] for k, v in load_legend().items() if not k.startswith(("steep", "building")) and not page.search_for(v["label"][:18])]
+# on the website only: steep ground would hide the photo, buildings are drawn in 3D, and ski areas have their own maps
+missing = [v["label"] for k, v in load_legend().items() if not k.startswith(("steep", "building", "ski")) and not page.search_for(v["label"][:18])]
 check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if missing else ""))
 local = ((re.search(r"\d{3}-\d{3}-\d{4}", sheet_places.PLACES[a.place]["ask"]).group(), "Idaho Fish and Game regulations decide", "the owner's permission", "USGS The National Map" if a.base == "topo" else "USDA NAIP")
          if a.place else ("541-523-4476", "ODFW regulations decide", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"))

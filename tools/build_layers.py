@@ -33,6 +33,8 @@ KEEP = {
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
+    "ski_runs": ["name", "color", "drop_ft", "length_ft", "resort"],   # OpenStreetMap, import_ski.py
+    "ski_lifts": ["name", "type", "resort"],
     "gates": ["kind", "name", "state"],      # OpenStreetMap, fetch_osm_extra.py
     "springs": ["name"],                    # USGS, fetch_springs.py
     "plss": ["label", "town"],               # sections, fetch_plss.py
@@ -42,6 +44,7 @@ KEEP = {
 }
 
 EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails",     # from fetch_extra.py
+         "ski_runs", "ski_lifts",                                   # from import_ski.py
          "gates", "springs", "plss", "plss_towns")                   # fetch_osm_extra.py, fetch_plss.py
 
 
@@ -344,7 +347,8 @@ def places():
                            ("sites", "name", "Campground, trailhead or site"),
                            ("mines", "name", "Old mine or prospect"), ("burns", "name", "Past wildfire"),
                            ("hunt_units", "name", "Hunting unit"), ("hunt_areas", "name", "Hunting area"),
-                           ("snow_trails", "name", "Snowmobile trail"), ("springs", "name", "Spring")):
+                           ("snow_trails", "name", "Snowmobile trail"), ("springs", "name", "Spring"),
+                           ("ski_runs", "name", "Ski run"), ("ski_lifts", "name", "Ski lift")):
         for f in layer(src):
             n = f["properties"].get(key)
             if n:

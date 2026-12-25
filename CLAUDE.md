@@ -139,7 +139,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Never name a building or say whose it is. Not on the sheets.
 - Ski maps (`ski/`, 25 Dec 2026, asked for by the owner): Bogus Basin at `/ski/bogus-basin`, a 3D page with runs, lifts, directions and its own offline saving.
   It is made in a separate project on the owner's computer and brought in by `tools/import_ski.py`: never edit `ski/` by hand. `ski/app/` is the code all ski maps share.
-  Links: the front page, and the popup inside the area's box (`SKI` in `js/map.js`: add each new resort there). Its worker (`ski/<slug>-sw.js`) reaches only its own page;
+  One map leads to everything (the owner's rule, 25 Dec 2026): the main map draws the runs on the resort's own map and the lifts (`ski_runs`, `ski_lifts`, group `ski`, on by default,
+  written by the import tool, then `build_layers.py`), a badge shows from far out, and its popup opens the 3D map, whose header leads back (`map#go=<id>`). The place name in the map's
+  header opens the list of places (`#area-open`), and `map#go=<area or resort id>` links straight to one. A new kind of map must be reachable this way too.
+  Each new resort goes in `SKI` in `js/map.js`. Its worker (`ski/<slug>-sw.js`) reaches only its own page;
   like `sw.js`, never delete one that has been published. It needs the same MapLibre as the site (4.7.1). Each resort needs the owner's yes, and so does any PDF. The owner made the Bogus Basin PDF free (release `ski-v1`, never in the repository): import with `--pdf <its address>` or its buttons vanish. `.vercelignore` must keep the slash in `/data`: without it the ski data is not published.
   Keep: unofficial, follow ski patrol, ropes and signs; credits to OpenStreetMap (run and lift data stays under the ODbL), USGS / USDA NAIP, Meta / World Resources Institute.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),

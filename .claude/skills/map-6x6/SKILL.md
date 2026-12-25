@@ -15,7 +15,10 @@ description: Make or check a 6x6 mile Backroad Country Maps sheet. Use whenever 
    ```
 
 ## Extra checks for this size
-None proven yet: no 6x6 has been made. When the first one is made, check these and record what is learned:
+First 6x6 made 24 Dec 2026 (Granite, 115 MB, 195 names, 18 of 18 checks). Learned:
+- Town street names come out very small; the owner has not yet said whether to drop them.
+- The photo download is 1,024 tiles, about 12 minutes.
+Still to check on every one:
 - Street names may be too crowded at this scale; drop the smallest before letting them overlap.
 - It must agree with the 3x3 sheets it covers: same roads, same names, same colors.
 - Topo and satellite versions must cover exactly the same ground.

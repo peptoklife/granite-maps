@@ -15,7 +15,11 @@ description: Make or check a 12x12 mile Backroad Country Maps sheet. Use wheneve
    ```
 
 ## Extra checks for this size
-None proven yet: no 12x12 has been made. When the first one is made, check these and record what is learned:
+First 12x12 made 24 Dec 2026 (Granite, 125 MB, 466 names, 18 of 18 checks). Learned:
+- Roads are fitted to the photo only for 9 x 9 miles around town; the outer ring has the agencies' lines.
+- Wilderness edges are not labeled yet and there is no hunting layer.
+- The photo download is 1,024 tiles, about 15 minutes.
+Still to check on every one:
 - Main roads, forest road numbers, trails and wilderness edges matter most; town street names can go.
 - Wilderness and hunting unit edges must be labeled where they cross the sheet.
 - It must agree with the 6x6 sheets it covers, and both versions must cover the same ground.

@@ -26,6 +26,21 @@ import areas
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRIVATE = re.compile(r"/Users/|awesome|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
 
+# Arrows that can be read through goggles on bright snow (the owner's ask, 25 Dec 2026): large, turned to face the reader in 3D
+# instead of lying flat on the slope, in the rating's color inside a thick white rim and a black one (yellow: black only), so they stand out by
+# brightness and not only by color. The key's samples are drawn the same way.
+ARROWS = [("""    return canvas(40, 40, function (g) {
+      g.beginPath(); g.moveTo(36, 20); g.lineTo(6, 6); g.lineTo(14, 20); g.lineTo(6, 34); g.closePath();
+      g.fillStyle = fill; g.fill(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = edge; g.stroke();
+    });""", """    return canvas(88, 88, function (g) {
+      g.beginPath(); g.moveTo(76, 44); g.lineTo(16, 15); g.lineTo(30, 44); g.lineTo(16, 73); g.closePath(); g.lineJoin = 'round';
+      [['#111', 22]].concat(edge === '#111' ? [] : [[edge, 14]]).forEach(function (r) { g.strokeStyle = r[0]; g.lineWidth = r[1]; g.stroke(); });
+      g.fillStyle = fill; g.fill();
+    });""", 1), ("'symbol-spacing': 110, 'icon-rotation-alignment': 'map'", "'symbol-spacing': 120, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport'", 1)]
+ARROWS_3D = [("12, on ? 0.46 : 0.38, 13, on ? 0.56 : 0.44, 16, on ? 0.95 : 0.78", "12, 0.27, 13, 0.38, 14, 0.54, 16, 0.74", 1),
+             ("12, on ? 0.55 : 0.45, 13, on ? 0.66 : 0.52, 16, on ? 1.1 : 0.92", "12, 0.32, 13, 0.44, 14, 0.6, 16, 0.8", 1)]
+KEY_ARROWS = "\n.sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}\n"
+
 
 def swap(text, *pairs):
     for old, new, least in pairs:
@@ -67,8 +82,9 @@ def main():
     write(read(src, "js/route.js"), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1)), app, "js/extras.js")
-    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2)), app, "js/explore.js")
-    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1)), app, "js/map.js")
+    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D), app, "js/explore.js")
+    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS), app, "js/map.js")
+    write(read(app, "css/site.css") + KEY_ARROWS, app, "css/site.css")
     # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
     write("/* Starts the part of a ski map that works with no signal. The page says which one. */\n"
           "(function () {\n  'use strict';\n  if (!('serviceWorker' in navigator)) return;\n"
@@ -89,7 +105,7 @@ def main():
                 ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1), ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1),
                 ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 5), ('"/img/', '"/ski/app/img/', 1),
                 ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trail Cheat map</a>', 1),
-                ('<meta name="robots" content="noindex">\n', "", 1))
+                ('<meta name="robots" content="noindex">\n', "", 1), ('d="M36 8 25 3l3 5-3 5z"', 'd="M42 8 22 0l5 8-5 8z"', 1))
     shutil.rmtree(out, ignore_errors=True)
     for k in ("data", "dem", "photo", "topo"):
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))

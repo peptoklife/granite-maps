@@ -71,9 +71,10 @@
     return g.getImageData(0, 0, w, h);
   }
   function arrow(fill, edge) {
-    return canvas(40, 40, function (g) {
-      g.beginPath(); g.moveTo(36, 20); g.lineTo(6, 6); g.lineTo(14, 20); g.lineTo(6, 34); g.closePath();
-      g.fillStyle = fill; g.fill(); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = edge; g.stroke();
+    return canvas(88, 88, function (g) {
+      g.beginPath(); g.moveTo(76, 44); g.lineTo(16, 15); g.lineTo(30, 44); g.lineTo(16, 73); g.closePath(); g.lineJoin = 'round';
+      [['#111', 22]].concat(edge === '#111' ? [] : [[edge, 14]]).forEach(function (r) { g.strokeStyle = r[0]; g.lineWidth = r[1]; g.stroke(); });
+      g.fillStyle = fill; g.fill();
     });
   }
   function kinds(p) { return ['food', 'restroom', 'patrol'].filter(function (k) { return p[k === 'restroom' ? 'restrooms' : k]; }); }
@@ -179,7 +180,7 @@
       map.addLayer({ id: 'hit', type: 'line', source: 'runs', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 26 } });
       map.addLayer({ id: 'hit-lifts', type: 'line', source: 'lifts', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 26 } });
 
-      var arrows = { 'symbol-placement': 'line', 'symbol-spacing': 110, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
+      var arrows = { 'symbol-placement': 'line', 'symbol-spacing': 120, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
       map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'runs', minzoom: 13, filter: ['==', ['get', 'arrow'], true],
         layout: Object.assign({ 'icon-image': ['concat', 'arrow-', ['get', 'color']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows) });
       map.addLayer({ id: 'lift-arrows', type: 'symbol', source: 'lifts', minzoom: 12.5,

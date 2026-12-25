@@ -160,8 +160,8 @@
       if (!on) map.setMaxPitch(0); else map.setMaxPitch(70);
       // Seen at a slant, names stand up so they can be read and arrows are a bit bigger.
       ['run-names', 'lift-names'].forEach(function (l) { map.setLayoutProperty(l, 'text-pitch-alignment', on ? 'viewport' : 'auto'); });
-      map.setLayoutProperty('run-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, on ? 0.46 : 0.38, 13, on ? 0.56 : 0.44, 16, on ? 0.95 : 0.78]);
-      map.setLayoutProperty('lift-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, on ? 0.55 : 0.45, 13, on ? 0.66 : 0.52, 16, on ? 1.1 : 0.92]);
+      map.setLayoutProperty('run-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.27, 13, 0.38, 14, 0.54, 16, 0.74]);
+      map.setLayoutProperty('lift-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.32, 13, 0.44, 14, 0.6, 16, 0.8]);
       // The whole mountain on a phone is a far view: the arrows must still be there.
       ['run-arrows', 'lift-arrows', 'lift-signs', 'ends', 'end-names'].forEach(function (l) { map.setLayerZoomRange(l, 11.5, 24); });
       $('go-3d').querySelector('span').textContent = on ? 'Flat' : '3D';

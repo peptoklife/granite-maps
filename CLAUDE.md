@@ -123,7 +123,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   elevation server until it is tapped. Heights come from Terrain Tiles on AWS Open Data (Mapzen, `encoding: terrarium`, no key),
   made from USGS 3DEP here. Chosen over the USGS elevation server, which is sharper only past zoom 14 and took 2 to 10 seconds
   a piece when asked for new ground (AWS about half a second). Zoom 13 tiles are the finest used: the data is about 10 m apart.
-  `EXAGGERATION` is 2.5, the tilt stops at 60 degrees; if the number changes, change it in the note in `map.html` too.
+  `EXAGGERATION` is 1.5 (the owner chose it after seeing 2.5), the tilt stops at 60 degrees; if the number changes, change it in the note in `map.html` too.
   Turning and tilting are locked in flat mode. The scale bar hides in 3D (near and far differ). `flatBounds()` in `js/map.js` makes a tilted
   view load only the areas a flat map would. No heights within 20 seconds, or graphics memory lost: back to flat with a message.
   The CSP allows only the `elevation-tiles-prod/` bucket on `s3.amazonaws.com`.

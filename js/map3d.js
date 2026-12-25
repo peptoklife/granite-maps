@@ -12,7 +12,7 @@
   // Finer tiles than zoom 13 exist but add no real detail here, only downloads.
   var DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
   var CREDIT = 'Heights: USGS 3DEP, <a href="https://registry.opendata.aws/terrain-tiles/">Mapzen</a>';
-  var EXAGGERATION = 2.5;
+  var EXAGGERATION = 1.5;
   var TILT = 58, MAX_TILT = 60;
 
   // Marks our own movements, so that "My location" keeps following (MapLibre takes any other move for the visitor's).

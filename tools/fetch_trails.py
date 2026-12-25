@@ -14,6 +14,7 @@ import areas
 import fetch_roads
 
 TRAILS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/37"
+BLM = "https://gis.blm.gov/orarcgis/rest/services/Facility/BLM_OR_GTRN_PUB_Trails/MapServer/0"
 WILD = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0"
 
 
@@ -67,28 +68,52 @@ def main():
             if len(line) > 1:
                 out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2]))},
                             "geometry": {"type": "LineString", "coordinates": line}})
-    # OpenStreetMap paths fill in where the agencies publish nothing (the Eagle Cap itself, for one)
+    # Then BLM's trail inventory (it also holds Forest Service trails the Forest Service service leaves out),
+    # then OpenStreetMap paths. Each adds only trails that no earlier source already has.
     cell = {}
-    for f in out:
-        for x, y in f["geometry"]["coordinates"]:
+
+    def mark(line):
+        for x, y in line:
             cell[(round(x * 2000), round(y * 2800))] = 1          # about 40 m squares
+
+    def known(line):
+        near = sum(any((round(x * 2000) + i, round(y * 2800) + j) in cell for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in line)
+        return near > 0.6 * len(line)
+
+    def add(line, name, source):
+        if len(line) < 2 or known(line):
+            return 0
+        out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2])),
+                                                      "source": source},
+                    "geometry": {"type": "LineString", "coordinates": line}})
+        return 1
+
+    for f in out:
+        mark(f["geometry"]["coordinates"])
+    agency, blm, osm = len(out), 0, 0
+    new = []
+    for f in fetch_roads.arcgis(BLM, 0.25):
+        p, g = f["properties"], f.get("geometry")
+        if not g or p.get("TRAILONROAD") == "Y":
+            continue
+        name = (p.get("TRAILNAME") or "").strip()
+        name = name.title() if name.isupper() else name
+        num = (p.get("TRAILNUM") or "").strip()
+        name = f"{name} {num}".strip() if num and num not in name else name
+        for line in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):
+            line = [[round(c[0], 6), round(c[1], 6)] for c in line]
+            if add(line, name, "BLM"):
+                blm += 1
+                new.append(line)
+    for line in new:
+        mark(line)
     w, s, e, n = areas.BOX
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
-    agency, added = len(out), 0
     for el in fetch_roads.get("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": q}).encode())["elements"]:
         line = [[round(p["lon"], 6), round(p["lat"], 6)] for p in el.get("geometry", [])]
-        if len(line) < 2:
-            continue
-        near = sum(any((round(x * 2000) + i, round(y * 2800) + j) in cell for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, y in line)
-        if near > 0.6 * len(line):
-            continue                                              # an agency already has this trail
-        out.append({"type": "Feature", "properties": {"name": el.get("tags", {}).get("name", ""),
-                                                      "wilderness": bool(in_wild(line[len(line) // 2])),
-                                                      "source": "OpenStreetMap"},
-                    "geometry": {"type": "LineString", "coordinates": line}})
-        added += 1
-    print(f"agency trails {agency}, added from OpenStreetMap {added}")
+        osm += add(line, el.get("tags", {}).get("name", ""), "OpenStreetMap")
+    print(f"USGS trails {agency}, added from BLM's inventory {blm}, from OpenStreetMap {osm}")
     save("trails", out)
     print("in wilderness:", sum(f["properties"]["wilderness"] for f in out))
 

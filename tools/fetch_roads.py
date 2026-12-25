@@ -21,6 +21,7 @@ import roads
 
 BOX = areas.BOX
 FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
+BLM = "https://gis.blm.gov/orarcgis/rest/services/Facility/BLM_OR_GTRN_PUB_Roads/MapServer"   # 3 roads, 4 closed
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
 CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP = 14, 7, 120, 15, 80, 8      # metres
@@ -135,13 +136,16 @@ def main():
         level = str(p.get("oper_maint_level") or "")[:1]
         fs.append(("closed" if level == "1" else "unclear" if level == "2" else "other",
                    p.get("id") or "", f["geometry"]))
+    # BLM's inventory covers its own roads and many county and forest roads the other two leave out
+    blm = [(kind, (f["properties"].get("ROADNUM") or "").strip(), f["geometry"])
+           for layer, kind in ((3, "other"), (4, "closed")) for f in arcgis(f"{BLM}/{layer}", 0.14)]
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
     osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
            for e in get("https://overpass-api.de/api/interpreter",
                         urllib.parse.urlencode({"data": osm_q}).encode())["elements"]]
 
     out = []
-    for source, items in (("Forest Service", fs), ("USGS", usgs), ("OpenStreetMap", osm)):
+    for source, items in (("Forest Service", fs), ("BLM", blm), ("USGS", usgs), ("OpenStreetMap", osm)):
         miles = 0
         for kind, rid, g in items:
             for line in parts(g):

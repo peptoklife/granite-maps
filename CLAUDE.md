@@ -156,6 +156,10 @@ from town (property lines less).
   ODFW_Admin/WildlifeManagementUnits, ORHAM/ODFW_Eastern_Oregon_Deer_Hunt_Areas,
   ORHAM/Travel_Management_Areas, ORHAM/Access_and_Habitat_Areas. Granite is in the Desolation
   unit (#50), deer area EH-01.
+- BLM Oregon road and trail inventory (added 24 Dec 2026, used by `fetch_roads.py` and `fetch_trails.py`):
+  https://gis.blm.gov/orarcgis/rest/services/Facility/ then BLM_OR_GTRN_PUB_Roads/MapServer (3 roads, 4 closed)
+  and BLM_OR_GTRN_PUB_Trails/MapServer/0. It also holds county roads and Forest Service trails the other
+  services leave out. Granite has not been refetched with it yet. BLM OHV trails draw as "other trail" for now.
 - Tax lots: `tools/fetch_lots.py` adds every lot the two counties publish for the layer area (3,154 on
   24 Dec 2026) without touching lots already in the file. The state ORMAP map service refuses direct
   requests (it answers only its own website), so the county services are the source; ORMAP's plat-map

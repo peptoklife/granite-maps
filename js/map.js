@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-119.95, 43.7], [-116.2, 46.0]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-119.95, 42.5], [-114.7, 46.0]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -96,11 +96,11 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'Umatilla National Forest side only. Dashed means seasonal: tap the route for dates.',
+      note: 'Oregon: Umatilla National Forest side only. Idaho: Boise, Payette and Sawtooth National Forests. Dashed means seasonal: tap the route for dates.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
-      note: 'Who manages the land, from BLM records. Boundaries are approximate. No shading means private or not recorded.',
+      note: 'Who manages the land, from BLM records. Boundaries are approximate. No shading means private or not recorded: tap to check. Tapped military land: access is limited, stay out unless the installation says it is open.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
@@ -108,11 +108,11 @@
       note: 'Forest Service and BLM sites; fuel, clinics, ranger stations, lookouts and hot springs are from OpenStreetMap volunteers. Check it is open before you go.',
       samples: SITES.map(S) },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in.',
+      note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
-      note: 'For reference only: Oregon Department of Fish and Wildlife regulations decide. Tap inside an area for its name.',
+      note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game). Tap inside an area for its name.',
       samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
     { id: 'burns', label: 'Past wildfires', on: false,
       note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
@@ -124,7 +124,7 @@
       note: 'Approximate, from USGS elevations; needs signal, shown when zoomed in. It can miss cliffs, banks and gullies: ground with no color is not always safe. Not an avalanche forecast.',
       samples: [S('steep15'), S('steep25'), S('steep35'), S('steep45')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
-      note: 'Granite area only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
+      note: 'Around Granite only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
       samples: [S('gate')] },
     { id: 'springs', label: 'Springs', on: false,
       note: 'From USGS records. A spring can be dry, and the water is not tested: treat it before drinking.',
@@ -196,7 +196,7 @@
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: 'USFS, BLM, ODFW, Grant, Baker and Wallowa counties, © OpenStreetMap contributors'
+    customAttribution: 'USFS, BLM, ODFW, Idaho Fish and Game, Oregon and Idaho counties, © OpenStreetMap contributors'
   }), 'bottom-right');
   // Start with the credits folded away on small screens; the full list is in the panel.
   if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
@@ -376,7 +376,7 @@
       var shown = function (v) { return ['case', ['==', ['get', 'kind'], 'Private land'], 0, v]; };
       add('land', { id: 'pub-fill', type: 'fill', source: 'land',
         paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landOther),
-          'fill-opacity': by(0.16, 0.24, 0.24, 0.24),
+          'fill-opacity': shown(by(0.16, 0.24, 0.24, 0.24)),
           'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
     hunting: function () {
@@ -831,7 +831,7 @@
       row(el, 'Note', 'From the interagency fire history. Burned forest has dead trees that fall: take care in wind.');
     } else if (s === 'hunt_areas') {
       h.textContent = p.name || 'Hunting area';
-      row(el, 'What', LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
+      row(el, 'What', /motorized hunting rule/.test(p.name) ? 'In these dates big game hunters may use motor vehicles only on open, established roads fit for full-sized cars. There are exceptions. It is not a road closure.' : LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
       row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: Oregon Department of Fish and Wildlife, or Idaho Fish and Game.');
     } else if (s === 'gates') {
@@ -860,7 +860,7 @@
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       row(el, 'Land', p.name ? p.kind : '');
-      if (p.kind === 'Military land') row(el, 'Warning', 'Closed to the public. Stay out.');
+      if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
       row(el, 'Note', 'Land type from BLM records. Boundaries are approximate.');
     } else if (s === 'none') {
       h.textContent = 'Public land';
@@ -1048,6 +1048,7 @@
     box.appendChild(all);
     if (spot) spot.remove();
     spot = new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
+    el.scrollTop = 0;       // MapLibre focuses the first button, which would scroll the title out of sight
     // A tall popup: slide the map so all of it shows, clear of the header and the buttons.
     var room = map.getContainer().getBoundingClientRect(), r = spot.getElement().getBoundingClientRect();
     var up = r.bottom - (room.bottom - 90), down = room.top + 8 - r.top;

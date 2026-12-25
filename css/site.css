@@ -152,6 +152,8 @@ button { font: inherit; color: inherit; }
 .maplibregl-ctrl-top-right { right: var(--safe-r); }
 .maplibregl-popup-content { padding: 12px 14px; border-radius: 10px; font: inherit; }
 .maplibregl-popup-close-button { font-size: 22px; width: 36px; height: 36px; }
+/* A long popup scrolls inside itself, so Copy and the maps stay in reach on a phone. */
+.pop { max-height: min(46vh, 430px); max-height: min(46dvh, 430px); overflow-y: auto; overscroll-behavior: contain; }
 .pop h3 { margin: 0 26px 6px 0; font-size: 15px; }
 .pop h4 { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid #e3e8e0; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: #55605a; }
 .pop p { margin: 3px 0; font-size: 13.5px; line-height: 1.35; }

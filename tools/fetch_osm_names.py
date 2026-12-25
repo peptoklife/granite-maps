@@ -14,7 +14,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOX = (areas.BOX[1], areas.BOX[0], areas.BOX[3], areas.BOX[2])  # south, west, north, east (20 mile maps)
 MAIN = {"motorway", "trunk", "primary", "secondary", "tertiary"}
-Q = f"""[out:json][timeout:120];
+Q = f"""[out:json][timeout:240];
 (
   way["highway"~"^(motorway|trunk|primary|secondary|tertiary)$"]({BOX[0]},{BOX[1]},{BOX[2]},{BOX[3]});
   way["highway"]["name"]({BOX[0]},{BOX[1]},{BOX[2]},{BOX[3]});
@@ -24,17 +24,16 @@ out tags geom;"""
 
 
 def main():
-    req = urllib.request.Request(
-        "https://overpass-api.de/api/interpreter",
-        data=urllib.parse.urlencode({"data": Q}).encode(),
-        headers={"User-Agent": "backroad-country-maps/1.0"})
-    els = json.load(urllib.request.urlopen(req, timeout=180))["elements"]
+    import fetch_roads
+    els = fetch_roads.overpass(Q)
     feats = []
     for e in els:
         t = e.get("tags", {})
         pts = [[round(p["lon"], 6), round(p["lat"], 6)] for p in e.get("geometry", [])]
         if len(pts) < 2:
             continue
+        if areas.IDAHO and t.get("highway") in ("residential", "living_street", "service") and areas.in_metro(pts[0]):
+            continue  # town streets in the Boise metro box are left to the base map (areas.METRO)
         if "waterway" in t:
             kind = "water"
         elif t.get("highway") in MAIN:

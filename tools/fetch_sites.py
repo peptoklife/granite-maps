@@ -24,6 +24,13 @@ KIND = {        # Forest Service subtype -> legend key in js/legend.js
     "HORSE CAMP": "siteCamp", "GROUP CAMPGROUND": "siteCamp", "CAMPING AREA": "siteCamp", "GROUP PICNIC SITE": "sitePicnic",
     "FISHING SITE": "siteInfo", "WILDLIFE VIEWING SITE": "siteInfo",
 }
+# BLM Idaho recreation sites, for an Idaho area: its kinds -> the same badges
+BLM_ID = "https://gis.blm.gov/idarcgis/rest/services/recreation/BLM_ID_Recreation_Site_Point/MapServer/0/query"
+BLM_KIND = (("Campsite", "siteCamp"), ("Staging Area", "siteTrailhead"), ("Access Point", "siteTrailhead"),
+            ("Parking Area", "siteTrailhead"), ("Trailhead", "siteTrailhead"), ("OHV", "siteTrailhead"),
+            ("Boat", "siteBoat"), ("Picnic", "sitePicnic"), ("Group Shelter", "sitePicnic"), ("Day Use", "sitePicnic"),
+            ("Point of Interest", "siteInfo"), ("Interpretive", "siteInfo"), ("Scenic Overlook", "siteInfo"),
+            ("Visitor Center", "siteInfo"))
 FIELDS = ("site_name,public_site_name,site_subtype,fee_charged,fee_description,restroom_availability,"
           "water_availability,usda_portal_url,rec1stop_url,development_status")
 
@@ -64,6 +71,27 @@ def main():
                  "url": url if url.startswith("https://www.fs.usda.gov/") else "",
                  "reserve": (p.get("rec1stop_url") or "") if (p.get("rec1stop_url") or "").startswith("https://www.recreation.gov/") else ""}
         out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
+    if areas.IDAHO:
+        q = dict(where="WEB_DISPLAY='YES'", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+                 outFields="FET_SUBTYPE,FET_NAME,WEB_LINK", geometryPrecision=6, f="geojson")
+        with urllib.request.urlopen(BLM_ID + "?" + urllib.parse.urlencode(q), timeout=120) as r:
+            d = json.load(r)
+        if d.get("exceededTransferLimit") or "features" not in d:
+            raise SystemExit("BLM Idaho did not send everything")
+        for f in d["features"]:
+            p, g = f["properties"], f.get("geometry")
+            sub, name = p.get("FET_SUBTYPE") or "", " ".join((p.get("FET_NAME") or "").split())
+            icon = next((i for word, i in BLM_KIND if word.lower() in sub.lower()), None)
+            if not icon or not g or not name or (name.lower(), icon) in seen:
+                skipped[sub] = skipped.get(sub, 0) + 1
+                continue
+            seen.add((name.lower(), icon))
+            fee = "Fee charged" if sub.endswith("- Fee") else "No fee" if "No Fee" in sub else ""
+            url = p.get("WEB_LINK") or ""
+            props = {"name": name.title() if name.isupper() else name, "icon": icon, "fee": fee,
+                     "url": url if url.startswith("https://www.blm.gov/") else "",
+                     "note": "BLM site (%s). From BLM records. Seasons, fees and closures change: check before you go." % sub.split(" - ")[0].lower()}
+            out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
     with open(os.path.join(areas.DATA, "sites.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

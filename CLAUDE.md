@@ -62,6 +62,17 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   A new area: add it to `areas.py`, run `fetch_trails`, `fetch_land`, `fetch_lakes`, `fetch_sites`,
   `fetch_places`, `fetch_osm_names`, `fetch_creeks`, `fetch_roads`, `fetch_lots`, then `build_layers`, and
   widen `AREA` (the map's limits) in `js/map.js`. The fit tools (`fit_*.py`) are for Granite only so far.
+- Boise, Idaho, 60 miles each way (added 25 Dec 2026): nine areas of about 40 x 40 miles in `areas.py`
+  (`weiser`, `cascade`, `lowman`, `homedale`, `boise`, `atlanta`, `silvercity`, `murphy`, `bruneau`), each marked
+  `"states": ("ID",)` or `("ID", "OR")`. `areas.IDAHO` / `areas.OREGON` make the fetch tools pick Idaho sources, Oregon sources
+  or both; an area with no `states` is Oregon and is fetched exactly as before. Inside `areas.METRO` (Boise to Caldwell)
+  town streets, driveways and unnamed paths are left to the base map; main roads, back roads, tracks and named trails stay.
+  For an Idaho area run the same tools as any new area plus `fetch_mvum` and `fetch_extra`; the fit tools are not used there.
+  Sizes on 25 Dec 2026: 5.7 to 9.9 MB an area, `boise` 12.5 MB (7.8 MB loads at once; parcels and reference layers load when wanted).
+  OpenStreetMap's Overpass server is often full: `fetch_roads.overpass()` waits and asks again for about 20 minutes, then fails loudly.
+  In Idaho: `fetch_land.py` keeps BLM's "Private land" so a tap can say so (never shaded; `fetch_lots.py` and anything that
+  draws `land` must skip that kind) and "Military land"; `fetch_lots.py` takes only parcels of about 10 acres or more, shape only;
+  BLM routes carry `use` (single track, ATV, UTV) and `note` (BLM's own limit, such as "Closed January 15 - July 31").
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -167,6 +178,9 @@ from town (property lines less).
      OpenStreetMap; Wallowa County publishes tax lots as geometry only
      (services8.arcgis.com/IMdJDKFYUN1k5T2P, Taxlots_Public, no terms stated).
    - Idaho has no OSIP: check for state imagery, else NAIP (about 2 ft).
+   - Done 25 Dec 2026: the Boise region in nine areas (see "How the site is built"). Still to do there: the
+     parcels of the counties left out, a check of roads against the photo (nothing is fitted or checked with `check_roads.py`),
+     offline sheets, Silver City north to Lost Trail Pass.
 6. Roads: fitting to the photo (9 x 9 miles around town, 24 Dec 2026) moves lines onto the road but does not join
    the cut-off groups; those come from two agencies drawing one junction apart and need a junction rule.
 
@@ -200,6 +214,25 @@ from town (property lines less).
   PDFs are the reference to check a lot against.
 - Tax lots: Grant and Baker county public services. Neither states use terms on its service
   page (checked 24 Dec 2026); recheck before adding more counties. Never publish owner names.
+- Idaho sources (checked 25 Dec 2026):
+  - BLM Idaho, https://gis.blm.gov/idarcgis/rest/services/ : transportation/BLM_ID_Ground_Transportation_Linear_Features_GTLF
+    (roads and trails in one layer), lands/BLM_ID_Surface_Management_Agency (who manages the land, private included),
+    recreation/BLM_ID_Recreation_Site_Point. Terms: provided "as is", not a legal record. BLM's own wilderness (Owyhee canyons):
+    https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0.
+  - Forest names: Forest Service EDW_ForestSystemBoundaries_01. MVUM, roads, sites, snow trails: the same national services as Oregon
+    (the MVUM service does have Boise, Payette and Sawtooth routes).
+  - Idaho Fish and Game, https://services.arcgis.com/FjJI5xHF2dUPVrgK/arcgis/rest/services/ : GameManagementUnits and
+    GMUsWithMotorizedHuntingRules. Terms: best representation only, the regulation booklet decides.
+    The motorized rule layer lags behind the booklet: units and dates are set in `fetch_extra.py` from the 2026 booklet (Aug 30 to Nov 14). Recheck yearly.
+  - Parcels: State of Idaho "Public Idaho Parcels", https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Public_Idaho_Parcels_/FeatureServer/7
+    (counties that share with the state; in the Boise box Ada, Boise, Washington, Valley, Camas, Gooding). Terms: no warranty, not for
+    mailing lists (Idaho Code 74-120). The layer has owner fields: never ask for them.
+  - Left out: Gem, Elmore, Owyhee, Payette and Adams county parcels (their services are locked, "for reference only"); Canyon County
+    (no public service found); Malheur County, Oregon (not checked); an Idaho Transportation Department copy of several counties'
+    parcels (no terms, not the counties' own). Idaho Parks and Recreation's "Idaho Trails" app and its Idaho_Recreation_Trails
+    service (the owner's pointer): its terms allow reuse only for permit holders' personal use, "no third-party use without prior
+    approval": ask maps@idpr.idaho.gov before using it. It is the only source found with Idaho trail difficulty and vehicle-width
+    classes, so Idaho trails carry no difficulty rating. BLM Idaho recreation areas (management-area outlines) are not drawn.
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.
 

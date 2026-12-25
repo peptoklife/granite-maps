@@ -20,24 +20,37 @@ OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id", "name"],
+    "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating"],
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note"],   # use: BLM Idaho's kind of motor trail
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
     "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note"],   # campgrounds, trailheads, cabins
-    "hunt_units": ["name", "num"],           # ODFW wildlife management units
+    "hunt_units": ["name", "num"],           # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit"],
     "burns": ["name", "year", "acres"],
     "mines": ["name", "kind", "ore", "url"],
     "snow_trails": ["name", "id"],
+    "gates": ["kind", "name", "state"],      # OpenStreetMap, fetch_osm_extra.py
+    "springs": ["name"],                    # USGS, fetch_springs.py
+    "plss": ["label", "town"],               # sections, fetch_plss.py
+    "plss_towns": ["label"],
     "land": ["kind", "name"],     # who manages public land: for "what is this?" on a tap, not drawn
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
 
-EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails")     # from fetch_extra.py
+EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails",     # from fetch_extra.py
+         "gates", "springs", "plss", "plss_towns")                   # fetch_osm_extra.py, fetch_plss.py
+
+
+def plain(v):
+    """Curly quotes and long dashes in a name become plain ones: the site's label font holds Latin letters only."""
+    return v.translate(PLAIN) if isinstance(v, str) else v
+
+
+PLAIN = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " "})
 
 
 def seasonal(props):
@@ -206,8 +219,12 @@ def main():
                 continue                  # this area has none (fetch_extra.py left it out)
             src = {"features": roads.load(name)}
         elif name == "sites":                # sites_more: a few added by hand from an agency's own map
-            more = os.path.join(SRC, "sites_more.geojson")
-            src = {"features": roads.load(name) + (json.load(open(more))["features"] if os.path.exists(more) else [])}
+            src = {"features": list(roads.load(name))}     # sites_osm: fuel, hospitals, lookouts (fetch_osm_extra.py)
+            for more in ("sites_more", "sites_osm"):
+                more = os.path.join(SRC, more + ".geojson")
+                if os.path.exists(more):
+                    with open(more) as fh:
+                        src["features"] += json.load(fh)["features"]
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []
@@ -218,7 +235,7 @@ def main():
             if not g:
                 continue
             p = ft.get("properties") or {}
-            props = {k: p[k] for k in keep if p.get(k) not in (None, "")}
+            props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)
                 if props["seasonal"]:
@@ -327,7 +344,7 @@ def places():
                            ("sites", "name", "Campground, trailhead or site"),
                            ("mines", "name", "Old mine or prospect"), ("burns", "name", "Past wildfire"),
                            ("hunt_units", "name", "Hunting unit"), ("hunt_areas", "name", "Hunting area"),
-                           ("snow_trails", "name", "Snowmobile trail")):
+                           ("snow_trails", "name", "Snowmobile trail"), ("springs", "name", "Spring")):
         for f in layer(src):
             n = f["properties"].get(key)
             if n:

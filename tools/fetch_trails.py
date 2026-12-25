@@ -17,6 +17,7 @@ import roads
 TRAILS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/37"
 BLM = "https://gis.blm.gov/orarcgis/rest/services/Facility/BLM_OR_GTRN_PUB_Trails/MapServer/0"
 WILD = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_Wilderness_01/MapServer/0"
+BLM_WILD = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_NLCS_WLD_WSA/MapServer/0"     # BLM's own wilderness (the Owyhee canyons)
 
 
 def inside(p, ring):
@@ -40,8 +41,11 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
+    if areas.IDAHO:
+        found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
     for f in found:
-        g, name = f.get("geometry"), f["properties"].get("wildernessname") or f["properties"].get("name")
+        g, name = f.get("geometry"), (f["properties"].get("wildernessname") or f["properties"].get("name")
+                                      or f["properties"].get("NLCS_NAME"))
         if not g or (name in seen and not granite):
             continue
         seen.add(name)
@@ -66,15 +70,16 @@ def main():
     def share(line, where):
         return sum(any((a + i, b + j) in where for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in cells(line)) / len(line)
 
-    def add(lines, name, source, motor=False):
+    def add(lines, name, source, motor=False, **more):
         """Adds the lines no earlier source already has. A source is marked only when it is finished."""
         for line in lines:
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor:
-                motor_cell.update((k, 1) for k in cells(line))
+                motor_cell.update((k, more.get("use") or 1) for k in cells(line))
             if len(line) > 1 and share(line, cell) <= 0.6:
                 out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2])),
-                                                              "source": source, "motor": motor},
+                                                              "source": source, "motor": motor,
+                                                              **{k: v for k, v in more.items() if v}},
                             "geometry": {"type": "LineString", "coordinates": line}})
                 count[source] = count.get(source, 0) + 1
 
@@ -96,19 +101,31 @@ def main():
         p = f["properties"]
         add(parts(f["geometry"]), tidy(p.get("name"), p.get("trailnumber") if p.get("name") else ""), "USGS")
     done()
-    for f in fetch_roads.arcgis(BLM, 0.25):             # BLM's inventory, which also holds forest trails
+    for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
         p = f["properties"]
         if p.get("TRAILONROAD") != "Y":
             add(parts(f["geometry"]), tidy(p.get("TRAILNAME"), p.get("TRAILNUM")), "BLM", p.get("TRAILUSE") in ("ATV", "OHV"))
+    if areas.IDAHO:                 # BLM Idaho: single track, ATV and UTV trails are motor trails unless the plan closes them
+        for trail, p, g in fetch_roads.idaho_routes():
+            if trail:
+                add(parts(g), p["name"], "BLM", p["motor"] and not p["closed"], use=p["use"],
+                    note=p["note"] or ("BLM: closed to motor vehicles" if p["closed"] and p["motor"] else ""))
     done()
     w, s, e, n = areas.BOX                              # OpenStreetMap paths, where the agencies publish nothing
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
-    for el in fetch_roads.get("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": q}).encode())["elements"]:
-        add([[(p["lon"], p["lat"]) for p in el.get("geometry", [])]], el.get("tags", {}).get("name", ""), "OpenStreetMap")
+    for el in fetch_roads.overpass(q):
+        tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
+        if areas.IDAHO and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
+                                    (areas.in_metro(pts[0]) and not tags.get("name"))):
+            continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
+        add([pts], tags.get("name", ""), "OpenStreetMap")
     for f in out:                                       # any copy of a trail BLM lists for motor use is one too
         if not f["properties"].get("motor") and share(f["geometry"]["coordinates"], motor_cell) > 0.6:
             f["properties"]["motor"] = True
+            uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]
+            if uses:                                    # BLM Idaho's kind of motor trail comes along with it
+                f["properties"]["use"] = max(set(uses), key=uses.count)
     print("added:", count, "| motor trails:", sum(bool(f["properties"].get("motor")) for f in out),
           "| in wilderness:", sum(bool(f["properties"].get("wilderness")) for f in out))
     save("trails", out)

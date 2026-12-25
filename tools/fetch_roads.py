@@ -22,6 +22,10 @@ import roads
 BOX = areas.BOX
 FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
 BLM = "https://gis.blm.gov/orarcgis/rest/services/Facility/BLM_OR_GTRN_PUB_Roads/MapServer"   # 3 roads, 4 closed
+# BLM Idaho keeps roads and trails in one inventory (ground transportation linear features)
+BLM_ID = "https://gis.blm.gov/idarcgis/rest/services/transportation/BLM_ID_Ground_Transportation_Linear_Features_GTLF/MapServer/0"
+ID_TRAIL = {"MOTORIZED SINGLE TRACK": "Motorcycle single track", "UTV": "UTV trail", "ATV": "ATV trail",
+            "NON-MOTORIZED": "", "NON-MECHANIZED": ""}
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
 CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP = 14, 7, 120, 15, 80, 8      # metres
@@ -40,6 +44,27 @@ def get(url, data=None):
             err = e
         time.sleep(2 + 2 * n)
     raise SystemExit(f"failed: {err}")
+
+
+def overpass(query, tries=12):
+    """Ask OpenStreetMap's Overpass server, which is often full: wait and ask again, for up to about 20 minutes."""
+    if os.environ.get("OSM") == "skip":      # a first build from agency data alone, while Overpass is down: run again without it
+        print("OpenStreetMap skipped: this file is not complete")
+        return []
+    err = None
+    for n in range(tries):
+        for host in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"):
+            try:
+                req = urllib.request.Request(host, data=urllib.parse.urlencode({"data": query}).encode(),
+                                             headers={"User-Agent": "backroad-country-maps/1.0"})
+                d = json.load(urllib.request.urlopen(req, timeout=300))
+                if "elements" in d and "remark" not in d:        # a remark means the answer was cut short
+                    return d["elements"]
+                err = d.get("remark")
+            except Exception as e:
+                err = e
+        time.sleep(min(180, 20 + 15 * n))
+    raise SystemExit(f"OpenStreetMap did not answer: {err}")
 
 
 def arcgis(layer, size):
@@ -71,6 +96,27 @@ def arcgis(layer, size):
                 if f.get("geometry"):
                     seen[json.dumps(f["geometry"]["coordinates"])] = f
     return list(seen.values())
+
+
+def idaho_routes():
+    """BLM Idaho's inventory, sorted into roads and trails: (is a trail, properties, geometry) for each line.
+    A trail is what BLM saw used as single track, ATV or UTV trail or on foot, or planned as a trail.
+    name: BLM's route name. use: the kind of motor trail. closed: BLM's plan closes it to motor vehicles.
+    note: BLM's own words where a route is limited ("Closed January 15 - July 31")."""
+    out = []
+    for f in arcgis(BLM_ID, 0.14):
+        p = f["properties"]
+        seen, plan = p.get("OBSRVE_ROUTE_USE_CLASS") or "", p.get("PLAN_ASSET_CLASS") or ""
+        trail = seen in ID_TRAIL or (seen == "UNKNOWN" and plan.endswith("TRAIL"))
+        name = " ".join((p.get("ROUTE_PRMRY_NM") or "").split())
+        name = "" if name.lower() in ("unknown", "unnamed", "none", "n/a") else name.title() if name.isupper() else name
+        motor = (seen in ("MOTORIZED SINGLE TRACK", "UTV", "ATV") or
+                 (seen == "UNKNOWN" and p.get("PLAN_MODE_TRNSPRT") == "MOTORIZED"))
+        limit = " ".join((p.get("OHV_DSGNTN_LIM_EXPLAIN") or "").split())
+        out.append((trail, {"name": name, "use": ID_TRAIL.get(seen, ""), "motor": motor,
+                            "closed": p.get("PLAN_OHV_ROUTE_DSGNTN") == "CLOSED",
+                            "note": ("BLM: " + limit[:160]) if limit else ""}, f["geometry"]))
+    return out
 
 
 def parts(g):
@@ -127,7 +173,7 @@ def main():
         for line in parts(f["geometry"]):
             mark(line)
 
-    osm_q = ('[out:json][timeout:90];way["highway"~"^(track|unclassified|service|residential)$"]'
+    osm_q = ('[out:json][timeout:180];way["highway"~"^(track|unclassified|service|residential)$"]'
              f"({BOX[1]},{BOX[0]},{BOX[3]},{BOX[2]});out tags geom;")
     fs = []
     for f in arcgis(FS, 0.14):
@@ -138,16 +184,21 @@ def main():
                    p.get("id") or "", f["geometry"]))
     # BLM's inventory covers its own roads and many county and forest roads the other two leave out
     blm = [(kind, (f["properties"].get("ROADNUM") or "").strip(), f["geometry"])
-           for layer, kind in ((3, "other"), (4, "closed")) for f in arcgis(f"{BLM}/{layer}", 0.14)]
+           for layer, kind in ((3, "other"), (4, "closed")) for f in arcgis(f"{BLM}/{layer}", 0.14)] if areas.OREGON else []
+    if areas.IDAHO:
+        blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
+                for trail, p, g in idaho_routes() if not trail]
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
     osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
-           for e in get("https://overpass-api.de/api/interpreter",
-                        urllib.parse.urlencode({"data": osm_q}).encode())["elements"]]
+           for e in overpass(osm_q)
+           # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
+           if not (areas.IDAHO and e.get("tags", {}).get("highway") in ("residential", "service")
+                   and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
 
     out = []
     for source, items in (("Forest Service", fs), ("BLM", blm), ("USGS", usgs), ("OpenStreetMap", osm)):
         miles = 0
-        for kind, rid, g in items:
+        for kind, rid, g, *more in items:
             for line in parts(g):
                 run, runs, new, pts = [], [], [], dense(line)
                 for i, p in enumerate(pts + [None]):
@@ -174,7 +225,7 @@ def main():
                 for r in new:
                     miles += len(r) * STEP / 1609
                     keep = r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])
-                    out.append({"type": "Feature", "properties": {"kind": kind, "id": rid, "source": source},
+                    out.append({"type": "Feature", "properties": {"kind": kind, "id": rid, "source": source, **(more[0] if more else {})},
                                 "geometry": {"type": "LineString",
                                              "coordinates": [[round(x, 5), round(y, 5)] for x, y in keep]}})
                 for r in new:

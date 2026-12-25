@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Fetch who manages the public land (national forest, BLM, state) from the BLM Oregon ownership service.
+"""Fetch who manages the public land (national forest, BLM, state) from the BLM Oregon ownership service,
+and for an Idaho area from BLM Idaho's surface management records. Those also say where land is private:
+that is kept as "Private land" so a tap can say so (the map does not shade it).
 
 Private land is left out: the county lots show it. Fetched once and saved, so visitors' phones never
 ask the agency. Shapes are simplified to about 30 metres: good for "what land is this?", not for lines.
@@ -24,9 +26,117 @@ FOREST = {"WALLOWA-WHITMAN NF": "Wallowa-Whitman National Forest", "UMATILLA NF"
           "WHITMAN NF": "Wallowa-Whitman National Forest"}
 
 
+# BLM Idaho surface management agency -> the same wording
+ID_URL = "https://gis.blm.gov/idarcgis/rest/services/lands/BLM_ID_Surface_Management_Agency/MapServer/0/query?"
+ID_KIND = {"USFS": "National forest", "BLM": "BLM land", "BOR": "Bureau of Reclamation land",
+           "STATE": "State land", "STATEFG": "State wildlife area", "STATEPR": "State park",
+           "NWR": "National wildlife refuge", "NPS": "National Park Service land", "MIL": "Military land",
+           "COE": "Army Corps of Engineers land", "PRIVATE": "Private land"}
+FORESTS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0/query?"
+
+
+def page(url, q):
+    at = 0
+    while True:
+        with urllib.request.urlopen(url + urllib.parse.urlencode(dict(q, resultOffset=at, resultRecordCount=500)), timeout=180) as r:
+            d = json.load(r)
+        if "features" not in d:
+            raise SystemExit(f"{url} did not answer: {str(d)[:200]}")
+        yield from d["features"]
+        if len(d["features"]) < 500:
+            return
+        at += 500
+
+
+def inside(p, ring):
+    c = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def idaho(out, seen):
+    """A big shape is cut to the area's box by the service, so a square holds only its own piece."""
+    w, s, e, n = areas.BOX
+    box = json.dumps({"xmin": w, "ymin": s, "xmax": e, "ymax": n, "spatialReference": {"wkid": 4326}})
+    forests = []                                   # (name, rings) to name a piece of national forest
+    for f in page(FORESTS, {"where": "1=1", "geometry": BOX, "geometryType": "esriGeometryEnvelope", "inSR": 4326,
+                            "outSR": 4326, "outFields": "forestname", "maxAllowableOffset": 0.0005, "f": "geojson"}):
+        g = f.get("geometry")
+        if g:
+            forests.append((f["properties"]["forestname"],
+                            [r for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) for r in poly]))
+
+    def forest(ring):
+        """The forest every sampled corner of the piece lies in; none when they disagree or lie outside."""
+        names = {next((nm for nm, rings in forests if sum(inside(p, r) for r in rings) % 2), "")
+                 for p in ring[::max(1, len(ring) // 12)]}
+        return names.pop() if len(names) == 1 else ""
+
+    ids = json.load(urllib.request.urlopen(ID_URL + urllib.parse.urlencode(
+        {"where": "1=1", "geometry": BOX, "geometryType": "esriGeometryEnvelope", "inSR": 4326, "returnIdsOnly": "true", "f": "json"}),
+        timeout=180)).get("objectIds") or []
+    for k in range(0, len(ids), 40):
+        q = {"objectIds": ",".join(map(str, ids[k:k + 40])), "outSR": 4326, "outFields": "MGMT_AGNCY",
+             "maxAllowableOffset": 0.0003, "geometryPrecision": 4, "f": "json"}
+        req = urllib.request.Request(ID_URL[:-1], data=urllib.parse.urlencode(q).encode())
+        got = json.load(urllib.request.urlopen(req, timeout=300))
+        if "features" not in got:
+            raise SystemExit(f"BLM Idaho did not answer: {str(got)[:200]}")
+        for f in got["features"]:
+            status = f["attributes"]["MGMT_AGNCY"]
+            kind, rings = ID_KIND.get(status), (f.get("geometry") or {}).get("rings") or []
+            if not kind or not rings:
+                seen[status] = seen.get(status, 0) + 1
+                continue
+            for ring in clip(rings, areas.BOX):
+                out.append({"type": "Feature", "properties": {"kind": kind, "name": forest(ring[0]) if status == "USFS" else ""},
+                            "geometry": {"type": "Polygon", "coordinates": ring}})
+
+
+def clip(rings, box):
+    """Esri rings (outer rings clockwise, holes counter-clockwise) cut to the box, as polygons [outer, hole, ...]."""
+    w, s, e, n = box
+
+    def cut(ring, keep, cross):
+        out = []
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            if keep(a):
+                out.append(a)
+            if keep(a) != keep(b):
+                out.append(cross(a, b))
+        return out
+
+    def area(r):
+        return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:] + r[:1])) / 2
+
+    polys, holes = [], []
+    for ring in rings:
+        r = [list(p[:2]) for p in ring[:-1]]
+        hole = area(r) > 0                     # Esri: a counter-clockwise ring is a hole
+        for keep, cross in ((lambda p: p[0] >= w, lambda a, b: [w, a[1] + (b[1] - a[1]) * (w - a[0]) / (b[0] - a[0])]),
+                            (lambda p: p[0] <= e, lambda a, b: [e, a[1] + (b[1] - a[1]) * (e - a[0]) / (b[0] - a[0])]),
+                            (lambda p: p[1] >= s, lambda a, b: [a[0] + (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]), s]),
+                            (lambda p: p[1] <= n, lambda a, b: [a[0] + (b[0] - a[0]) * (n - a[1]) / (b[1] - a[1]), n])):
+            r = cut(r, keep, cross) if r else r
+        if len(r) >= 3 and abs(area(r)) > 1e-9:
+            r = [[round(x, 5), round(y, 5)] for x, y in r]
+            (holes if hole else polys).append(r + r[:1])
+    out = [[p] for p in polys]
+    for h in holes:                            # each hole goes to the outer ring that holds it
+        for poly in out:
+            if inside(h[0], poly[0]) or inside(h[len(h) // 2], poly[0]):
+                poly.append(h)
+                break
+    return out
+
+
 def main():
     out, at, seen = [], 0, {}
-    while True:
+    if areas.IDAHO:
+        idaho(out, seen)
+    while areas.OREGON:
         q = {"where": "PROPERTY_STATUS <> 'PV'", "geometry": BOX, "geometryType": "esriGeometryEnvelope",
              "inSR": 4326, "outSR": 4326, "outFields": "PROPERTY_STATUS,JURIS_NAME", "orderByFields": "OBJECTID",
              "maxAllowableOffset": 0.0003, "geometryPrecision": 4, "resultOffset": at, "resultRecordCount": 1000,

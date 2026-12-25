@@ -13,11 +13,31 @@ AREAS = {     # west, south, east, north
     "granite": {"name": "Granite, Oregon", "box": (-118.8321, 44.5136, -118.0041, 45.1030)},
     "winom": {"name": "Winom-Frazier OHV trails (north of the Granite area)", "box": (-118.8321, 45.1030, -118.45, 45.20), "beside": "granite"},
     "eaglecap": {"name": "Eagle Cap Wilderness and the Wallowas", "box": (-117.90, 44.70, -116.45, 45.65)},
+    # Boise, Idaho, 60 miles each way, in nine squares of about 40 miles so a phone holds one or two at a time.
+    # "states" picks the sources: Idaho agencies, and Oregon's as well where a square reaches over the line.
+    "weiser": {"name": "Weiser, Ontario and Payette", "box": (-117.40, 43.905, -116.60, 44.485), "states": ("ID", "OR")},
+    "cascade": {"name": "Cascade, Garden Valley and Emmett", "box": (-116.60, 43.905, -115.80, 44.485), "states": ("ID",)},
+    "lowman": {"name": "Lowman, Deadwood and Bear Valley", "box": (-115.80, 43.905, -115.00, 44.485), "states": ("ID",)},
+    "homedale": {"name": "Caldwell, Homedale and Succor Creek", "box": (-117.40, 43.325, -116.60, 43.905), "states": ("ID", "OR")},
+    "boise": {"name": "Boise, the foothills and Idaho City", "box": (-116.60, 43.325, -115.80, 43.905), "states": ("ID",)},
+    "atlanta": {"name": "Atlanta, Pine and Anderson Ranch", "box": (-115.80, 43.325, -115.00, 43.905), "states": ("ID",)},
+    "silvercity": {"name": "Silver City, Jordan Valley and the Owyhee Mountains", "box": (-117.40, 42.745, -116.60, 43.325), "states": ("ID", "OR")},
+    "murphy": {"name": "Murphy, Grand View and the Owyhee Front", "box": (-116.60, 42.745, -115.80, 43.325), "states": ("ID",)},
+    "bruneau": {"name": "Mountain Home, Bruneau and Glenns Ferry", "box": (-115.80, 42.745, -115.00, 43.325), "states": ("ID",)},
 }
+# Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
+# (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
+METRO = (-116.80, 43.42, -116.05, 43.78)
 AREA = os.environ.get("AREA", "granite")
 if AREA not in AREAS:
     raise SystemExit(f"unknown area {AREA!r}: one of {', '.join(AREAS)}")
 BOX = AREAS[AREA]["box"]
+STATES = AREAS[AREA].get("states", ("OR",))
+IDAHO, OREGON = "ID" in STATES, "OR" in STATES
+
+
+def in_metro(p):
+    return METRO[0] < p[0] < METRO[2] and METRO[1] < p[1] < METRO[3]
 BOX_TEXT = ",".join(str(v) for v in BOX)
 DATA = os.path.join(ROOT, "data") if AREA == "granite" else os.path.join(ROOT, "data", AREA)
 LAYERS = os.path.join(ROOT, "layers", AREA)

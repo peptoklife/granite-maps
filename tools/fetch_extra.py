@@ -19,6 +19,13 @@ ODFW = "https://nrimp.dfw.state.or.us/arcgis/rest/services/"
 UNITS = ODFW + "ODFW_Admin/WildlifeManagementUnits/MapServer/0"
 TRAVEL = ODFW + "ORHAM/Travel_Management_Areas/MapServer/0"
 ACCESS = ODFW + "ORHAM/Access_and_Habitat_Areas/MapServer/0"
+IDFG = "https://services.arcgis.com/FjJI5xHF2dUPVrgK/arcgis/rest/services/"       # Idaho Fish and Game
+ID_UNITS = IDFG + "GameManagementUnits/FeatureServer/0"
+ID_MOTOR = IDFG + "GMUsWithMotorizedHuntingRules/FeatureServer/0"
+# That layer lags behind the rule book. Units and dates here are from the Idaho Big Game 2026 Seasons & Rules, pages 7 and 105:
+# check them against the new booklet every year.
+ID_MOTOR_UNITS = set("29 32 32A 37A 45 50 51 52 52A 53 56 58 59 59A 66 66A 69 73 75 76 77 78".split())
+ID_MOTOR_DATES = "Aug 30 to Nov 14 (2026 rules)"
 BURNS = ("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
          "InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0")
 MINES = ("https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/"
@@ -82,21 +89,27 @@ def feature(props, geometry):
 def main():
     # Hunting units: big shapes, so the service thins them to about 20 m.
     units = [feature({"name": tidy(f["properties"].get("UNIT_NAME")), "num": f["properties"].get("UNIT_NUM")}, f["geometry"])
-             for f in ask(UNITS, fields="UNIT_NUM,UNIT_NAME", offset_deg=0.0002) if f.get("geometry")]
+             for f in ask(UNITS, fields="UNIT_NUM,UNIT_NAME", offset_deg=0.0002) if f.get("geometry")] if areas.OREGON else []
+    spots = []
+    if areas.IDAHO:        # Idaho game management units, named by their elk zone, and the units with the motorized hunting rule
+        units += [feature({"name": tidy(f["properties"].get("Elk_Zone")) + " zone", "num": f["properties"].get("NAME")}, f["geometry"])
+                  for f in ask(ID_UNITS, fields="NAME,Elk_Zone", offset_deg=0.0002) if f.get("geometry")]
+        spots += [feature({"kind": "travel", "num": f["properties"].get("NAME"),
+                           "name": "Unit %s: motorized hunting rule, %s" % (f["properties"].get("NAME"), ID_MOTOR_DATES)}, f["geometry"])
+                  for f in ask(ID_MOTOR, fields="NAME", offset_deg=0.0002)
+                  if f.get("geometry") and f["properties"].get("NAME") in ID_MOTOR_UNITS]
     save("hunt_units", units)
 
-    spots = []
-    for f in ask(TRAVEL, where="Display=1", fields="AREA_NUM,CLOSURE_NAME,HUNT_UNIT", offset_deg=0.00005):
+    for f in (ask(TRAVEL, where="Display=1", fields="AREA_NUM,CLOSURE_NAME,HUNT_UNIT", offset_deg=0.00005) if areas.OREGON else []):
         p = f["properties"]
         if f.get("geometry"):
             spots.append(feature({"kind": "travel", "name": tidy(p.get("CLOSURE_NAME")), "num": p.get("AREA_NUM"),
                                   "unit": tidy(p.get("HUNT_UNIT"))}, f["geometry"]))
-    for f in ask(ACCESS, where="Display=1", fields="NAME,Full_name", offset_deg=0.00005):
+    for f in (ask(ACCESS, where="Display=1", fields="NAME,Full_name", offset_deg=0.00005) if areas.OREGON else []):
         p = f["properties"]
         if f.get("geometry"):
             spots.append(feature({"kind": "access", "name": tidy(p.get("Full_name") or p.get("NAME"))}, f["geometry"]))
     save("hunt_areas", spots)
-
     def box(g):
         pts = [p for part in (g["coordinates"] if g["type"] == "Polygon" else [r for poly in g["coordinates"] for r in poly])
                for p in part]

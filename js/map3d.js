@@ -19,7 +19,7 @@
   var QUIET = { geolocateSource: true };
   var on = false, tilting = false, waiting = false, gotSome = false, errors = 0, timer = null;
 
-  // ---- The button, the way back to north, and the words that say heights are exaggerated
+  // ---- The button, and the words that say heights are exaggerated. js/compass.js has the way back to north.
   function Buttons() {}
   Buttons.prototype.onAdd = function () {
     var box = this.box = document.createElement('div');
@@ -27,13 +27,7 @@
     this.b3d = button('3D', 'Show the hills in 3D');
     this.b3d.id = 'view3d';
     this.b3d.setAttribute('aria-pressed', 'false');
-    this.north = button('', 'Turn the map back to north up');
-    this.north.id = 'view3d-north';
-    this.north.hidden = true;
-    this.north.innerHTML = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">' +
-      '<path d="M12 1.5 16 12H8z" fill="#d7263d"/><path d="M12 22.5 8 12h8z" fill="#8a948d"/></svg><span aria-hidden="true">N</span>';
     box.appendChild(this.b3d);
-    box.appendChild(this.north);
     return box;
   };
   Buttons.prototype.onRemove = function () { this.box.remove(); };
@@ -54,9 +48,17 @@
   note.hidden = true;
   map.getContainer().appendChild(note);    // inside the map, so a popup opens over it
 
-  function turnNeedle() { ui.north.firstChild.style.transform = 'rotate(' + (-map.getBearing()) + 'deg)'; }
-  map.on('rotate', turnNeedle);
-  ui.north.addEventListener('click', function () { map.easeTo({ bearing: 0, duration: 500 }, QUIET); });
+  // For the compass button: north up again, and straight down (or tilted again), all without leaving 3D.
+  B.view3d = {
+    on: function () { return on; },
+    northUp: function () { map.easeTo({ bearing: 0, duration: 500 }, QUIET); },
+    birdsEye: function () {
+      if (map.getPitch() < 5) { tilt(); return; }
+      tilting = false;
+      map.easeTo({ pitch: 0, bearing: 0, duration: 700 }, QUIET);
+    },
+    changed: null
+  };
 
   // ---- Gestures: turning and tilting belong to 3D only
   function gestures(yes) {
@@ -73,10 +75,10 @@
     ui.b3d.setAttribute('aria-pressed', String(yes));
     ui.b3d.setAttribute('aria-label', yes ? 'Back to the flat map' : 'Show the hills in 3D');
     ui.b3d.title = ui.b3d.getAttribute('aria-label');
-    ui.north.hidden = !yes;
     note.hidden = !yes;
     document.documentElement.classList.toggle('in-3d', yes);   // hides the scale bar: near and far differ in a tilted view
     gestures(yes);
+    if (B.view3d.changed) B.view3d.changed();
   }
 
   function turnOn() {
@@ -107,8 +109,8 @@
     timer = setTimeout(function () { if (on && !gotSome) giveUp(); }, 20000);
     waiting = true;             // the tilt starts once the ground under the middle of the screen has its height
     B.toast(window.matchMedia('(pointer: coarse)').matches ?
-      '3D is on. With two fingers: twist to turn, slide up or down to tilt.' :
-      '3D is on. Hold the right mouse button and drag to turn and tilt.');
+      '3D is on. Two fingers: twist to turn, slide up or down to tilt. Compass: tap for north up, double tap to look straight down.' :
+      '3D is on. Hold the right mouse button and drag to turn and tilt. Compass: click for north up, double-click to look straight down.');
   }
 
   // MapLibre can finish a move before the heights there have arrived, and then looks at sea level instead of the

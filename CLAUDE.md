@@ -127,6 +127,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Turning and tilting are locked in flat mode. The scale bar hides in 3D (near and far differ). `flatBounds()` in `js/map.js` makes a tilted
   view load only the areas a flat map would. No heights within 20 seconds, or graphics memory lost: back to flat with a message.
   The CSP allows only the `elevation-tiles-prod/` bucket on `s3.amazonaws.com`.
+- Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
+  as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
+  corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);
+  fit it again if the site grows past that box or when the 2030 model is out.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch

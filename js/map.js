@@ -739,7 +739,7 @@
   });
   geo.on('trackuserlocationstart', function () {
     following = true;
-    if (hasFix) { locateState('Following my location', false); return; }
+    if (hasFix) { locateState('Following me', false); return; }
     locateState('Finding you…', true);
     clearTimeout(locateTimer);
     locateTimer = setTimeout(function () {
@@ -752,7 +752,7 @@
   geo.on('geolocate', function () {
     clearTimeout(locateTimer);
     hasFix = true;
-    if (following) locateState('Following my location', false);
+    if (following) locateState('Following me', false);
   });
   // Fires when the visitor pans away (still tracking) and when tracking is switched off.
   geo.on('trackuserlocationend', function () {
@@ -1339,7 +1339,7 @@
 
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   window.BCM = {
-    map: map, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
+    map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];

@@ -137,6 +137,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   A pitched roof is a stack of slabs that share one middle, because the map seats each block on the ground under its middle: keep it so, and keep the
   source's tolerance near zero. The light is soft on purpose (`setLight`), or the slabs show as stripes. Buildings are at real height, also when hills are at 1.5.
   Never name a building or say whose it is. Not on the sheets.
+- Ski maps (`ski/`, 25 Dec 2026, asked for by the owner): Bogus Basin at `/ski/bogus-basin`, a 3D page with runs, lifts, directions and its own offline saving.
+  It is made in a separate project on the owner's computer and brought in by `tools/import_ski.py`: never edit `ski/` by hand. `ski/app/` is the code all ski maps share.
+  Links: the front page, and the popup inside the area's box (`SKI` in `js/map.js`: add each new resort there). Its worker (`ski/<slug>-sw.js`) reaches only its own page;
+  like `sw.js`, never delete one that has been published. It needs the same MapLibre as the site (4.7.1). Each resort needs the owner's yes, and so does any PDF.
+  Keep: unofficial, follow ski patrol, ropes and signs; credits to OpenStreetMap (run and lift data stays under the ODbL), USGS / USDA NAIP, Meta / World Resources Institute.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);

@@ -916,6 +916,8 @@
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/';
+  // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
+  var SKI = [{ name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823] }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1092,6 +1094,15 @@
       look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
       el.appendChild(look);
     }
+    SKI.forEach(function (s) {
+      if (lngLat.lng < s.box[0] || lngLat.lng > s.box[2] || lngLat.lat < s.box[1] || lngLat.lat > s.box[3]) return;
+      var a = document.createElement('a');
+      a.className = 'copy ski';
+      a.href = s.at;
+      a.target = '_top';                  // out of the front page's window
+      a.textContent = s.name + ' 3D ski map';
+      el.insertBefore(a, h);
+    });
     var here = SHEETS.filter(function (s) {
       return lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     });

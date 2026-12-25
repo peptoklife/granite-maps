@@ -1,0 +1,56 @@
+/* The 3D map page: panel beside the map, floating tools. Colors match Trail Cheat, where this will live. */
+.x3d{--ink:#1c231e;--muted:#5a665d;--paper:#fbfcf9;--line:#d9e0d5;--deep:#1f3a2b;--link:#1d6fa5;--on:#f3f7f1;--soft:#e9efe6;--edge:#8b988d;--side:392px;background:var(--paper);color:var(--ink)}
+.x3d .top{background:var(--deep);color:var(--on)}.x3d .top .wrap{min-height:56px}
+.x3d h1{margin:0;font-size:20px;font-weight:700;line-height:1.15}.x3d h1 a{min-height:0;display:block;font-size:12px;font-weight:600;letter-spacing:.02em;opacity:.85}.x3d h1 span{display:block}
+.x3d #share{border:0;border-radius:22px;background:#ffffff24;font-weight:600;padding:0 18px}
+.x3d .strip{background:var(--soft);color:var(--ink);border-bottom:1px solid var(--line)}
+.x3d button,.x3d .btn{border-radius:22px}.x3d .maplibregl-ctrl-group{border-radius:14px;overflow:hidden}.x3d .maplibregl-ctrl-group button{border-radius:0}
+#stage{flex:1;min-height:0;position:relative;display:flex}
+/* tools over the map */
+#over{position:absolute;z-index:3;left:10px;top:10px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 74px);pointer-events:none}
+#over>*{pointer-events:auto}
+#over>button,.seg{min-height:46px;border:1px solid #0003;background:#fff;color:var(--ink);box-shadow:0 2px 8px #0004;font-weight:600;font-size:15px}
+#over>button{padding:0 16px}#over svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}
+.seg{display:flex;padding:3px;border-radius:23px}.seg button{border:0;background:none;color:inherit;font-weight:600;font-size:15px;padding:0 13px;min-height:44px;margin:-3px 0}
+.x3d button[aria-pressed=true]{background:var(--deep);color:var(--on);border-color:var(--deep)}.seg button[aria-pressed=true]{background-clip:padding-box;border:3px solid transparent;border-width:3px 0}
+.slopes{list-style:none;margin:0;padding:8px 14px;background:#fffffff2;border-radius:18px;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px}#mini{box-shadow:0 2px 8px #0004}
+.slopes li{display:flex;align-items:center;gap:6px}.sl{display:inline-block;width:26px;height:10px;border:1.5px solid #2a1408;border-radius:5px}
+.s0{background:#fff0b8}.s1{background:#ffb23e}.s2{background:#e0521b}.s3{background:#6d0f2b}
+/* panel */
+.x3d .sheet{background:var(--paper)}.x3d .sheet input,.x3d .sheet select{border:1px solid var(--edge);border-radius:12px;background:#fff}
+.two{display:flex;gap:8px;margin:12px 0}.two .btn{flex:1;margin:0;padding:8px 10px;text-align:center;align-items:center;font-size:15px}
+.x3d .btn.main{border-color:var(--deep)}
+.tabs{display:grid;grid-template-columns:.8fr 1.2fr .8fr 1fr;gap:0;margin:14px 0 10px;background:var(--soft);border-radius:23px;padding:3px}
+.tabs button{border:0;background:none;color:var(--ink);min-height:44px;padding:0 4px;font-size:15px;font-weight:600;white-space:nowrap}
+.cap,.fine{color:var(--muted);font-size:14px}.cap{margin:10px 0 5px}
+#steeps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#steeps button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 7px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);line-height:1.2}
+#steeps .sl{width:calc(100% - 18px);height:12px}#steeps b{font-size:14px}#steeps small{font-size:13px}#steeps button:disabled{opacity:.5}
+#chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.chip{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:#fff;color:var(--ink)}.chip .dot,h2 .dot,.row>.dot{width:18px;height:18px;border-width:1px}
+.sorter{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}.x3d .sheet .sorter select,.x3d #run select{width:auto}
+.rows{list-style:none;padding:0;margin:6px 0}.rows>li{border-top:1px solid var(--line)}
+.x3d .row{display:flex;align-items:center;gap:11px;width:100%;min-height:56px;padding:7px 4px;border:0;border-radius:10px;background:none;text-align:left;color:var(--ink)}
+.row:hover{background:var(--soft)}.row>span:not(.side):not(.icons){flex:1;min-width:0}.row small{display:block;color:var(--muted);font-size:14px;line-height:1.3}.row img{flex:none}
+.side{text-align:right;flex:none}.side b{font-size:18px;font-variant-numeric:tabular-nums}.icons{display:flex;gap:3px;flex:none}
+#back{min-height:44px;padding:0 16px;border:1px solid var(--edge);background:#fff;color:var(--ink);font-weight:600}
+#run h2{display:flex;align-items:center;gap:10px;font-size:23px}#run h3{margin-top:16px}#run p{margin:6px 0}#run .btns{margin-top:12px}
+.profile.big{height:74px;border-radius:10px;background:var(--soft)}.ends2{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.facts.three{grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:10px 0}.facts.three dd{font-size:18px}
+.pager{display:flex;align-items:center;justify-content:space-between}
+/* bottom tools */
+.x3d #bar{background:var(--deep)}.x3d #bar button{color:var(--on);border-radius:0}.x3d #bar button[aria-expanded=true]{background:#ffffff2e}
+@media(min-width:901px){
+.x3d #map{margin-left:var(--side)}
+.x3d #over{left:calc(var(--side) + 12px);max-width:calc(100% - var(--side) - 86px)}
+.x3d .sheet{left:0;right:auto;bottom:0;width:var(--side);top:var(--under,86px);border-right:1px solid var(--line);box-shadow:none}
+.x3d #list .close{display:none}
+.x3d #bar{position:fixed;z-index:4;bottom:34px;left:calc(var(--side) + (100vw - var(--side))/2);transform:translateX(-50%);padding:4px;border-radius:32px;box-shadow:0 3px 14px #0006}
+.x3d #bar button{flex:none;width:86px;height:54px;border-radius:28px}
+}
+@media(min-width:901px){.x3d #toast{left:calc(var(--side) + (100vw - var(--side))/2);right:auto;transform:translateX(-50%);bottom:112px;width:min(460px,calc(100vw - var(--side) - 40px))}}
+@media(max-width:900px){
+.x3d .strip{font-size:13px;line-height:1.4}
+.x3d #run,.x3d #dir,.x3d #save,.x3d #list,.x3d #find{left:0;width:100%;top:auto;max-height:52vh;max-height:52dvh;border-radius:18px 18px 0 0;box-shadow:0 -2px 14px #0005}
+.x3d #list,.x3d #find{max-height:68vh;max-height:68dvh}.x3d #run{max-height:46vh;max-height:46dvh}
+.x3d #bar button{font-size:13px}#over>button{padding:0 12px}.seg button{padding:0 11px}
+}

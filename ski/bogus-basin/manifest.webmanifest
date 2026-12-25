@@ -1,0 +1,21 @@
+{
+ "name": "Bogus Basin ski map, Trail Cheat",
+ "short_name": "Bogus Basin",
+ "start_url": "/ski/bogus-basin/",
+ "scope": "/ski/bogus-basin",
+ "display": "standalone",
+ "background_color": "#1f3a2b",
+ "theme_color": "#1f3a2b",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

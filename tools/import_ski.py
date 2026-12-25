@@ -1,0 +1,140 @@
+"""Bring a finished ski map page into this site -> ski/<slug>/ (its page and data) and ski/app/ (code all ski maps share).
+
+The ski maps are made in their own project, which is only read here, never changed. Build the page there first, then:
+    python3 tools/import_ski.py <folder with the finished page> [--pdf <address of a PDF the owner made free>]
+Do not edit ski/ by hand: change it there, or below, and run this again.
+
+What changes on the way in:
+- Addresses that started at the root of its own site now start at /ski/. MapLibre is the site's own copy (the same version).
+- Its offline worker looks after /ski/<slug> only, and only clears its own old copies. It never touches the worker in
+  sw.js (saved areas of the main map), and that one leaves these pages alone.
+- The PDF and its buttons are left out unless --pdf says where a free one is. A PDF is never copied into the repository.
+Every replacement must be found: if the ski project changes, this stops instead of making a half-moved page.
+"""
+import argparse
+import getpass
+import hashlib
+import json
+import os
+import re
+import shutil
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PRIVATE = re.compile(r"/Users/|awesome|vercel\.app|\b" + re.escape(getpass.getuser()) + r"\b", re.I)
+
+
+def swap(text, *pairs):
+    for old, new, least in pairs:
+        if text.count(old) < least:
+            raise SystemExit(f"expected {least} of {old!r}, found {text.count(old)}: the ski page has changed, look before importing")
+        text = text.replace(old, new)
+    return text
+
+
+def read(*p):
+    with open(os.path.join(*p), encoding="utf-8") as f:
+        return f.read()
+
+
+def write(text, *p):
+    os.makedirs(os.path.dirname(os.path.join(*p)), exist_ok=True)
+    with open(os.path.join(*p), "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("source")
+    ap.add_argument("--pdf")
+    a = ap.parse_args()
+    src = a.source
+    html = read(src, "index.html")
+    slug = re.search(r'data-base="/([a-z0-9-]+)/"', html).group(1)
+    name = re.search(r"</a><span>([^<]+)</span></h1>", html).group(1)
+    if read(src, "vendor/maplibre-gl/maplibre-gl.js") != read(ROOT, "vendor/maplibre-gl/maplibre-gl.js"):
+        raise SystemExit("the ski page uses another MapLibre than this site: its 3D camera needs the very same version")
+    app, out, at = os.path.join(ROOT, "ski", "app"), os.path.join(ROOT, "ski", slug), f"/ski/{slug}/"
+
+    # Code and signs, shared by all ski maps
+    shutil.rmtree(app, ignore_errors=True)
+    shutil.copytree(os.path.join(src, "css"), os.path.join(app, "css"))
+    shutil.copytree(os.path.join(src, "vendor", "fonts"), os.path.join(app, "fonts"))
+    shutil.copytree(os.path.join(src, "img"), os.path.join(app, "img"), ignore=shutil.ignore_patterns("favicon.svg", "icon-*"))
+    write(read(src, "js/route.js"), app, "js/route.js")
+    write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1)), app, "js/extras.js")
+    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2)), app, "js/explore.js")
+    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1)), app, "js/map.js")
+    # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
+    write("/* Starts the part of a ski map that works with no signal. The page says which one. */\n"
+          "(function () {\n  'use strict';\n  if (!('serviceWorker' in navigator)) return;\n"
+          "  var at = document.getElementById('map').getAttribute('data-base').replace(/\\/$/, '');\n"
+          "  addEventListener('load', function () {\n"
+          "    navigator.serviceWorker.register(at + '-sw.js', { scope: at }).catch(function (e) { console.error(e); });\n  });\n})();\n",
+          app, "js/app.js")
+
+    # The page
+    if a.pdf:
+        html = re.sub(r'href="[^"]+\.pdf"', f'href="{a.pdf}"', html)
+    else:
+        html = re.sub(r"<h2>Or keep the PDF</h2><p>[^<]*</p>", "", html)
+        html = re.sub(r'<a class="btn main pdf"[^>]*>[^<]*</a>', "", html)
+        if re.search(r"pdf", html, re.I):
+            raise SystemExit("the page still speaks of a PDF")
+    html = swap(html, (f'data-base="/{slug}/"', f'data-base="{at}"', 1), ('"/img/favicon.svg"', '"/favicon.svg"', 1),
+                ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1), ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1),
+                ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 5), ('"/img/', '"/ski/app/img/', 1),
+                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', '<a href="/">Trail Cheat</a>', 1),
+                ('<meta name="robots" content="noindex">\n', "", 1))
+    shutil.rmtree(out, ignore_errors=True)
+    for k in ("data", "dem", "photo", "topo"):
+        shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
+    write(html, out, "index.html")
+    write(json.dumps({"name": f"{name} ski map, Trail Cheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
+                      "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
+                      "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
+          out, "manifest.webmanifest")
+    pack = json.loads(read(src, slug, "pack.json"))
+    pack["files"] = ["/ski" + f for f in pack["files"]]
+    write(json.dumps(pack, separators=(",", ":")), out, "pack.json")
+
+    # The worker: what it always keeps, and a version that changes when any of it does
+    keep = [at, at + "manifest.webmanifest", "/favicon.svg", "/icons/icon-180.png", "/icons/icon-192.png", "/icons/icon-512.png",
+            "/vendor/maplibre-gl/maplibre-gl.js", "/vendor/maplibre-gl/maplibre-gl.css"]
+    for top in (app, os.path.join(out, "data")):
+        for folder, _, names in os.walk(top):
+            keep += ["/" + os.path.relpath(os.path.join(folder, n), ROOT).replace(os.sep, "/").replace(" ", "%20")
+                     for n in names if n not in ("ground.geojson", "trees.bin", ".DS_Store")]
+    keep = sorted(keep)
+    h = hashlib.sha256()
+    for u in keep:
+        with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u == at else "")), "rb") as f:
+            h.update(u.encode() + f.read())
+    sw = read(src, "sw.js")
+    sw = re.sub(r"var SHELL = 'shell-[^']+', FILES = \[.*?\];", lambda m: f"var SHELL = 'shell-{slug}-VERSION', FILES = {json.dumps(keep)};", sw, count=1, flags=re.S)
+    sw = swap(sw, ("k.indexOf('shell-')", f"k.indexOf('shell-{slug}-')", 1), ("u.pathname === '/sw.js'", f"u.pathname === '/ski/{slug}-sw.js'", 1),
+              ("caches.match('/')", f"caches.match('{at}')", 1),
+              ("return c.match(r, { ignoreSearch: true }); })", f"return c.match(r.mode === 'navigate' ? '{at}' : r, {{ ignoreSearch: true }}); }})", 1),
+              ("tools/build_site.py fills in", "tools/import_ski.py fills in", 1))
+    h.update(sw.encode())
+    write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), ROOT, "ski", f"{slug}-sw.js")
+
+    # Nothing private, nothing left pointing at the old addresses
+    size = 0
+    for folder, _, names in os.walk(os.path.join(ROOT, "ski")):
+        for n in names:
+            p = os.path.join(folder, n)
+            size += os.path.getsize(p)
+            if n == ".DS_Store" or n.endswith((".pdf", ".md", ".py")):
+                raise SystemExit("should not be here: " + p)
+            if n.endswith((".html", ".js", ".css", ".json", ".geojson", ".webmanifest", ".svg")):
+                hit = PRIVATE.search(read(p))
+                if hit:
+                    raise SystemExit(f"{hit.group()!r} in {p}")
+                old = re.search(r"""["'(]/(img|css|js|%s|vendor/fonts)/""" % slug, read(p))
+                if old:
+                    raise SystemExit(f"old address {old.group()!r} in {p}")
+    print(f"{name}: ski/{slug}, {size / 1e6:.0f} MB with the shared code, {len(keep)} files always kept, {'with' if a.pdf else 'no'} PDF")
+
+
+if __name__ == "__main__":
+    main()

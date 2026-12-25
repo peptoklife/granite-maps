@@ -34,7 +34,7 @@
   var LEGEND = window.LEGEND || {};
   var L = {};                                   // key -> color, from js/legend.js
   Object.keys(LEGEND).forEach(function (k) { L[k] = LEGEND[k].color; });
-  var SITES = Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon; });
+  var SITES = Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon && k.indexOf('site') === 0; });
   // A site's badge: a colored disc with a white picture, from js/legend.js. The map, the panel and the PDFs draw the same one.
   function badge(key, px) {
     var e = LEGEND[key], c = document.createElement('canvas'), g = c.getContext('2d'), u = px / 14;
@@ -98,7 +98,20 @@
       samples: SITES.map(S) },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in.',
-      samples: [S('lotPrivate'), S('lotPublic')] }
+      samples: [S('lotPrivate'), S('lotPublic')] },
+    // Reference layers: off until switched on, so the map stays uncluttered.
+    { id: 'hunting', label: 'Hunting units and access areas', on: false,
+      note: 'For reference only: Oregon Department of Fish and Wildlife regulations decide. Tap inside an area for its name.',
+      samples: [S('huntUnit'), S('huntTravel'), S('huntAccess')] },
+    { id: 'burns', label: 'Past wildfires', on: false,
+      note: 'Tap a burn for its name and year. Burned forest has dead trees that fall: take care in wind.',
+      samples: [S('burn')] },
+    { id: 'mines', label: 'Old mines and prospects', on: false,
+      note: 'Old mines are dangerous: stay out. From USGS records; a spot can be hundreds of feet off, and many are on private claims.',
+      samples: [S('mine')] },
+    { id: 'snow', label: 'Snowmobile trails', on: false,
+      note: 'Forest Service snow trails. Grooming, snow depth and closures are not shown.',
+      samples: [S('trailSnow')] }
   ];
 
   var store = {
@@ -174,7 +187,8 @@
   GROUPS.forEach(function (g) { groupLayers[g.id] = []; });   // one list per switch, so a new layer cannot be forgotten
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
-    land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'] };
+    land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
+    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -324,6 +338,59 @@
           'fill-opacity': by(0.16, 0.24, 0.24, 0.24),
           'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
+    hunting: function () {
+      src('hunt_units', 2); src('hunt_areas');
+      var kind = function (travel, access) { return ['match', ['get', 'kind'], 'travel', travel, access]; };
+      // not drawn: it tells a tap which unit the spot is in
+      add('hunting', { id: 'hunt-fill', type: 'fill', source: 'hunt_units', paint: { 'fill-opacity': 0 } });
+      add('hunting', { id: 'hunt-areas-fill', type: 'fill', source: 'hunt_areas',
+        paint: { 'fill-color': kind(L.huntTravel, L.huntAccess), 'fill-opacity': kind(0.2, 0.24) } });
+      add('hunting', { id: 'hunt-areas-line', type: 'line', source: 'hunt_areas', layout: ROUND,
+        paint: { 'line-color': kind(L.huntTravel, L.huntAccess), 'line-width': 1.5 } });
+      add('hunting', { id: 'hunt-case', type: 'line', source: 'hunt_units', layout: ROUND,
+        paint: { 'line-color': '#2b2118', 'line-opacity': 0.75, 'line-width': 5 } });
+      add('hunting', { id: 'hunt-line', type: 'line', source: 'hunt_units', layout: ROUND,
+        paint: { 'line-color': L.huntUnit, 'line-width': 3, 'line-dasharray': [2.6, 1.5] } });
+      add('hunting', { id: 'hunt-label', type: 'symbol', source: 'hunt_units', minzoom: 8,
+        layout: label({ 'text-field': ['concat', ['get', 'name'], ' unit ', ['to-string', ['get', 'num']]],
+          'text-size': 12.5, 'symbol-spacing': 520, 'text-offset': [0, 1.1] }),
+        paint: { 'text-color': '#4a044e', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.8 } });
+    },
+    burns: function () {
+      src('burns');
+      add('burns', { id: 'burns-fill', type: 'fill', source: 'burns',
+        paint: { 'fill-color': L.burn, 'fill-opacity': 0.3 } });
+      add('burns', { id: 'burns-line', type: 'line', source: 'burns', layout: ROUND,
+        paint: { 'line-color': L.burn, 'line-width': 1.5 } });
+      add('burns', { id: 'burns-label', type: 'symbol', source: 'burns', minzoom: 9.5,
+        layout: { 'text-field': ['concat', ['get', 'name'], ' fire ', ['to-string', ['get', 'year']]], 'text-font': FONT,
+          'text-size': 11.5, 'text-max-width': 8 },
+        paint: { 'text-color': '#431407', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
+    },
+    mines: function () {
+      src('mines');
+      if (!map.hasImage('mine')) {
+        var c = badge('mine', 52);
+        map.addImage('mine', c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
+      }
+      add('mines', { id: 'mines-icon', type: 'symbol', source: 'mines', minzoom: 9.5,
+        layout: { 'icon-image': 'mine', 'icon-allow-overlap': true,
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 9.5, 0.35, 13, 0.7],
+          'text-field': ['step', ['zoom'], '', 13, ['coalesce', ['get', 'name'], '']], 'text-font': FONT, 'text-size': 10.5,
+          'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 8 },
+        paint: { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
+    },
+    snow: function () {
+      src('snow_trails');
+      var w = ['interpolate', ['linear'], ['zoom'], 9, 1.4, 13, 2.8, 17, 4.4];
+      add('snow', { id: 'snow-back', type: 'line', source: 'snow_trails', layout: ROUND,
+        paint: { 'line-color': '#fff', 'line-opacity': 0.8, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3, 13, 5.6, 17, 8.8] } });
+      add('snow', { id: 'snow-line', type: 'line', source: 'snow_trails', layout: ROUND,
+        paint: { 'line-color': L.trailSnow, 'line-width': w, 'line-dasharray': [2.6, 1.5] } });
+      add('snow', { id: 'snow-label', type: 'symbol', source: 'snow_trails', minzoom: 11.5, filter: ['has', 'name'],
+        layout: label({ 'text-field': ['get', 'name'] }),
+        paint: { 'text-color': '#1e3a8a', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
+    },
     wilderness: function () {
       src('wilderness');
       add('wilderness', { id: 'wild-fill', type: 'fill', source: 'wilderness',
@@ -400,7 +467,7 @@
     }
   };
   // Drawing order, bottom to top.
-  var ORDER = ['land', 'lots', 'wilderness', 'water', 'roads', 'mvum', 'trails', 'sites'];
+  var ORDER = ['land', 'burns', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -675,6 +742,30 @@
         el.appendChild(a);
       });
       row(el, 'Note', 'From Forest Service records. Seasons, fees and closures change: check before you go.');
+    } else if (s === 'burns') {
+      h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
+      row(el, 'Burned', p.acres ? Number(p.acres).toLocaleString('en-US') + ' acres in all' : '');
+      row(el, 'Note', 'From the interagency fire history. Burned forest has dead trees that fall: take care in wind.');
+    } else if (s === 'hunt_areas') {
+      h.textContent = p.name || 'Hunting area';
+      row(el, 'What', LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
+      row(el, 'Area number', p.num);
+      row(el, 'Note', 'For reference only. Dates and rules are in the Oregon Department of Fish and Wildlife regulations.');
+    } else if (s === 'mines') {
+      h.textContent = p.name || p.kind;
+      row(el, 'What', p.name ? p.kind : '');
+      row(el, 'Mined for', p.ore);
+      if (p.url && /^https:\/\/mrdata\.usgs\.gov\//.test(p.url)) {
+        var m = document.createElement('a');
+        m.href = p.url; m.textContent = 'USGS record'; m.rel = 'noopener'; m.target = '_blank'; m.className = 'site-link';
+        el.appendChild(m);
+      }
+      row(el, 'Warning', 'Old mines are dangerous: stay out of shafts, tunnels and buildings. The spot can be hundreds of feet off, and it may be a private claim.');
+    } else if (s === 'snow_trails') {
+      h.textContent = p.name || 'Snowmobile trail';
+      row(el, 'Number', p.id);
+      row(el, 'Use', LEGEND.trailSnow.label);
+      row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       row(el, 'Land', p.name ? p.kind : '');
@@ -685,8 +776,8 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['sites-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other',
-    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'lots-fill', 'wild-fill', 'land-fill'];
+  var TAP = ['sites-icon', 'mines-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line',
+    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
@@ -870,6 +961,10 @@
       var wild = has('wild-fill');
       row(node, 'Land here', lot && lot.properties.private ? 'Private property'
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
+    }
+    if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
+      var unit = map.queryRenderedFeatures(e.point, { layers: ['hunt-fill'] })[0];
+      if (unit) row(node, 'Hunting unit', unit.properties.name + ' (unit ' + unit.properties.num + ')');
     }
     return node;
   }

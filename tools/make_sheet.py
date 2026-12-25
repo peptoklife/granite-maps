@@ -618,7 +618,7 @@ class Sheet:
                 pg.draw_rect(pymupdf.Rect(x, y, x + cw - 14, y + 22), color=None, fill=green)
                 pg.insert_text((x + 8, y + 15.5), "PLACES (Forest Service sites)", fontname="hebo", fontsize=11.5, color=WHITE)
                 y += 32
-                for i, k in enumerate(k for k in L if L[k].get("icon")):
+                for i, k in enumerate(k for k in L if k.startswith("site")):
                     bx, by = x + (i % 2) * (cw - 14) / 2, y + (i // 2) * 33
                     self.badge(bx + 13, by + 13, 12, k)
                     pg.insert_textbox(pymupdf.Rect(bx + 34, by + 1, bx + (cw - 14) / 2 - 4, by + 30), L[k]["label"],

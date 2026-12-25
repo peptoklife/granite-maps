@@ -89,6 +89,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
   same badge (`tools/fetch_sites.py`, Forest Service recreation sites; private recreation residences are left out).
   Forest Service rentals are named "... Rental": the word "cabin" is never printed, and `check_sheet.py` fails a sheet that has it.
+- Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
+  areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
+  "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
+  fetches all four; an area with none of one kind gets no file. With hunting on, a tap also names the hunting unit.
+  The sheets do not draw them yet.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS
@@ -113,15 +118,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 
 ## What is done (version 1)
 Topo and satellite base maps, town-centered view, "Show my location", layers and legend panel,
-tap for details, coordinates on right-click or long press, and these layers: roads, MVUM routes with
+tap for details, coordinates on right-click or long press, hunting, burns, mines and snow trails (off by default), and these layers: roads, MVUM routes with
 seasons, hiking trails, wilderness, rivers and lakes, property lines. Downloads page with four route maps (Sumpter and Olive Lake). The current layers reach roughly 20 miles
 from town (property lines less).
 
 ## Next steps
 1. Remaining layers, one at a time, for the 50 mile box (west -119.42, south 44.08,
-   east -117.42, north 45.54): hunting units and access areas, campgrounds, trailheads,
-   cabins for rent, snowmobile trails, sno-parks, past burns, old mines, BLM land, cell
-   coverage. Also extend roads, trails, MVUM and wilderness to the full box.
+   east -117.42, north 45.54): cell coverage (no source found yet). Done for the layer area: hunting units
+   and access areas, campgrounds, trailheads, rentals, snowmobile trails, sno-parks, past burns, old mines, BLM land. Also extend roads, trails, MVUM and wilderness to the full box.
 2. New offline sheets, agreed with the owner on 24 Dec 2026. Every area gets both a topo and
    a satellite version:
    - Satellite: 3x3 mile sheets at 1 ft detail, 6x6 mile at 2 ft, 12x12 mile at 4 ft.

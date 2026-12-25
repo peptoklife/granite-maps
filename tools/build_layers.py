@@ -28,9 +28,16 @@ KEEP = {
     "creeks": ["name"],
     "lakes": ["name"],
     "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve"],   # campgrounds, trailheads, cabins
+    "hunt_units": ["name", "num"],           # ODFW wildlife management units
+    "hunt_areas": ["kind", "name", "num", "unit"],
+    "burns": ["name", "year", "acres"],
+    "mines": ["name", "kind", "ore", "url"],
+    "snow_trails": ["name", "id"],
     "land": ["kind", "name"],     # who manages public land: for "what is this?" on a tap, not drawn
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
+
+EXTRA = ("hunt_units", "hunt_areas", "burns", "mines", "snow_trails")     # from fetch_extra.py
 
 
 def seasonal(props):
@@ -192,6 +199,12 @@ def main():
             src = {"features": not_motor(roads.on_photo(roads.load(name)))}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
+        elif name in EXTRA:
+            if not os.path.exists(os.path.join(SRC, name + ".geojson")):
+                if os.path.exists(os.path.join(OUT, name + ".json")):
+                    os.remove(os.path.join(OUT, name + ".json"))
+                continue                  # this area has none (fetch_extra.py left it out)
+            src = {"features": roads.load(name)}
         elif name == "sites":
             src = {"features": roads.load(name)}
         else:
@@ -235,6 +248,8 @@ def places():
                 ("MultiLineString", "Polygon") else [p for poly in c for part in poly for p in part])
 
     def layer(name):
+        if not os.path.exists(os.path.join(OUT, name + ".json")):
+            return []
         with open(os.path.join(OUT, name + ".json")) as f:
             return json.load(f)["features"]
 
@@ -244,7 +259,10 @@ def places():
                            ("mvum_trails", "id", "Motor trail"), ("trails", "name", "Hiking trail"),
                            ("creeks", "name", "Creek or river"), ("lakes", "name", "Lake"),
                            ("wilderness", "name", "Wilderness"),
-                           ("sites", "name", "Campground, trailhead or site")):
+                           ("sites", "name", "Campground, trailhead or site"),
+                           ("mines", "name", "Old mine or prospect"), ("burns", "name", "Past wildfire"),
+                           ("hunt_units", "name", "Hunting unit"), ("hunt_areas", "name", "Hunting area"),
+                           ("snow_trails", "name", "Snowmobile trail")):
         for f in layer(src):
             n = f["properties"].get(key)
             if n:

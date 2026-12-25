@@ -34,7 +34,7 @@ window.LEGEND =
   "landOther":       { "color": "#b06cf0", "dash": false, "width": 1.5, "fill": "rgba(176,108,240,0.24)", "label": "Other federal land" },
   "lotPrivate":      { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "rgba(255,196,0,0.18)", "label": "Private property (lines approximate)" },
   "lotPublic":       { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "transparent", "label": "Public land (lot lines)" },
-  "huntUnit":        { "color": "#f0abfc", "dash": true,  "width": 3, "label": "Hunting unit boundary (ODFW in Oregon, Fish and Game in Idaho, Fish, Wildlife & Parks in Montana, Department of Wildlife in Nevada)" },
+  "huntUnit":        { "color": "#f0abfc", "dash": true,  "width": 3, "label": "Hunting unit or district boundary (from the state wildlife agency)" },
   "huntTravel":      { "color": "#be185d", "dash": false, "width": 1.5, "fill": "rgba(190,24,93,0.2)", "label": "Hunting season motor limits (Oregon travel management area, Idaho motorized hunting rule)" },
   "huntAccess":      { "color": "#0f766e", "dash": false, "width": 1.5, "fill": "rgba(15,118,110,0.24)", "label": "Access and Habitat area: hunter access by agreement, rules apply" },
   "burn":            { "color": "#7c2d12", "dash": false, "width": 1.5, "fill": "rgba(124,45,18,0.3)", "label": "Past wildfire, 100 acres or more since 1985" },

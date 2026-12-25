@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("pdf")
 ap.add_argument("--miles", type=float, required=True)
 ap.add_argument("--ft", type=float, required=True)
+ap.add_argument("--base", choices=("sat", "topo"), default="sat")
 ap.add_argument("--max-mb", type=float, default=130)
 a = ap.parse_args()
 bad = 0
@@ -69,9 +70,10 @@ if m:
 text = page.get_text()
 check(not re.search("cabin|" + re.escape(getpass.getuser()), text, re.I), "no private words")
 check(len(re.findall(r"\b\d{7}\b", text)) >= 5, "road numbers are searchable text")
-missing = [v["label"] for v in load_legend().values() if not page.search_for(v["label"][:18])]
+REFERENCE = ("trailSnow", "huntUnit", "huntTravel", "huntAccess", "burn", "mine")   # website-only layers: the sheets do not draw them yet
+missing = [v["label"] for k, v in load_legend().items() if k not in REFERENCE and not page.search_for(v["label"][:18])]
 check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if missing else ""))
-for need in ("not a survey", "541-523-4476", "carry the official", "Oregon Statewide Imagery"):
+for need in ("not a survey", "541-523-4476", "carry the official", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"):
     check(need in " ".join(text.split()), f"says: {need}")
 px = round(a.miles * 5280 / a.ft)
 side_pt = page.rect.width

@@ -23,11 +23,11 @@ KEEP = {
     "roads_added": ["kind", "id", "name"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor"],
+    "trails": ["name", "wilderness", "motor", "rating"],
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num"],           # ODFW wildlife management units
     "hunt_areas": ["kind", "name", "num", "unit"],
     "burns": ["name", "year", "acres"],
@@ -205,8 +205,9 @@ def main():
                     os.remove(os.path.join(OUT, name + ".json"))
                 continue                  # this area has none (fetch_extra.py left it out)
             src = {"features": roads.load(name)}
-        elif name == "sites":
-            src = {"features": roads.load(name)}
+        elif name == "sites":                # sites_more: a few added by hand from an agency's own map
+            more = os.path.join(SRC, "sites_more.geojson")
+            src = {"features": roads.load(name) + (json.load(open(more))["features"] if os.path.exists(more) else [])}
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []
@@ -223,6 +224,8 @@ def main():
                 if props["seasonal"]:
                     props["season"] = season_text(p)
             feats.append({"type": "Feature", "properties": props, "geometry": g})
+        if areas.AREAS[areas.AREA].get("beside"):
+            feats = not_twice(name, feats, areas.AREAS[areas.AREA]["beside"])
         path = os.path.join(OUT, name + ".json")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,
@@ -233,10 +236,72 @@ def main():
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
         if os.path.isdir(folder):
-            index.append({"id": a, "name": d["name"], "box": list(d["box"]),
+            index.append({"id": a, "name": d["name"], "box": list(d["box"]), **({"beside": d["beside"]} if d.get("beside") else {}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
     with open(os.path.join(ROOT, "layers", "areas.json"), "w") as f:
         json.dump(index, f, separators=(",", ":"))
+
+
+def not_twice(name, feats, other):
+    """An area that touches another: leave out what the other area's files already draw, so nothing is drawn
+    or shaded twice along the seam. Lines go when most of their length lies on the other area's lines, points
+    when the other has one within 30 m, named areas when the other has the same one, and public land is cut
+    off where the other area's land ends."""
+    def load(n):
+        path = os.path.join(ROOT, "layers", other, n + ".json")
+        return json.load(open(path))["features"] if os.path.exists(path) else []
+
+    def lines(g):
+        return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
+
+    def cells(c):
+        out = []
+        for a, b in zip(c, c[1:]):
+            n = max(1, int(max(abs(b[0] - a[0]) * 79000, abs(b[1] - a[1]) * 111000) / 8))
+            out += [(round((a[0] + (b[0] - a[0]) * i / n) * 5300), round((a[1] + (b[1] - a[1]) * i / n) * 7400)) for i in range(n + 1)]
+        return out                               # a point every 8 m, in squares of about 15 m
+
+    kind = next((f["geometry"]["type"] for f in feats), "")
+    if "Line" in kind:
+        there = {c for f in load(name) for line in lines(f["geometry"]) for c in cells(line)}   # the same layer only
+        keep = []
+        for f in feats:
+            pts = [c for line in lines(f["geometry"]) for c in cells(line)]
+            on = sum(any((a + i, b + j) in there for i in (-1, 0, 1) for j in (-1, 0, 1)) for a, b in pts)
+            if on < 0.6 * len(pts):
+                keep.append(f)
+        return keep
+    if kind == "Point":
+        there = [f["geometry"]["coordinates"] for f in load(name)]
+        return [f for f in feats if not any(abs(f["geometry"]["coordinates"][0] - x) < 0.0004 and
+                                            abs(f["geometry"]["coordinates"][1] - y) < 0.0003 for x, y in there)]
+    if name != "land":
+        if not any(f["properties"] for f in feats):
+            return feats                         # nothing to tell them apart by (lakes, lots)
+        there = {json.dumps(f["properties"], sort_keys=True) for f in load(name)}
+        return [f for f in feats if json.dumps(f["properties"], sort_keys=True) not in there]
+    edge = max((p[1] for f in load(name) for poly in ([f["geometry"]["coordinates"]] if f["geometry"]["type"] == "Polygon"
+                else f["geometry"]["coordinates"]) for p in poly[0]), default=None)
+    if edge is None or edge <= areas.BOX[1]:
+        return feats
+
+    def north(ring):                             # the part of a ring north of the edge
+        out = []
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            if a[1] >= edge:
+                out.append(a)
+            if (a[1] >= edge) != (b[1] >= edge):
+                out.append([round(a[0] + (b[0] - a[0]) * (edge - a[1]) / (b[1] - a[1]), 6), edge])
+        return out + out[:1] if len(out) >= 3 else None
+
+    keep = []
+    for f in feats:
+        g = f["geometry"]
+        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        cut = [[r for r in (north(ring[:-1]) for ring in poly) if r] for poly in polys if north(poly[0][:-1])]
+        if cut:
+            keep.append({**f, "geometry": {"type": "MultiPolygon", "coordinates": cut}})
+    return keep
 
 
 def places():

@@ -53,6 +53,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   build tool (no AREA means granite). Granite's sources sit in `data/`, every other area's in `data/<id>/`;
   layer files go to `layers/<id>/` and `layers/areas.json` lists them. The map loads an area's files only
   while that area is on screen, lets them go when it leaves, and loads property lines only when zoomed in.
+  An area may be marked `"beside": "<other>"` (the `winom` strip north of Granite, added 25 Dec 2026 for the rest of the
+  Winom-Frazier OHV trails): its build leaves out what the other area's files already draw, and the map loads the two together.
+  `tools/fetch_mvum.py` fetches Forest Service motor routes for a new area; `tools/rate_trails.py` copies BLM's difficulty
+  ratings onto trails (Virtue Flat OHV area, inside `eaglecap`); `data/<id>/sites_more.geojson` holds sites added by hand
+  from an agency's own map (the Virtue Flat staging area).
   A new area: add it to `areas.py`, run `fetch_trails`, `fetch_land`, `fetch_lakes`, `fetch_sites`,
   `fetch_places`, `fetch_osm_names`, `fetch_creeks`, `fetch_roads`, `fetch_lots`, then `build_layers`, and
   widen `AREA` (the map's limits) in `js/map.js`. The fit tools (`fit_*.py`) are for Granite only so far.
@@ -134,7 +139,8 @@ from town (property lines less).
    - Topo: 6x6 and 12x12 mile sheets only (topo is line work and stays sharp).
    - About 95 MB per satellite sheet (an estimate scaled from the first maps, not measured).
    - Then a tap-a-square download grid on the map.
-   `tools/make_sheet.py` makes satellite sheets today; topo is not written yet.
+   `tools/make_sheet.py --base topo` makes topo sheets on the USGS topo (6x6 at `--ft 4`, 12x12 at `--ft 8`; made for Granite
+   on 25 Dec 2026, not published: they wait for the owner's yes).
 3. Field-test the PDFs in Avenza and NomadTracks: not done yet.
 4. The site is named "Backroad Country Maps" (chosen 24 Dec 2026) because it may grow beyond
    Granite, possibly to Idaho BLM land. "Granite, Oregon" is the first area. OSIP imagery

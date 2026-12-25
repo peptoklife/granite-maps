@@ -217,7 +217,11 @@
   function groupOf(name) {
     return GROUPS.filter(function (g) { return SOURCES[g.id].indexOf(name) >= 0; })[0];
   }
+  // An area that leans on a neighbour ("beside") leaves out what the neighbour draws, so the two load together.
   function inView(a) {
+    return onScreen(a) || AREAS.some(function (o) { return o.beside === a.id && onScreen(o); });
+  }
+  function onScreen(a) {
     var b = map.getBounds(), c = map.getCenter(), x = a.box;
     var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
@@ -718,6 +722,7 @@
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
+      if (p.rating) row(el, 'BLM rating', p.rating);
       if (p.motor) row(el, 'Note', 'Ask the BLM office for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
@@ -738,13 +743,13 @@
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);
-      [['url', 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
-        if (!p[d[0]] || !/^https:\/\/www\.(fs\.usda|recreation)\.gov\//.test(p[d[0]])) return;
+      [['url', /^https:\/\/www\.blm\.gov\//.test(p.url || '') ? 'BLM page' : 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
+        if (!p[d[0]] || !/^https:\/\/www\.(fs\.usda|recreation|blm)\.gov\//.test(p[d[0]])) return;
         var a = document.createElement('a');
         a.href = p[d[0]]; a.textContent = d[1]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
         el.appendChild(a);
       });
-      row(el, 'Note', 'From Forest Service records. Seasons, fees and closures change: check before you go.');
+      row(el, 'Note', p.note || 'From Forest Service records. Seasons, fees and closures change: check before you go.');
     } else if (s === 'burns') {
       h.textContent = (p.name || 'Unnamed') + ' fire, ' + p.year;
       row(el, 'Burned', p.acres ? Number(p.acres).toLocaleString('en-US') + ' acres in all' : '');

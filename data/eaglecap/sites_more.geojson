@@ -1,0 +1,23 @@
+{
+ "type": "FeatureCollection",
+ "note": "Added by hand. Virtue Flat: position read from BLM's georeferenced map of the area (updated 5 Jan 2026).",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Virtue Flat OHV staging area",
+    "icon": "siteTrailhead",
+    "toilets": "Restrooms at the staging area",
+    "url": "https://www.blm.gov/visit/virtue-flat-ohv-area",
+    "note": "BLM off-highway vehicle area, Baker Field Office 541-523-1256. Stay on existing routes. Oregon ATV permit required. BLM closes part of the east side from March 1 to June 30. No camping or campfires inside the fenced staging area."
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -117.67339,
+     44.79771
+    ]
+   }
+  }
+ ]
+}

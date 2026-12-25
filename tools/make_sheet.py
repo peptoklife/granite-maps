@@ -33,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOWN = (-118.4175, 44.8097)  # town of Granite, Oregon (the grid anchor)
 OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/"
         "ImageServer/exportImage")
+TOPO = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export"
 DPI = 400          # print resolution of the photo on the page
 LEGEND_H = 535     # height of the legend strip under the map, in points
 TO_UTM = grid.to_utm          # lines land on the photo as they do on the website
@@ -221,7 +222,9 @@ class Sheet:
         cy += args.north * side
         self.x0, self.x1, self.y0, self.y1 = cx - side / 2, cx + side / 2, cy - side / 2, cy + side / 2
         self.px = round(args.miles * 5280 / args.ft)
-        self.map = self.px / DPI * 72.0            # map side in points
+        # topo is line work at about 5 ft a pixel at best, so it goes on the page at half the photo's density:
+        # the page, the lettering and the legend then come out the same size as a satellite sheet
+        self.map = self.px / (DPI / 2 if args.base == "topo" else DPI) * 72.0            # map side in points
         self.rect = (0.0, 0.0, self.map, self.map)
         self.doc = pymupdf.open()
         self.page = self.doc.new_page(width=self.map, height=self.map + LEGEND_H)
@@ -269,7 +272,8 @@ class Sheet:
         def fetch(ij):
             i, j = ij
             bx0, by1 = self.x0 + j * step, self.y1 - i * step
-            key = f"osip24_{bx0:.2f}_{by1:.2f}_{step:.2f}_{tile}.jpg"
+            topo = self.a.base == "topo"
+            key = f"{'usgstopo' if topo else 'osip24'}_{bx0:.2f}_{by1:.2f}_{step:.2f}_{tile}.jpg"
             path = os.path.join(cache, key)
             if os.path.exists(path):
                 return ij, open(path, "rb").read()
@@ -277,10 +281,14 @@ class Sheet:
                 bbox=f"{bx0},{by1 - step},{bx0 + step},{by1}", bboxSR=26911, imageSR=26911,
                 size=f"{tile},{tile}", format="jpg", compressionQuality=88,
                 interpolation="RSP_BilinearInterpolation", f="image"))
+            if topo:
+                q = urllib.parse.urlencode(dict(
+                    bbox=f"{bx0},{by1 - step},{bx0 + step},{by1}", bboxSR=26911, imageSR=26911,
+                    size=f"{tile},{tile}", format="jpg", f="image"))
             err = None
             for _ in range(6):
                 try:
-                    data = urllib.request.urlopen(OSIP + "?" + q, timeout=120).read()
+                    data = urllib.request.urlopen((TOPO if topo else OSIP) + "?" + q, timeout=120).read()
                     pm = pymupdf.Pixmap(data)
                     sample = pm.samples[::211]
                     if pm.width == tile and pm.height == tile and sample.count(0) < len(sample) * 0.6:
@@ -547,8 +555,8 @@ class Sheet:
         pg.draw_line((0, top), (W, top), color=DARK, width=1.5)
         a = self.a
         m = a.miles
-        detail = f"{a.ft:g} foot detail"
-        pg.insert_text((24, top + 42), f"{a.title}: {m:g} x {m:g} miles, satellite, {detail}",
+        detail = "USGS topographic base" if a.base == "topo" else f"satellite, {a.ft:g} foot detail"
+        pg.insert_text((24, top + 42), f"{a.title}: {m:g} x {m:g} miles, {detail}",
                        fontname="hebo", fontsize=26, color=(0, 0, 0))
         pg.insert_text((24, top + 62), "A line shows that a road exists or existed. It is not permission to drive it. "
                        "For planning only; carry the official Forest Service motor vehicle use map.",
@@ -635,7 +643,8 @@ class Sheet:
         pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, top + LEGEND_H - 30), notes, fontname="helv",
                           fontsize=11.5, color=(0, 0, 0))
         pg.insert_text((24, top + LEGEND_H - 12),
-                       "Photos: Oregon Statewide Imagery Program 2024. Roads and routes: USFS, USGS, © OpenStreetMap contributors. "
+                       ("Topographic base: USGS The National Map. " if a.base == "topo" else
+                        "Photos: Oregon Statewide Imagery Program 2024. ") + "Roads and routes: USFS, USGS, © OpenStreetMap contributors. "
                        "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. Sites: USFS. "
                        f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.",
                        fontname="helv", fontsize=9.5, color=(0.3, 0.3, 0.3))
@@ -666,7 +675,7 @@ class Sheet:
         self.overlays()
         self.legend_strip()
         self.georeference()
-        self.doc.set_metadata({"title": f"{a.title} {a.miles:g} x {a.miles:g} mile satellite map",
+        self.doc.set_metadata({"title": f"{a.title} {a.miles:g} x {a.miles:g} mile {'topo' if a.base == 'topo' else 'satellite'} map",
                                "subject": "Geotagged map for offline use", "producer": "Backroad Country Maps"})
         self.doc.save(a.out, deflate=True, garbage=3)
         print(f"saved {a.out}: {os.path.getsize(a.out) / 1e6:.1f} MB")
@@ -678,6 +687,7 @@ if __name__ == "__main__":
     ap.add_argument("--ft", type=float, default=1, help="photo detail in feet per pixel")
     ap.add_argument("--east", type=int, default=0, help="sheets east of the town sheet (negative = west)")
     ap.add_argument("--north", type=int, default=0, help="sheets north of the town sheet (negative = south)")
+    ap.add_argument("--base", choices=("sat", "topo"), default="sat", help="satellite photo or USGS topo underneath")
     ap.add_argument("--title", default="Granite, Oregon")
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default="~/.cache/backroad-country-maps")

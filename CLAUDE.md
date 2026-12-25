@@ -26,6 +26,8 @@ the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finis
 `tools/fetch_roads.py` fills in roads from the Forest Service, USGS and OpenStreetMap.
 `tools/check_roads.py` lists orphaned roads and trails (groups joined to nothing, ends that stop short):
 run it after `build_layers.py` and look at what it lists against the photo. `roads.meet()` carries a road end straight on to a road it points at within 30 m.
+`data/road_joins.json` holds short joins checked one by one against the photo (7 on 25 Dec 2026; `roads.by_hand()` adds them).
+Inside the Granite 12x12, 23 cut-off groups remain (9 over 1 km): trees or a creek hide how they join, so they are left as the agencies drew them.
 Still open: about 330 road groups over 1 km are cut off where two agencies draw a junction 10 to 50 m apart;
 they need fitting to the photo area by area, as was done for the Granite 3x3.
 

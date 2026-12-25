@@ -96,7 +96,19 @@ def roads(more=True, fitted=True):
                 continue
         out.append(f)
     out += load("roads_more") if more else []
-    return rejoin(meet(on_photo(out))) if fitted else out
+    return by_hand(rejoin(meet(on_photo(out)))) if fitted else out
+
+
+def by_hand(feats):
+    """Add the short joins listed in road_joins.json: places where a cut-off road plainly meets another in the photo
+    but the agencies' lines stop too far apart, or too far off line, for rejoin() to close."""
+    path = os.path.join(areas.DATA, "road_joins.json")
+    if not os.path.exists(path):
+        return feats
+    with open(path) as fh:
+        joins = json.load(fh)["joins"]
+    return feats + [{"type": "Feature", "properties": {"kind": j["kind"]},
+                     "geometry": {"type": "LineString", "coordinates": j["line"]}} for j in joins]
 
 
 REACH, AHEAD, TOUCH = 30.0, 0.82, 6.0     # metres; cosine of 35 degrees; metres

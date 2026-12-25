@@ -1,0 +1,155 @@
+{
+ "note": "Short pieces that join a cut-off road to the road it meets, each checked against the 2024 state photo (25 Dec 2026). The agencies' lines stop short of each other here.",
+ "joins": [
+  {
+   "kind": "unclear",
+   "note": "track seen in the photo",
+   "line": [
+    [
+     -118.355455,
+     44.859608
+    ],
+    [
+     -118.355781,
+     44.859396
+    ]
+   ]
+  },
+  {
+   "kind": "unclear",
+   "note": "road seen in the photo",
+   "line": [
+    [
+     -118.392224,
+     44.730602
+    ],
+    [
+     -118.392414,
+     44.730674
+    ],
+    [
+     -118.392584,
+     44.730746
+    ],
+    [
+     -118.392709,
+     44.730847
+    ],
+    [
+     -118.392774,
+     44.730939
+    ],
+    [
+     -118.392779,
+     44.731013
+    ]
+   ]
+  },
+  {
+   "kind": "unclear",
+   "note": "two ends of one track seen in the photo",
+   "line": [
+    [
+     -118.484551,
+     44.752644
+    ],
+    [
+     -118.483763,
+     44.752441
+    ]
+   ]
+  },
+  {
+   "kind": "other",
+   "note": "spur heading straight at the road; under trees",
+   "line": [
+    [
+     -118.517182,
+     44.84675
+    ],
+    [
+     -118.517278,
+     44.846182
+    ]
+   ]
+  },
+  {
+   "kind": "other",
+   "note": "road seen in the photo",
+   "line": [
+    [
+     -118.410475,
+     44.836003
+    ],
+    [
+     -118.410252,
+     44.835977
+    ],
+    [
+     -118.409978,
+     44.835976
+    ],
+    [
+     -118.409726,
+     44.836016
+    ],
+    [
+     -118.409537,
+     44.836076
+    ],
+    [
+     -118.409491,
+     44.836094
+    ]
+   ]
+  },
+  {
+   "kind": "other",
+   "note": "track seen in the photo",
+   "line": [
+    [
+     -118.425458,
+     44.809288
+    ],
+    [
+     -118.425357,
+     44.80917
+    ],
+    [
+     -118.425254,
+     44.808976
+    ],
+    [
+     -118.425199,
+     44.808797
+    ],
+    [
+     -118.425141,
+     44.808633
+    ]
+   ]
+  },
+  {
+   "kind": "other",
+   "note": "track seen leaving the junction; its last 90 m is under trees",
+   "line": [
+    [
+     -118.514603,
+     44.843524
+    ],
+    [
+     -118.514374,
+     44.843512
+    ],
+    [
+     -118.51415,
+     44.843485
+    ],
+    [
+     -118.512886,
+     44.843395
+    ]
+   ]
+  }
+ ]
+}

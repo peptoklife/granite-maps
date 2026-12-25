@@ -1401,6 +1401,7 @@
     map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
+    spotAt: function () { return spot && spot.isOpen() ? spot.getLngLat() : null; },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
       if (!g) return;

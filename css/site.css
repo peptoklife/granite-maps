@@ -404,9 +404,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .stand-bar[hidden] { display: none; }
 .stand-bar p { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stand-bar .stand-small { margin: 1px 0 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
-.stand-bar #stand-leave { background: var(--brand); color: #fff; border-color: var(--brand); }
-.standing .actions, .standing .maplibregl-marker, .standing .maplibregl-ctrl-group,
-.standing .view3d-note { display: none; }
+.standing .actions, .standing .maplibregl-marker, .standing .view3d-note { display: none; }
+.standing .maplibregl-ctrl-group { visibility: hidden; }     /* keeps its room, so the switch stays under the finger */
 .standing .maplibregl-canvas-container { touch-action: none !important; cursor: grab; }
 .stand-peaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .stand-peak {

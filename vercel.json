@@ -1,6 +1,7 @@
 {
   "cleanUrls": true,
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "www.trailcheat.com" }], "destination": "https://trailcheat.com/", "permanent": true },
     { "source": "/:path*", "has": [{ "type": "host", "value": "www.trailcheat.com" }], "destination": "https://trailcheat.com/:path*", "permanent": true }
   ],
   "headers": [

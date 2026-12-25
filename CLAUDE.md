@@ -148,7 +148,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   from the network first; the saved copy is the fallback, renewed at each visit with signal. The copy takes the files named in the HTML
   (`script`, `link`, `img`): a file that only a script loads must be added to `copySite()`. NEVER delete `sw.js` from the site (browsers would keep
   the old worker): to switch it off everywhere set `KILL` in it and publish. A new map picture server must be added to `kindOf()` in `sw.js`.
-- "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup. The camera stands on the spot and
+- "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup, and a switch at the top right with 3D and the compass
+  (the owner wants all the view choices together; the switch is the only way back besides Escape and 3D off). The camera stands on the spot and
   only turns, so the hills can be matched with the real ones. Heights at 1x while standing (1.5 again after). Eye height `EYE` is 5 m (16 ft):
   1.7 m draws without holes too, but the heights are 10 m apart and a bump in them then blocks the view; say the height on screen if it changes.
   MapLibre 4.7.1 stops at 85 degrees of tilt, so looking level or up slides the picture (padding), and the near and far limits and the ground

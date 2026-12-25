@@ -30,7 +30,7 @@
   bar.setAttribute('aria-label', 'Standing view');
   bar.hidden = true;
   bar.innerHTML = '<p id="stand-text"></p><p class="stand-small">Hills at their real height, seen from about ' + Math.round(EYE * 3.28084) +
-    ' ft up. Bare ground: real trees can hide what shows here.</p><div class="tool-row"><button type="button" id="stand-leave">Leave this view</button>' +
+    ' ft up. Bare ground: real trees can hide what shows here.</p><div class="tool-row">' +
     '<button type="button" id="stand-phone" aria-pressed="false" hidden>Turn with my phone</button></div>';
   document.body.appendChild(bar);
   var peaksBox = document.createElement('div');
@@ -375,7 +375,8 @@
       document.documentElement.classList.add('standing');
       calm();
       bar.hidden = false;
-      B.toast('Drag to look around. You stay on this spot.');
+      lit();
+      B.toast('Drag to look around. To go back to the map, tap the lit person button at the top right.');
     } else { limits(false); normalCamera(); }
     eye = { lng: lngLat.lng, lat: lngLat.lat, x: c.x, y: c.y, alt: 0, m: ROUND * Math.cos(lngLat.lat * RAD) };
     look = lens() * 0.15; fix = 0; shown = []; summits = []; lookedAt = null;
@@ -416,6 +417,7 @@
     peaksBox.textContent = '';
     shown = []; summits = []; demTiles = null;
     bar.hidden = true;
+    lit();
     document.documentElement.classList.remove('standing');
   }
   function leave() {
@@ -428,7 +430,33 @@
     map.jumpTo({ center: b.center, zoom: b.zoom, bearing: b.bearing, pitch: b.pitch }, QUIET);
     map.getCanvas().focus({ preventScroll: true });
   }
-  $('stand-leave').addEventListener('click', leave);
+
+  // ---- The switch, under 3D and the compass: lit while standing, and a tap goes back to the map as it was
+  function Switch() {}
+  Switch.prototype.onAdd = function () {
+    var box = this.box = document.createElement('div');
+    box.className = 'maplibregl-ctrl view3d';
+    box.innerHTML = '<button type="button" id="stand-switch"><svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true" fill="currentColor">' +
+      '<circle cx="16" cy="6.5" r="4"/><path d="M16 12c-4 0-6 2-6 5v5h3v8h6v-8h3v-5c0-3-2-5-6-5z"/>' +
+      '<path d="M6.5 9a11 11 0 0 0 0 12M25.5 9a11 11 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+    return box;
+  };
+  Switch.prototype.onRemove = function () { this.box.remove(); };
+  map.addControl(new Switch(), 'top-right');
+  var knob = $('stand-switch');
+  function lit() {
+    var t = on ? 'Back to the map' : 'Stand here and look around: the open spot, or the middle of the map';
+    knob.setAttribute('aria-pressed', String(on));
+    knob.setAttribute('aria-label', t);
+    knob.title = t;
+  }
+  lit();
+  knob.addEventListener('click', function () {
+    if (on) { leave(); return; }
+    var at = B.spotAt() || map.getCenter();
+    B.closeSpot();
+    stand(at);
+  });
 
   map.on('sourcedata', function (e) {
     if (!on || e.sourceId !== 'dem' || !e.tile || !e.tile.dem) return;

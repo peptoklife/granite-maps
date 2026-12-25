@@ -96,6 +96,16 @@ def arcgis(layer, size):
                      inSR=4326, outSR=4326, spatialRel="esriSpatialRelIntersects", outFields="*",
                      returnGeometry="true", resultOffset=offset, f="geojson")
             d = get(layer + "/query?" + urllib.parse.urlencode(q))
+            if not d["features"] and not offset:       # a busy server at times sends nothing, without an error: ask how many there are
+                for n in range(4):
+                    if not get(layer + "/query?" + urllib.parse.urlencode({**q, "returnCountOnly": "true", "f": "json"})).get("count"):
+                        break
+                    time.sleep(2 + 3 * n)
+                    d = get(layer + "/query?" + urllib.parse.urlencode(q))
+                    if d["features"]:
+                        break
+                else:
+                    raise SystemExit(f"{layer} holds data for {c} but sends none")
             out += d["features"]
             offset += len(d["features"])
             if not d["features"] or not (d.get("exceededTransferLimit")

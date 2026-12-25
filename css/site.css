@@ -365,3 +365,29 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .facing { pointer-events: none; }
 .facing svg { display: block; }
 .embed-idle .compass { display: none; }
+
+/* saving an area for offline: the card, the list of saved areas, and the note shown with no signal */
+.offline-card .pick { margin: 6px 0; }
+.offline-card .pick button { flex: 1 1 0; padding: 0 6px; }
+.offline-card button[aria-pressed="true"], .offline-card .go { background: var(--brand); color: #fff; border-color: var(--brand); }
+.offline-card .go { flex: 1 1 120px; }
+.offline-card button:disabled { opacity: 0.55; }
+.offline-size { margin: 8px 0; font-weight: 600; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.offline-warn { margin: 8px 0 10px; padding: 9px 11px; border-left: 4px solid var(--warn); background: #fbeee6; font-size: 14px; }
+.offline-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; font-size: 14.5px; cursor: pointer; }
+.offline-more summary::before { content: '\25B8'; margin-right: 6px; }
+.offline-more[open] summary::before { content: '\25BE'; }
+.offline-more summary::-webkit-details-marker { display: none; }
+.offline-card progress { width: 100%; height: 14px; accent-color: var(--brand); }
+.offline-item { padding: 10px 0 12px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
+.offline-item h3 { margin: 0 0 2px; font-size: 15.5px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+.offline-item p { margin: 2px 0 8px; font-size: 14px; }
+.offline-item .offline-bad { color: var(--warn); font-weight: 600; }
+.offline-note {
+  position: absolute; left: calc(10px + var(--safe-l)); bottom: calc(114px + var(--safe-b));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: min(300px, calc(100% - 84px));
+  padding: 6px 10px; border-radius: 8px; background: #22302a; color: #fff; font-size: 13.5px; font-weight: 600;
+}
+.offline-note[hidden], .offline-note button[hidden] { display: none; }
+.offline-note button { min-height: 44px; padding: 0 12px; border: 1px solid #fff; border-radius: 8px; background: transparent; color: #fff; font-weight: 650; cursor: pointer; }
+.embed-idle .offline-note { display: none; }

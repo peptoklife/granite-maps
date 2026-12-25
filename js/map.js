@@ -73,7 +73,7 @@
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'Umatilla National Forest side only. Dashed means seasonal: tap the route for dates.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
-    { id: 'trails', label: 'Hiking trails', on: true, samples: [S('trailWilderness'), S('trailOther')] },
+    { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
       note: 'Who manages the land, from BLM records. Boundaries are approximate. No shading means private or not recorded.',
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landOther')] },
@@ -364,12 +364,16 @@
     trails: function () {
       src('trails');
       var wild = ['==', ['get', 'wilderness'], true];
+      var motor = ['all', ['==', ['get', 'motor'], true], ['!', wild]];
       add('trails', { id: 'trails-case', type: 'line', source: 'trails', layout: ROUND,
         paint: { 'line-color': '#ffffff', 'line-opacity': 0.8,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 13, 3.6, 17, 6.5] } });
-      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['!', wild],
+      add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['all', ['!', wild], ['!', motor]],
         paint: { 'line-color': L.trailOther, 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
+      add('trails', { id: 'trails-motor', type: 'line', source: 'trails', filter: motor, layout: ROUND,
+        paint: { 'line-color': L.trailMotor,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.1, 13, 2.4, 17, 4] } });
       add('trails', { id: 'trails-wild', type: 'line', source: 'trails', filter: wild, layout: ROUND,
         paint: { 'line-color': L.trailWilderness,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.3, 13, 2.8, 17, 4.6] } });
@@ -604,7 +608,8 @@
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : 'trailOther'].label);
+      row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
+      if (p.motor) row(el, 'Note', 'Ask the BLM office for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
@@ -641,7 +646,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['sites-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-wild', 'trails-other',
+  var TAP = ['sites-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {

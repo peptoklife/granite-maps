@@ -71,7 +71,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Phone first. Test at 375 px wide before merging. Touch targets at least 44 px.
 - Uncluttered: icons for food, toilets, campgrounds and so on. Small names set off to the side
   of a line, never boxes over roads.
-- Hiking-only trails in green, stronger inside wilderness.
+- Hiking-only trails in green, stronger inside wilderness. BLM motor trails solid brown.
+- The owner said on 24 Dec 2026: finish the Granite area first; other areas wait.
 - Property shading very light.
 - Every layer has a switch, and its samples in the panel are the legend. Keep them in step: a sample
   is drawn the way the line is drawn on the map, and no line may appear that has no sample.
@@ -159,7 +160,11 @@ from town (property lines less).
 - BLM Oregon road and trail inventory (added 24 Dec 2026, used by `fetch_roads.py` and `fetch_trails.py`):
   https://gis.blm.gov/orarcgis/rest/services/Facility/ then BLM_OR_GTRN_PUB_Roads/MapServer (3 roads, 4 closed)
   and BLM_OR_GTRN_PUB_Trails/MapServer/0. It also holds county roads and Forest Service trails the other
-  services leave out. Granite has not been refetched with it yet. BLM OHV trails draw as "other trail" for now.
+  services leave out. Granite was refetched with it on 24 Dec 2026. A trail BLM lists for ATV or OHV use is a
+  "motor trail" (solid brown, its own sample). `fetch_trails.py` adds USGS, BLM and OpenStreetMap trails that
+  an area lacks; for Granite it never changes the trails already there.
+- After `fetch_roads.py` the lines change, so the photo fit must be run again: `fit_roads.py --miles 3`, then
+  `--at` for each of the eight squares around it (east,north in steps of 4828.03 m), then `build_layers.py`.
 - Tax lots: `tools/fetch_lots.py` adds every lot the two counties publish for the layer area (3,154 on
   24 Dec 2026) without touching lots already in the file. The state ORMAP map service refuses direct
   requests (it answers only its own website), so the county services are the source; ORMAP's plat-map

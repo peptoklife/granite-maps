@@ -17,6 +17,7 @@ window.LEGEND =
   "mvumSpecial":     { "color": "#00b8ae", "dash": false, "label": "Trail: special designation" },
   "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Dashed, in any of these colors: open only part of the year" },
   "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
+  "trailMotor":      { "color": "#b45309", "dash": false, "width": 3, "label": "Motor trail: BLM lists it for ATV or OHV use" },
   "trailOther":      { "color": "#35c152", "dash": true,  "label": "Other trail: motor use not confirmed" },
   "wilderness":      { "color": "#2e9e44", "dash": true,  "fill": "rgba(46,158,68,0.28)", "label": "Wilderness: no motor vehicles or bicycles" },
   "landForest":      { "color": "#4fae3a", "dash": false, "width": 1.5, "fill": "rgba(110,210,80,0.16)", "label": "National forest" },

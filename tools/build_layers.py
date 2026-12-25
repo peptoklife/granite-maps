@@ -23,7 +23,7 @@ KEEP = {
     "roads_added": ["kind", "id", "name"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness"],
+    "trails": ["name", "wilderness", "motor"],
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],

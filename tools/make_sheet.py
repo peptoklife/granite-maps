@@ -34,7 +34,7 @@ TOWN = (-118.4175, 44.8097)  # town of Granite, Oregon (the grid anchor)
 OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/"
         "ImageServer/exportImage")
 DPI = 400          # print resolution of the photo on the page
-LEGEND_H = 500     # height of the legend strip under the map, in points
+LEGEND_H = 535     # height of the legend strip under the map, in points
 TO_UTM = grid.to_utm          # lines land on the photo as they do on the website
 TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
 
@@ -486,7 +486,8 @@ class Sheet:
             self.road(items, color, 3.4, dash="[9 5] 0" if seas else None)
 
         trails = self.project(build_layers.not_motor(road_data.on_photo(load("trails"))))
-        self.stroke([x for x in trails if not x[0].get("wilderness")], L["trailOther"], 1.8, dash="[6 3.5] 0")
+        self.stroke([x for x in trails if not x[0].get("wilderness") and not x[0].get("motor")], L["trailOther"], 1.8, dash="[6 3.5] 0")
+        self.stroke([x for x in trails if x[0].get("motor") and not x[0].get("wilderness")], L["trailMotor"], 2.4)
         self.stroke([x for x in trails if x[0].get("wilderness")], L["trailWilderness"], 2.8)
 
         # labels, most important first
@@ -566,7 +567,7 @@ class Sheet:
             ("ROADS", ["roadMain", "roadOpen", "roadClosed", "roadUnclear", "roadOther", "number"]),
             ("MOTOR VEHICLE ROUTES (MVUM, Umatilla side only)",
              ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
-            ("TRAILS AND LAND", ["trailWilderness", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
+            ("TRAILS AND LAND", ["trailWilderness", "trailMotor", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
                                  "lotPrivate", "lotPublic", "creek", "lake"]),
         ]
         extra = {

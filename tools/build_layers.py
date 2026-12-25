@@ -9,13 +9,15 @@ attributes, and writes compact JSON. Standard library only.
 import json
 import os
 
+import roads
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "data")
 OUT = os.path.join(ROOT, "layers")
 
 # file -> attributes to keep
 KEEP = {
-    "roads_added": ["kind", "id"],
+    "roads_added": ["kind", "id", "name"],
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "trails": ["name", "wilderness"],
@@ -66,8 +68,15 @@ def geom(g):
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
-        with open(os.path.join(SRC, name + ".geojson")) as f:
-            src = json.load(f)
+        if name == "roads_added":     # cleaned roads plus named town streets
+            src = {"features": roads.roads() + [
+                {"type": "Feature", "geometry": f["geometry"],
+                 "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref")}}
+                for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
+        elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
+            src = {"features": roads.load("tax_lots_fitted")}
+        else:
+            src = {"features": roads.load(name)}
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):

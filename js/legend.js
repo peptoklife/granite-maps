@@ -1,0 +1,26 @@
+/* THE ONE LEGEND. Every map we publish uses this key: the live site and every
+   downloadable PDF, topo or satellite. One color and one wording per meaning.
+   To change how something looks, change it here and nowhere else.
+   The file is plain data so the PDF-making scripts can read it too
+   (strip the first and last line and parse the rest as JSON). */
+window.LEGEND =
+{
+  "roadMain":        { "color": "#ffffff", "dash": false, "width": 5, "label": "Main road" },
+  "roadOpen":        { "color": "#ffffff", "dash": false, "label": "Forest road, listed open" },
+  "roadClosed":      { "color": "#ff291f", "dash": true,  "label": "Closed road (Forest Service level 1)" },
+  "roadUnclear":     { "color": "#ffed26", "dash": true,  "label": "High-clearance road, public access not confirmed" },
+  "roadOther":       { "color": "#edd19e", "dash": false, "label": "Other road or street (county, town, private), status unknown" },
+  "mvumAll":         { "color": "#ff8000", "dash": false, "label": "Road: all vehicles" },
+  "mvumHighway":     { "color": "#4080ff", "dash": false, "label": "Road: highway-legal vehicles only" },
+  "mvumTrail50":     { "color": "#bf66ff", "dash": false, "label": "Trail: 50 inches wide or less" },
+  "mvumMoto":        { "color": "#ff40b3", "dash": false, "label": "Trail: motorcycles only" },
+  "mvumSpecial":     { "color": "#00b8ae", "dash": false, "label": "Trail: special designation" },
+  "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Any color, dashed: seasonal" },
+  "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
+  "trailOther":      { "color": "#35c152", "dash": true,  "label": "Other trail: motor use not confirmed" },
+  "wilderness":      { "color": "#2e9e44", "dash": true,  "fill": "rgba(46,158,68,0.10)", "label": "Wilderness boundary: no motor vehicles" },
+  "lotPrivate":      { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "rgba(255,196,0,0.18)", "label": "Private property (lines approximate)" },
+  "lotPublic":       { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "transparent", "label": "Public lot" },
+  "creek":           { "color": "#6fd0ff", "dash": false, "width": 2, "label": "Named creek or river" }
+}
+;

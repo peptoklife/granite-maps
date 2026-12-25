@@ -1,0 +1,554 @@
+#!/usr/bin/env python3
+"""Make one geotagged PDF map sheet for offline use.
+
+What makes these sheets different from the first set of maps:
+  * the photo is cut into small tiles, so a viewer only draws what is on screen;
+  * roads, routes, trails and property lines are real lines, not part of the photo;
+  * every name and number is real text, so the PDF can be searched;
+  * colors and wording come from js/legend.js, the one legend the website also uses.
+
+Sheets are laid out on a grid anchored to the town point of Granite. Use --east / --north
+to pick a neighbouring sheet (in whole sheets). Never anchor a sheet to a private place.
+
+    pip install pymupdf pyproj
+    python3 tools/make_sheet.py --miles 3 --ft 1 --out maps/Granite_3x3_Satellite.pdf
+"""
+import argparse
+import json
+import math
+import os
+import time
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+import pymupdf
+from pyproj import CRS, Transformer
+
+import roads as road_data
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOWN = (-118.4175, 44.8097)  # town of Granite, Oregon (the grid anchor)
+OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/"
+        "ImageServer/exportImage")
+DPI = 400          # print resolution of the photo on the page
+LEGEND_H = 400     # height of the legend strip under the map, in points
+TO_UTM = Transformer.from_crs(4326, 26911, always_xy=True)
+TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
+
+DARK = (0.13, 0.10, 0.08)
+WHITE = (1, 1, 1)
+
+
+def rgb(hex_color):
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def load_legend():
+    text = open(os.path.join(ROOT, "js", "legend.js")).read()
+    return json.loads(text[text.index("{", text.index("window.LEGEND")):text.rindex("}") + 1])
+
+
+load = road_data.load
+
+
+# ---------------------------------------------------------------- geometry helpers
+def clip_segment(a, b, r):
+    """Liang-Barsky: the part of segment a-b inside rect r, or None."""
+    x0, y0, x1, y1 = a[0], a[1], b[0], b[1]
+    dx, dy, t0, t1 = x1 - x0, y1 - y0, 0.0, 1.0
+    for p, q in ((-dx, x0 - r[0]), (dx, r[2] - x0), (-dy, y0 - r[1]), (dy, r[3] - y0)):
+        if p == 0:
+            if q < 0:
+                return None
+        else:
+            t = q / p
+            if p < 0:
+                if t > t1:
+                    return None
+                t0 = max(t0, t)
+            else:
+                if t < t0:
+                    return None
+                t1 = min(t1, t)
+    return (x0 + t0 * dx, y0 + t0 * dy), (x0 + t1 * dx, y0 + t1 * dy)
+
+
+def clip_line(pts, r):
+    """Clip a polyline to a rect. Returns a list of polylines."""
+    out, cur = [], []
+    for a, b in zip(pts, pts[1:]):
+        c = clip_segment(a, b, r)
+        if not c:
+            if len(cur) > 1:
+                out.append(cur)
+            cur = []
+            continue
+        if cur and (abs(cur[-1][0] - c[0][0]) > 1e-6 or abs(cur[-1][1] - c[0][1]) > 1e-6):
+            if len(cur) > 1:
+                out.append(cur)
+            cur = []
+        if not cur:
+            cur = [c[0]]
+        cur.append(c[1])
+    if len(cur) > 1:
+        out.append(cur)
+    return out
+
+
+def clip_polygon(pts, r):
+    """Sutherland-Hodgman clip of one ring to a rect."""
+    def cut(points, inside, cross):
+        res = []
+        for i, cur in enumerate(points):
+            prev = points[i - 1]
+            if inside(cur):
+                if not inside(prev):
+                    res.append(cross(prev, cur))
+                res.append(cur)
+            elif inside(prev):
+                res.append(cross(prev, cur))
+        return res
+
+    def xcross(x):
+        return lambda a, b: (x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))
+
+    def ycross(y):
+        return lambda a, b: (a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y)
+
+    for inside, cross in ((lambda p: p[0] >= r[0], xcross(r[0])), (lambda p: p[0] <= r[2], xcross(r[2])),
+                          (lambda p: p[1] >= r[1], ycross(r[1])), (lambda p: p[1] <= r[3], ycross(r[3]))):
+        if not pts:
+            break
+        pts = cut(pts, inside, cross)
+    return pts
+
+
+def lines_of(geom):
+    t, c = geom["type"], geom["coordinates"]
+    if t == "LineString":
+        return [c]
+    if t in ("MultiLineString", "Polygon"):
+        return c
+    if t == "MultiPolygon":
+        return [ring for poly in c for ring in poly]
+    return []
+
+
+def length(pts):
+    return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+
+
+def join(parts):
+    """Join lines that meet end to end, so a long creek or street can carry its label."""
+    parts, key = [list(p) for p in parts], lambda q: (round(q[0], 1), round(q[1], 1))
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(parts)):
+            for j in range(len(parts)):
+                if i != j and key(parts[i][-1]) == key(parts[j][0]):
+                    parts[i] += parts[j][1:]
+                elif i < j and key(parts[i][-1]) == key(parts[j][-1]):
+                    parts[i] += parts[j][-2::-1]
+                elif i < j and key(parts[i][0]) == key(parts[j][0]):
+                    parts[i] = parts[i][::-1] + parts[j][1:]
+                else:
+                    continue
+                del parts[j]
+                merged = True
+                break
+            if merged:
+                break
+    return parts
+
+
+def by_name(items):
+    """[(props, parts)] -> {name: joined parts}, in a stable order"""
+    out = {}
+    for p, parts in items:
+        if p.get("name"):
+            out.setdefault(p["name"], []).extend(parts)
+    return {k: join(v) for k, v in out.items()}
+
+
+def point_at(pts, d):
+    for a, b in zip(pts, pts[1:]):
+        seg = math.dist(a, b)
+        if d <= seg and seg > 0:
+            t = d / seg
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+        d -= seg
+    return pts[-1]
+
+
+# ---------------------------------------------------------------- the sheet
+class Sheet:
+    def __init__(self, args):
+        self.a = args
+        self.legend = load_legend()
+        side = args.miles * 1609.344
+        cx, cy = TO_UTM.transform(*TOWN)
+        cx += args.east * side
+        cy += args.north * side
+        self.x0, self.x1, self.y0, self.y1 = cx - side / 2, cx + side / 2, cy - side / 2, cy + side / 2
+        self.px = round(args.miles * 5280 / args.ft)
+        self.map = self.px / DPI * 72.0            # map side in points
+        self.rect = (0.0, 0.0, self.map, self.map)
+        self.doc = pymupdf.open()
+        self.page = self.doc.new_page(width=self.map, height=self.map + LEGEND_H)
+        # lon/lat box with a margin, for quick rejection of far-away features
+        lon0, lat0 = TO_GEO.transform(self.x0, self.y0)
+        lon1, lat1 = TO_GEO.transform(self.x1, self.y1)
+        self.box = (lon0 - 0.01, lat0 - 0.01, lon1 + 0.01, lat1 + 0.01)
+        self.placed = []     # rectangles of labels already on the map
+        self.where = {}      # text -> points where it has been placed
+        self.labels = 0
+
+    def xy(self, lon, lat):
+        e, n = TO_UTM.transform(lon, lat)
+        return ((e - self.x0) / (self.x1 - self.x0) * self.map, (self.y1 - n) / (self.y1 - self.y0) * self.map)
+
+    def near(self, coords):
+        b = self.box
+        return any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for c in coords)
+
+    def project(self, feats):
+        """-> list of (properties, [clipped polylines in page points])"""
+        out = []
+        for f in feats:
+            if not f.get("geometry"):
+                continue
+            parts = []
+            for line in lines_of(f["geometry"]):
+                if self.near(line):
+                    parts += clip_line([self.xy(c[0], c[1]) for c in line], self.rect)
+            if parts:
+                out.append((f.get("properties") or {}, parts))
+        return out
+
+    # ---- photo
+    def photo(self):
+        n = max(1, round(self.px / 512))
+        while self.px % n and n < self.px / 256:
+            n += 1
+        tile = self.px // n if self.px % n == 0 else math.ceil(self.px / n)
+        step = (self.x1 - self.x0) / n
+        cache = os.path.expanduser(self.a.cache)
+        os.makedirs(cache, exist_ok=True)
+
+        def fetch(ij):
+            i, j = ij
+            bx0, by1 = self.x0 + j * step, self.y1 - i * step
+            key = f"osip24_{bx0:.2f}_{by1:.2f}_{step:.2f}_{tile}.jpg"
+            path = os.path.join(cache, key)
+            if os.path.exists(path):
+                return ij, open(path, "rb").read()
+            q = urllib.parse.urlencode(dict(
+                bbox=f"{bx0},{by1 - step},{bx0 + step},{by1}", bboxSR=26911, imageSR=26911,
+                size=f"{tile},{tile}", format="jpg", compressionQuality=88,
+                interpolation="RSP_BilinearInterpolation", f="image"))
+            err = None
+            for _ in range(6):
+                try:
+                    data = urllib.request.urlopen(OSIP + "?" + q, timeout=120).read()
+                    pm = pymupdf.Pixmap(data)
+                    sample = pm.samples[::211]
+                    if pm.width == tile and pm.height == tile and sample.count(0) < len(sample) * 0.6:
+                        with open(path, "wb") as fh:
+                            fh.write(data)
+                        return ij, data
+                    err = "wrong size or mostly black"
+                except Exception as e:  # network trouble: wait and try again
+                    err = e
+                time.sleep(3)
+            raise SystemExit(f"Imagery tile {ij} failed: {err}")
+
+        t = time.time()
+        with ThreadPoolExecutor(6) as pool:
+            tiles = list(pool.map(fetch, [(i, j) for i in range(n) for j in range(n)]))
+        pt = self.map / n
+        for (i, j), data in tiles:
+            # a hair of overlap hides seams between tiles
+            self.page.insert_image(pymupdf.Rect(j * pt - 0.03, i * pt - 0.03, (j + 1) * pt + 0.03, (i + 1) * pt + 0.03),
+                                   stream=data, keep_proportion=False)
+        print(f"photo: {n}x{n} tiles of {tile} px ({time.time() - t:.0f} s)")
+
+    # ---- lines
+    def stroke(self, items, color, width, dash=None, casing=True, cap=1):
+        if not items:
+            return
+        if casing:
+            sh = self.page.new_shape()
+            for _, parts in items:
+                for p in parts:
+                    sh.draw_polyline(p)
+            sh.finish(color=DARK, width=width + 1.5, closePath=False, lineJoin=1, lineCap=1)
+            sh.commit()
+        sh = self.page.new_shape()
+        for _, parts in items:
+            for p in parts:
+                sh.draw_polyline(p)
+        sh.finish(color=color, width=width, dashes=dash, closePath=False, lineJoin=1, lineCap=0 if dash else cap)
+        sh.commit()
+
+    # ---- searchable labels, set beside the line and turned to follow it
+    def label(self, text, parts, size, fill, bold=True, italic=False, gap=3.0, spacing=650,
+              center=False):
+        font = "hebi" if (bold and italic) else "hebo" if bold else "heit" if italic else "helv"
+        w = pymupdf.get_text_length(text, fontname=font, fontsize=size)
+        for pts in sorted(parts, key=length, reverse=True):
+            total = length(pts)
+            if total < w * 1.15:
+                continue
+            for frac in (0.5, 0.3, 0.7, 0.15, 0.85):
+                mid = total * frac
+                if mid - w / 2 < 0 or mid + w / 2 > total:
+                    continue
+                a, b = point_at(pts, mid - w / 2), point_at(pts, mid + w / 2)
+                chord = math.dist(a, b)
+                if chord < w * 0.93:      # too bendy here for straight text
+                    continue
+                if a[0] > b[0]:
+                    a, b = b, a           # keep text reading left to right
+                ang = math.atan2(b[1] - a[1], b[0] - a[0])
+                nx, ny = math.sin(ang), -math.cos(ang)   # unit normal, pointing up the page
+                if center:                # sit on the middle of the street itself
+                    gap = -size * 0.36
+                p = (a[0] + nx * gap, a[1] + ny * gap)
+                corners = [p, (p[0] + math.cos(ang) * w, p[1] + math.sin(ang) * w)]
+                corners += [(c[0] + nx * size, c[1] + ny * size) for c in corners]
+                box = (min(c[0] for c in corners) - 2, min(c[1] for c in corners) - 2,
+                       max(c[0] for c in corners) + 2, max(c[1] for c in corners) + 2)
+                if box[0] < 4 or box[1] < 4 or box[2] > self.map - 4 or box[3] > self.map - 4:
+                    continue
+                if any(box[0] < q[2] and box[2] > q[0] and box[1] < q[3] and box[3] > q[1] for q in self.placed):
+                    continue
+                if any(math.dist(p, q) < spacing for q in self.where.get(text, [])):
+                    return
+                pt = pymupdf.Point(p)
+                self.page.insert_text(pt, text, fontname=font, fontsize=size, color=DARK, fill=fill,
+                                      render_mode=2, border_width=0.045,
+                                      morph=(pt, pymupdf.Matrix(-math.degrees(ang))))
+                self.placed.append(box)
+                self.where.setdefault(text, []).append(p)
+                self.labels += 1
+                return
+
+    # ---- everything on the map
+    def overlays(self):
+        L = {k: rgb(v["color"]) for k, v in self.legend.items()}
+        dash = "[7 3.5] 0"
+
+        # property: very light shading on private lots, thin lines, no lot numbers
+        lots = [f for f in load("tax_lots_fitted") if self.near(f["geometry"]["coordinates"][0])]
+        sh = self.page.new_shape()
+        n = 0
+        for f in lots:
+            if f["properties"].get("private"):
+                ring = clip_polygon([self.xy(c[0], c[1]) for c in f["geometry"]["coordinates"][0]], self.rect)
+                if len(ring) > 2:
+                    sh.draw_polyline(ring + [ring[0]])
+                    n += 1
+        if n:
+            sh.finish(color=None, fill=(1.0, 0.77, 0.0), fill_opacity=0.10, closePath=True)
+            sh.commit()
+        lot_lines = self.project(lots)
+        self.stroke(lot_lines, WHITE, 1.5, casing=False)
+        self.stroke(lot_lines, L["lotPrivate"], 0.8, casing=False)
+
+        wild = self.project(load("wilderness"))
+        self.stroke(wild, L["wilderness"], 3.0, dash="[12 4 3 4] 0")
+
+        creeks = self.project(load("creeks"))
+        self.stroke(creeks, L["creek"], 1.3, casing=False)
+
+        names = self.project(load("osm_names"))
+        main = [x for x in names if x[0]["kind"] == "main"]
+        streets = self.project(road_data.streets())
+        self.stroke(streets, L["roadOther"], 1.7)
+        self.stroke(main, L["roadMain"], 3.6)
+
+        roads = self.project(road_data.roads())
+        by = lambda k: [x for x in roads if x[0].get("kind") == k]
+        self.stroke(by("other"), L["roadOther"], 1.7)
+        self.stroke(by("open"), L["roadOpen"], 2.2)
+        self.stroke(by("unclear"), L["roadUnclear"], 2.2, dash=dash)
+        self.stroke(by("closed"), L["roadClosed"], 2.2, dash=dash)
+
+        mv = [(p, parts, "r") for p, parts in self.project(load("mvum_roads"))]
+        mv += [(p, parts, "t") for p, parts in self.project(load("mvum_trails"))]
+
+        def mv_color(p, kind):
+            s = p.get("symbol")
+            if kind == "r":
+                return L["mvumHighway"] if s == "3" else L["mvumAll"]
+            return L["mvumTrail50"] if s in ("7", "8") else L["mvumMoto"] if s in ("9", "10") else L["mvumSpecial"]
+
+        def seasonal(p):
+            return any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "motorcycle", "atv"))
+
+        groups = {}
+        for p, parts, kind in mv:
+            groups.setdefault((mv_color(p, kind), seasonal(p)), []).append((p, parts))
+        for (color, seas), items in groups.items():
+            self.stroke(items, color, 3.4, dash="[9 5] 0" if seas else None)
+
+        trails = self.project(load("trails"))
+        self.stroke([x for x in trails if not x[0].get("wilderness")], L["trailOther"], 1.8, dash="[6 3.5] 0")
+        self.stroke([x for x in trails if x[0].get("wilderness")], L["trailWilderness"], 2.8)
+
+        # labels, most important first
+        for p, parts in main:
+            name = p.get("name") or p.get("ref")
+            if name and name.endswith(" Street"):
+                self.label(name.replace(" Street", " St"), parts, 8.5, WHITE, center=True)
+            elif name:
+                self.label(name, parts, 10.5, WHITE, gap=4.0)
+        for p, parts, kind in mv:
+            text = p.get("name") or p.get("id") or ""
+            dates = sorted({p[k] for k in ("car", "motorcycle", "atv") if p.get(k) and p[k] != "01/01-12/31"})
+            if dates:
+                text += "  open " + ", ".join(d.replace("-", " to ") for d in dates)
+            if text:
+                self.label(text, parts, 9.5, (1.0, 0.93, 0.80), gap=4.0)
+        for p, parts in trails:
+            if p.get("name"):
+                self.label(p["name"], parts, 9.5, (0.80, 1.0, 0.80))
+        for name, parts in by_name(creeks).items():
+            self.label(name, parts, 11, (0.72, 0.90, 1.0), italic=True, spacing=900)
+        for name, parts in by_name(streets).items():
+            self.label(name.replace(" Street", " St"), parts, 7.5, WHITE, center=True)
+        for p, parts in roads:
+            if p.get("id"):
+                self.label(p["id"], parts, 8, WHITE, gap=2.5)
+        if wild:
+            self.label("North Fork John Day Wilderness", wild[0][1], 10, (0.75, 1.0, 0.75), gap=6, spacing=1200)
+        print(f"labels placed: {self.labels}")
+
+    # ---- legend strip
+    def legend_strip(self):
+        pg, W, top, L = self.page, self.map, self.map, self.legend
+        pg.draw_rect(pymupdf.Rect(0, top, W, top + LEGEND_H), color=None, fill=WHITE)
+        pg.draw_line((0, top), (W, top), color=DARK, width=1.5)
+        a = self.a
+        m = a.miles
+        detail = f"{a.ft:g} foot detail"
+        pg.insert_text((24, top + 42), f"{a.title}: {m:g} x {m:g} miles, satellite, {detail}",
+                       fontname="hebo", fontsize=26, color=(0, 0, 0))
+        pg.insert_text((24, top + 62), "A line shows that a road exists or existed. It is not permission to drive it. "
+                       "For planning only; carry the official Forest Service motor vehicle use map.",
+                       fontname="helv", fontsize=11.5, color=(0.65, 0, 0))
+
+        # scale bar: one mile, split in half
+        mile = 1609.344 / (self.x1 - self.x0) * W
+        sx, sy = W - 24 - mile, top + 30
+        pg.draw_rect(pymupdf.Rect(sx, sy, sx + mile / 2, sy + 7), color=(0, 0, 0), fill=(0, 0, 0), width=0.8)
+        pg.draw_rect(pymupdf.Rect(sx + mile / 2, sy, sx + mile, sy + 7), color=(0, 0, 0), fill=WHITE, width=0.8)
+        for d, t in ((0, "0"), (mile / 2, "0.5"), (mile, "1 mile")):
+            pg.insert_text((sx + d - (0 if d == 0 else 8 if d < mile else 28), sy + 22), t, fontname="helv", fontsize=11)
+        pg.insert_text((sx, sy - 8), "North is up", fontname="helv", fontsize=11)
+
+        cols = [
+            ("ROADS", ["roadMain", "roadOpen", "roadClosed", "roadUnclear", "roadOther", "number"]),
+            ("MOTOR VEHICLE ROUTES (MVUM, Umatilla side only)",
+             ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
+            ("TRAILS AND LAND", ["trailWilderness", "trailOther", "wilderness", "lotPrivate", "lotPublic", "creek"]),
+        ]
+        extra = {
+            "number": ("Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
+        }
+        green = (0.18, 0.29, 0.21)
+        chip = (0.24, 0.30, 0.20)
+        cw = (W - 48) / 4
+        y0 = top + 86
+        for ci, (head, keys) in enumerate(cols):
+            x = 24 + ci * cw
+            pg.draw_rect(pymupdf.Rect(x, y0, x + cw - 14, y0 + 22), color=None, fill=green)
+            pg.insert_text((x + 8, y0 + 15.5), head, fontname="hebo", fontsize=11.5, color=WHITE)
+            y = y0 + 32
+            for k in keys:
+                r = pymupdf.Rect(x, y, x + 78, y + 26)
+                pg.draw_rect(r, color=None, fill=chip)
+                mid = y + 13
+                if k in extra:
+                    text, color, dsh, wd = extra[k]
+                    pg.insert_text((x + 12, mid + 4), "7355070", fontname="hebo", fontsize=11, color=WHITE)
+                else:
+                    e = L[k]
+                    text, color = e["label"], rgb(e["color"])
+                    if e.get("fill"):
+                        box = pymupdf.Rect(x + 14, y + 5, x + 64, y + 21)
+                        if k == "lotPrivate":
+                            pg.draw_rect(box, color=None, fill=(1.0, 0.77, 0.0), fill_opacity=0.35)
+                        pg.draw_rect(box, color=color, width=1.6, dashes="[12 4 3 4] 0" if k == "wilderness" else None)
+                    else:
+                        wd = 4.0 if k == "roadMain" else 1.6 if k == "creek" else 2.8 if k.startswith("trail") else 3.4 if k.startswith("mvum") else 2.2
+                        dsh = None
+                        if e.get("dash"):
+                            dsh = "[9 5] 0" if k.startswith("mvum") else "[7 3.5] 0"
+                        pg.draw_line((x + 6, mid), (x + 72, mid), color=DARK, width=wd + 1.5)
+                        pg.draw_line((x + 6, mid), (x + 72, mid), color=color, width=wd, dashes=dsh)
+                pg.insert_textbox(pymupdf.Rect(x + 88, y + 1, x + cw - 16, y + 30), text, fontname="helv",
+                                  fontsize=11.5, color=(0, 0, 0))
+                y += 33
+
+        x = 24 + 3 * cw
+        pg.draw_rect(pymupdf.Rect(x, y0, x + cw, y0 + 22), color=None, fill=green)
+        pg.insert_text((x + 8, y0 + 15.5), "BEFORE YOU GO", fontname="hebo", fontsize=11.5, color=WHITE)
+        notes = ("No MVUM data exists for the Whitman or Malheur sides, including the forest just east of Granite. "
+                 "A missing route there does not mean open or closed. Ask first: Whitman Ranger District, 541-523-4476.\n\n"
+                 "Tan roads may be private, gated or grown over.\n\n"
+                 "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
+                 "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
+        pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, top + LEGEND_H - 30), notes, fontname="helv",
+                          fontsize=11.5, color=(0, 0, 0))
+        pg.insert_text((24, top + LEGEND_H - 12),
+                       "Photos: Oregon Statewide Imagery Program 2024. Roads and routes: USFS, USGS, © OpenStreetMap contributors. "
+                       "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. "
+                       f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.",
+                       fontname="helv", fontsize=9.5, color=(0.3, 0.3, 0.3))
+
+    # ---- georeference (ISO 32000 geospatial viewport), so map apps can show your position
+    def georeference(self):
+        doc, page = self.doc, self.page
+        corners = [(self.x0, self.y0), (self.x0, self.y1), (self.x1, self.y1), (self.x1, self.y0)]  # ll, ul, ur, lr
+        gpts = []
+        for e, n in corners:
+            lon, lat = TO_GEO.transform(e, n)
+            gpts += [f"{lat:.8f}", f"{lon:.8f}"]
+        unit = "0 0 0 1 1 1 1 0"
+        wkt = CRS.from_epsg(26911).to_wkt("WKT1_ESRI").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+        m = doc.get_new_xref()
+        doc.update_object(m, f"<</Type/Measure/Subtype/GEO/Bounds[{unit}]/GPTS[{' '.join(gpts)}]/LPTS[{unit}]"
+                             f"/GCS<</Type/PROJCS/EPSG 26911/WKT({wkt})>>>>")
+        v = doc.get_new_xref()
+        doc.update_object(v, f"<</Type/Viewport/Name(Map)/BBox[0 {LEGEND_H} {self.map:.3f} {LEGEND_H + self.map:.3f}]"
+                             f"/Measure {m} 0 R>>")
+        doc.xref_set_key(page.xref, "VP", f"[{v} 0 R]")
+
+    def build(self):
+        a = self.a
+        print(f"sheet: {a.miles:g} x {a.miles:g} miles at {a.ft:g} ft, {self.px} px, "
+              f"page {self.map / 72:.1f} x {(self.map + LEGEND_H) / 72:.1f} in")
+        self.photo()
+        self.overlays()
+        self.legend_strip()
+        self.georeference()
+        self.doc.set_metadata({"title": f"{a.title} {a.miles:g} x {a.miles:g} mile satellite map",
+                               "subject": "Geotagged map for offline use", "producer": "Backroad Country Maps"})
+        self.doc.save(a.out, deflate=True, garbage=3)
+        print(f"saved {a.out}: {os.path.getsize(a.out) / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--miles", type=float, default=3, help="sheet side in miles")
+    ap.add_argument("--ft", type=float, default=1, help="photo detail in feet per pixel")
+    ap.add_argument("--east", type=int, default=0, help="sheets east of the town sheet (negative = west)")
+    ap.add_argument("--north", type=int, default=0, help="sheets north of the town sheet (negative = south)")
+    ap.add_argument("--title", default="Granite, Oregon")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--cache", default="~/.cache/backroad-country-maps")
+    Sheet(ap.parse_args()).build()

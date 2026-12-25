@@ -17,47 +17,24 @@
   var HALO = { 'text-color': '#1b1b1b', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 };
 
   // ---- Layer groups. Each one is a switch in the panel, and its samples are the legend.
+  var LEGEND = window.LEGEND || {};
+  var L = {};                                   // key -> color, from js/legend.js
+  Object.keys(LEGEND).forEach(function (k) { L[k] = LEGEND[k].color; });
+  function S(key) {                             // legend sample for the panel
+    var e = LEGEND[key];
+    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label };
+  }
   var GROUPS = [
-    {
-      id: 'roads', label: 'Roads', on: true, file: 'roads_added',
-      samples: [
-        { c: '#ffffff', t: 'Forest road, listed open' },
-        { c: '#ff291f', dash: true, t: 'Closed road (Forest Service level 1)' },
-        { c: '#ffed26', dash: true, t: 'High-clearance road, public access not confirmed' },
-        { c: '#edd19e', t: 'Other road or street (county, town, private), status unknown' }
-      ]
-    },
-    {
-      id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true, file: ['mvum_roads', 'mvum_trails'],
+    { id: 'roads', label: 'Roads', on: true,
+      samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
+    { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
       note: 'Umatilla National Forest side only. Dashed means seasonal: tap the route for dates.',
-      samples: [
-        { c: '#ff8000', t: 'Road: all vehicles' },
-        { c: '#4080ff', t: 'Road: highway-legal vehicles only' },
-        { c: '#bf66ff', t: 'Trail: 50 inches wide or less' },
-        { c: '#ff40b3', t: 'Trail: motorcycles only' },
-        { c: '#00b8ae', t: 'Trail: special designation' },
-        { c: '#ff8000', dash: true, t: 'Any color, dashed: seasonal' }
-      ]
-    },
-    {
-      id: 'trails', label: 'Hiking trails', on: true, file: 'trails',
-      samples: [
-        { c: '#0f9d2c', w: 4, t: 'In wilderness: foot and horse only' },
-        { c: '#35c152', dash: true, t: 'Other trail: motor use not confirmed' }
-      ]
-    },
-    {
-      id: 'wilderness', label: 'Wilderness', on: true, file: 'wilderness',
-      samples: [{ c: '#2e9e44', dash: true, fill: 'rgba(46,158,68,0.10)', t: 'North Fork John Day Wilderness: no motor vehicles' }]
-    },
-    {
-      id: 'lots', label: 'Property lines', on: true, file: 'tax_lots',
+      samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
+    { id: 'trails', label: 'Hiking trails', on: true, samples: [S('trailWilderness'), S('trailOther')] },
+    { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
+    { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in.',
-      samples: [
-        { c: '#1d6fa5', w: 1.5, fill: 'rgba(255,196,0,0.18)', t: 'Private lot' },
-        { c: '#1d6fa5', w: 1.5, fill: 'transparent', t: 'Public lot' }
-      ]
-    }
+      samples: [S('lotPrivate'), S('lotPublic')] }
   ];
 
   var store = {
@@ -85,7 +62,7 @@
     minZoom: 8,
     maxZoom: 19,
     maxBounds: AREA,
-    hash: true,
+    hash: false,   // a position in the address bar could give away the visitor's location in a shared link
     attributionControl: false,
     dragRotate: false,
     pitchWithRotate: false,
@@ -124,11 +101,18 @@
 
   // ---- Overlay layers --------------------------------------------------------
   var groupLayers = { roads: [], mvum: [], trails: [], wilderness: [], lots: [] };
-  var loaded = {};
+  var loaded = {}, failed = {};
+  var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
+    wilderness: ['wilderness'], lots: ['tax_lots'] };
+  function markFailed(id, on) {
+    var n = $('failed-' + id);
+    if (n) n.hidden = !on;
+  }
 
+  var insertBefore;
   function add(group, layer) {
     layer.layout = layer.layout || {};
-    map.addLayer(layer);
+    map.addLayer(layer, insertBefore);
     groupLayers[group].push(layer.id);
   }
   function src(name) {
@@ -150,36 +134,47 @@
       add('lots', { id: 'lots-fill', type: 'fill', source: 'tax_lots', minzoom: 12,
         paint: { 'fill-color': '#ffc400', 'fill-opacity': ['case', ['==', ['get', 'private'], true], 0.07, 0] } });
       add('lots', { id: 'lots-line', type: 'line', source: 'tax_lots', minzoom: 12,
-        paint: { 'line-color': '#1d6fa5', 'line-opacity': 0.75,
+        paint: { 'line-color': L.lotPrivate, 'line-opacity': 0.75,
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 15, 0.8, 18, 1.4] } });
     },
     wilderness: function () {
       src('wilderness');
       add('wilderness', { id: 'wild-fill', type: 'fill', source: 'wilderness',
-        paint: { 'fill-color': '#2e9e44', 'fill-opacity': 0.06 } });
+        paint: { 'fill-color': L.wilderness, 'fill-opacity': 0.06 } });
       add('wilderness', { id: 'wild-line', type: 'line', source: 'wilderness', layout: ROUND,
-        paint: { 'line-color': '#2e9e44', 'line-width': 2.5, 'line-dasharray': [5, 2, 1, 2] } });
+        paint: { 'line-color': L.wilderness, 'line-width': 2.5, 'line-dasharray': [5, 2, 1, 2] } });
     },
     roads: function () {
       src('roads_added');
-      var color = ['match', ['get', 'kind'], 'closed', '#ff291f', 'unclear', '#ffed26', 'open', '#ffffff', '#edd19e'];
+      var color = ['match', ['get', 'kind'], 'closed', L.roadClosed, 'unclear', L.roadUnclear, 'open', L.roadOpen, 'main', L.roadMain, L.roadOther];
       var width = ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 1.2, 15, 2.6, 18, 5];
       add('roads', { id: 'roads-case', type: 'line', source: 'roads_added', minzoom: 11, layout: ROUND,
-        paint: { 'line-color': '#2b2118', 'line-opacity': 0.7,
+        paint: { 'line-color': '#2b2118',
+          // Lighter backing under dashed lines so the gaps still read as gaps.
+          'line-opacity': ['match', ['get', 'kind'], ['closed', 'unclear'], 0.38, 0.7],
           'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.8, 15, 4.2, 18, 7] } });
       add('roads', { id: 'roads-solid', type: 'line', source: 'roads_added', layout: ROUND,
         filter: ['in', ['get', 'kind'], ['literal', ['open', 'other']]],
         paint: { 'line-color': color, 'line-width': width } });
+      add('roads', { id: 'roads-main-case', type: 'line', source: 'roads_added', layout: ROUND,
+        filter: ['==', ['get', 'kind'], 'main'], paint: { 'line-color': '#2b2118',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.2, 12, 4.4, 15, 7.5, 18, 12] } });
+      add('roads', { id: 'roads-main', type: 'line', source: 'roads_added', layout: ROUND,
+        filter: ['==', ['get', 'kind'], 'main'], paint: { 'line-color': L.roadMain,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 12, 2.8, 15, 5, 18, 9] } });
       add('roads', { id: 'roads-dash', type: 'line', source: 'roads_added',
         filter: ['in', ['get', 'kind'], ['literal', ['closed', 'unclear']]],
         paint: { 'line-color': color, 'line-width': width, 'line-dasharray': [3, 1.5] } });
       add('roads', { id: 'roads-label', type: 'symbol', source: 'roads_added', minzoom: 13.5,
         filter: ['has', 'id'], layout: label({ 'text-field': ['get', 'id'], 'text-size': 10 }), paint: HALO });
+      add('roads', { id: 'streets-label', type: 'symbol', source: 'roads_added', minzoom: 14.5,
+        filter: ['has', 'name'],
+        layout: label({ 'text-field': ['get', 'name'], 'text-size': 10, 'text-offset': [0, 0] }), paint: HALO });
     },
     mvum: function () {
       src('mvum_roads'); src('mvum_trails');
-      var rc = ['match', ['get', 'symbol'], '3', '#4080ff', '#ff8000'];
-      var tc = ['match', ['get', 'symbol'], ['7', '8'], '#bf66ff', ['9', '10'], '#ff40b3', '#00b8ae'];
+      var rc = ['match', ['get', 'symbol'], '3', L.mvumHighway, L.mvumAll];
+      var tc = ['match', ['get', 'symbol'], ['7', '8'], L.mvumTrail50, ['9', '10'], L.mvumMoto, L.mvumSpecial];
       var w = ['interpolate', ['linear'], ['zoom'], 9, 1.2, 12, 2.4, 15, 4, 18, 7];
       var yes = ['==', ['get', 'seasonal'], true], no = ['!=', ['get', 'seasonal'], true];
       [['mvum_roads', rc, 'mvr'], ['mvum_trails', tc, 'mvt']].forEach(function (d) {
@@ -203,10 +198,10 @@
         paint: { 'line-color': '#ffffff', 'line-opacity': 0.8,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 13, 3.6, 17, 6.5] } });
       add('trails', { id: 'trails-other', type: 'line', source: 'trails', filter: ['!', wild],
-        paint: { 'line-color': '#35c152', 'line-dasharray': [3, 1.6],
+        paint: { 'line-color': L.trailOther, 'line-dasharray': [3, 1.6],
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.8, 13, 1.8, 17, 3.2] } });
       add('trails', { id: 'trails-wild', type: 'line', source: 'trails', filter: wild, layout: ROUND,
-        paint: { 'line-color': '#0f9d2c',
+        paint: { 'line-color': L.trailWilderness,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.3, 13, 2.8, 17, 4.6] } });
       add('trails', { id: 'trails-label', type: 'symbol', source: 'trails', minzoom: 12,
         filter: ['has', 'name'], layout: label({ 'text-field': ['get', 'name'] }),
@@ -217,15 +212,20 @@
   var ORDER = ['lots', 'wilderness', 'roads', 'mvum', 'trails'];
 
   function setGroup(id, on) {
+    if (on && failed[id]) {
+      failed[id] = false;
+      markFailed(id, false);
+      SOURCES[id].forEach(function (n) { map.getSource(n).setData('layers/' + n + '.json'); });
+    }
     if (on && !loaded[id]) {
       // Keep the drawing order even when a layer is switched on late.
       var before;
       for (var i = ORDER.indexOf(id) + 1; i < ORDER.length && !before; i++) {
         if (loaded[ORDER[i]]) before = groupLayers[ORDER[i]][0];
       }
-      var addLayer = map.addLayer;
-      map.addLayer = function (l) { return addLayer.call(map, l, before); };
-      try { builders[id](); } finally { map.addLayer = addLayer; }
+      insertBefore = before;
+      builders[id]();
+      insertBefore = undefined;
       loaded[id] = true;
     }
     (groupLayers[id] || []).forEach(function (lid) {
@@ -233,7 +233,12 @@
     });
   }
 
-  map.on('load', function () {
+  var ready = false;   // true once the style is in; switches used before that are applied then
+  map.once('style.load', function () {
+    // style.load, not load: slow map pictures must not hold up the layers or switches.
+    ready = true;
+    applyBase();
+    if (satErrors >= 6) useBackupImagery();
     ORDER.forEach(function (id) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
       if (g.on) setGroup(id, true);
@@ -242,11 +247,24 @@
 
   // ---- Base map switch -------------------------------------------------------
   var satErrors = 0, satFallback = false;
+  // The map library hides "not found" answers, so ask for one small picture of the town first.
+  var satChecked = false;
+  function checkImagery() {
+    if (satChecked || satFallback) return;
+    satChecked = true;
+    var probe = new Image();
+    probe.onerror = function () { useBackupImagery(); };
+    probe.src = OSIP.replace('{bbox-epsg-3857}', '-13182000,5592600,-13181500,5593100').replace('512,512', '64,64');
+  }
+  function applyBase() {
+    if (base === 'sat') checkImagery();
+    map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
+    map.setLayoutProperty('sat', 'visibility', base === 'sat' ? 'visible' : 'none');
+  }
   function setBase(which) {
     base = which;
     store.set('base', which);
-    map.setLayoutProperty('topo', 'visibility', which === 'topo' ? 'visible' : 'none');
-    map.setLayoutProperty('sat', 'visibility', which === 'sat' ? 'visible' : 'none');
+    if (ready) applyBase();
     $('base-topo').setAttribute('aria-pressed', String(which === 'topo'));
     $('base-sat').setAttribute('aria-pressed', String(which === 'sat'));
   }
@@ -255,17 +273,34 @@
   $('base-topo').setAttribute('aria-pressed', String(base === 'topo'));
   $('base-sat').setAttribute('aria-pressed', String(base === 'sat'));
 
+  function firstOverlay() {
+    for (var i = 0; i < ORDER.length; i++) if (loaded[ORDER[i]]) return groupLayers[ORDER[i]][0];
+  }
+  function useBackupImagery() {
+    if (satFallback) return;
+    satFallback = true;
+    map.removeLayer('sat');
+    map.removeSource('sat');
+    map.addSource('sat', { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16,
+      attribution: 'Imagery: USGS The National Map' });
+    map.addLayer({ id: 'sat', type: 'raster', source: 'sat',
+      layout: { visibility: base === 'sat' ? 'visible' : 'none' } }, firstOverlay());
+    showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
+  }
   map.on('error', function (e) {
-    // If the Oregon imagery server keeps failing, fall back to USGS imagery.
-    if (e && e.sourceId === 'sat' && !satFallback && ++satErrors >= 6) {
-      satFallback = true;
-      var s = map.getSource('sat');
-      if (s && s.setTiles) {
-        s.tileSize = 256; s.maxzoom = 16;
-        s.setTiles([USGS_SAT]);
-        showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
-      }
+    var id = e && e.sourceId;
+    if (id === 'sat') {
+      // If the Oregon imagery server keeps failing, fall back to USGS imagery.
+      if (!satFallback && ++satErrors >= 6 && ready) useBackupImagery();
+      return;
     }
+    GROUPS.forEach(function (g) {
+      if (SOURCES[g.id].indexOf(id) < 0) return;
+      failed[g.id] = true;
+      markFailed(g.id, true);
+      showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
+    });
+    if (window.console && e && e.error) console.warn(e.error);
   });
 
   // ---- Show my location ------------------------------------------------------
@@ -277,38 +312,67 @@
   });
   map.addControl(geo, 'top-right');
   var locateBtn = $('locate'), locateText = $('locate-text'), locateTimer;
+  var hasFix = false, following = false;
   function locateState(text, busy) {
     locateText.textContent = text;
     locateBtn.classList.toggle('busy', !!busy);
+    locateBtn.setAttribute('aria-pressed', String(following));
+  }
+  function locateOff() {
+    clearTimeout(locateTimer);
+    hasFix = false; following = false;
+    locateState('Show my location', false);
   }
   locateBtn.addEventListener('click', function () {
     if (!('geolocation' in navigator)) {
       showToast('This browser cannot share a location.', true);
       return;
     }
+    // trigger() switches between off, following, and re-centering; the events below report which.
+    var wasFollowing = following;
+    if (!geo.trigger()) showToast('Location is not ready yet. Wait a moment and tap again.', true);
+    else if (wasFollowing && !following) locateOff();   // a full stop: the next start needs a fresh fix
+  });
+  geo.on('trackuserlocationstart', function () {
+    following = true;
+    if (hasFix) { locateState('Following my location', false); return; }
     locateState('Finding you…', true);
     clearTimeout(locateTimer);
     locateTimer = setTimeout(function () {
-      // No answer at all (for example, location is switched off for the browser).
-      locateState('Show my location', false);
+      if (hasFix || !following) return;
+      geo.trigger();   // stop waiting, so the next tap starts fresh
+      locateOff();
       showToast('No location yet. Check that location is switched on for your browser, then try again.', true);
     }, 30000);
-    geo.trigger();
   });
-  geo.on('geolocate', function () { clearTimeout(locateTimer); locateState('Following my location', false); });
-  geo.on('trackuserlocationend', function () { clearTimeout(locateTimer); locateState('Show my location', false); });
+  geo.on('geolocate', function () {
+    clearTimeout(locateTimer);
+    hasFix = true;
+    if (following) locateState('Following my location', false);
+  });
+  // Fires when the visitor pans away (still tracking) and when tracking is switched off.
+  geo.on('trackuserlocationend', function () {
+    clearTimeout(locateTimer);
+    following = false;
+    locateState('Show my location', false);
+  });
   geo.on('outofmaxbounds', function () {
     clearTimeout(locateTimer);
     locateState('Show my location', false);
     showToast('You are outside the area this map covers.');
   });
   geo.on('error', function (err) {
-    clearTimeout(locateTimer);
-    locateState('Show my location', false);
-    var denied = err && err.code === 1;
-    showToast(denied
-      ? 'Location is blocked. Allow location for this site in your browser settings, then try again.'
-      : 'Could not find your location. Try again where you have a clear view of the sky.', true);
+    if (err && err.code === 1) {
+      locateOff();
+      showToast('Location is blocked. Allow location for this site in your browser settings, then try again.', true);
+    } else if (hasFix) {
+      // Lost the signal for a moment: the phone keeps trying by itself.
+      showToast('Lost your location for a moment. Still looking.', true);
+    } else {
+      if (following) geo.trigger();   // leave the error state, so the next tap starts fresh
+      locateOff();
+      showToast('Could not find your location. Try again where you have a clear view of the sky.', true);
+    }
   });
 
   // ---- Tap for details -------------------------------------------------------
@@ -322,12 +386,8 @@
     parent.appendChild(p);
   }
   function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : 'not allowed'; }
-  var ROAD_KIND = {
-    open: 'Forest road, listed open',
-    closed: 'Closed road (Forest Service level 1)',
-    unclear: 'High-clearance road, public access not confirmed',
-    other: 'Other road or street, status unknown'
-  };
+  var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
+    unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
   function describe(f) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
@@ -344,9 +404,9 @@
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
-      row(el, 'Use', p.wilderness ? 'In wilderness: foot and horse only' : 'Motor use not confirmed');
+      row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : 'trailOther'].label);
     } else if (s === 'roads_added') {
-      h.textContent = p.id ? 'Road ' + p.id : 'Road';
+      h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
     } else if (s === 'tax_lots') {
       h.textContent = p.private ? 'Private property' : 'Public lot';
@@ -358,8 +418,15 @@
     return el;
   }
   var TAP = ['mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-wild', 'trails-other',
-    'roads-solid', 'roads-dash', 'lots-fill', 'wild-fill'];
-  map.on('click', function (e) {
+    'roads-main', 'roads-solid', 'roads-dash', 'lots-fill', 'wild-fill'];
+  // Keyboard: with the map focused, Enter shows what is at the center of the map.
+  map.getCanvas().addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var c = map.getCenter();
+    inspect({ point: map.project(c), lngLat: c });
+  });
+  map.on('click', inspect);
+  function inspect(e) {
     var pad = 9;
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
     var ids = TAP.filter(function (id) { return map.getLayer(id); });
@@ -369,7 +436,7 @@
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
     var node = describe(hits[0]);
     if (node) new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setDOMContent(node).addTo(map);
-  });
+  }
 
   // ---- Layers and legend panel -----------------------------------------------
   var list = $('layer-list');
@@ -384,13 +451,18 @@
     cb.addEventListener('change', function () {
       g.on = cb.checked;
       store.set('layer:' + g.id, g.on ? '1' : '0');
-      if (map.isStyleLoaded() || map.loaded()) setGroup(g.id, g.on);
-      else map.once('load', function () { setGroup(g.id, g.on); });
+      if (ready) setGroup(g.id, g.on);   // otherwise the load handler applies it
     });
     var name = document.createElement('span');
     name.textContent = g.label;
     lab.appendChild(cb); lab.appendChild(name);
     sec.appendChild(lab);
+    var bad = document.createElement('p');
+    bad.id = 'failed-' + g.id;
+    bad.className = 'layer-note layer-failed';
+    bad.textContent = 'Did not load. Switch off and on to try again.';
+    bad.hidden = true;
+    sec.appendChild(bad);
     if (g.note) {
       var n = document.createElement('p');
       n.className = 'layer-note';

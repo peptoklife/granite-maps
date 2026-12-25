@@ -1,4 +1,4 @@
-# Granite maps: rules for anyone (or any AI) working on this site
+# Backroad Country Maps: rules for anyone (or any AI) working on this site
 
 A free, public website of maps for about 50 miles in every direction from the town of
 Granite, Oregon. People open it on a phone, see where they are, switch between topo and
@@ -14,13 +14,21 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map and layer switches.
-- New downloadable sheets must be laid out on a grid anchored to the town point, not centered
-  on any private place.
+- Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
+  any map, check where its center falls, not only its labels. Publish only maps that are
+  linked from `downloads.html`; ask the owner before publishing any other existing file.
 - Work-log entries here are public too: write "the owner", never a personal name.
 
 ## How the site is built
 - Static files only: no build step, no database, no keys, no server code.
 - `index.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
+- `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
+  `tools/make_sheet.py` makes the sheets from it. The owner is approving the Granite 3x3 mile
+  satellite sheet as the template: make no other sheet until they have.
+- The satellite photo is the guide. `tools/fit_lots.py` moves the county lot lines in town so the
+  streets run down the gaps between lots, and writes `data/tax_lots_fitted.geojson`, which the
+  site and sheets use. `data/tax_lots.geojson` stays as the county made it. Street names sit
+  centered on their streets.
 - MapLibre GL JS is vendored at a pinned version (4.7.1) in `vendor/maplibre-gl/`. Label font
   glyphs are vendored in `vendor/fonts/` (Latin range only).
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
@@ -32,7 +40,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
   black). If OSIP fails, the map falls back to USGS imagery.
 - `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
   be added there or the browser will block it.
-- The 11 offline PDFs are assets on the GitHub release `maps-v1`, never committed (GitHub
+- Offline PDFs are assets on the GitHub release `maps-v1` (the four route maps), never committed (GitHub
   blocks files over 100 MB). New sheets go on a new release tag and get linked from
   `downloads.html` with file size, area covered and type. Every download must be a geotagged
   PDF or TIFF.
@@ -60,7 +68,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 ## What is done (version 1)
 Topo and satellite base maps, town-centered view, "Show my location", layers and legend panel,
 tap for details, and these layers: roads, MVUM routes with seasons, hiking trails, wilderness,
-property lines. Downloads page with the 11 PDFs. The current layers reach roughly 20 miles
+property lines. Downloads page with four route maps (Sumpter and Olive Lake). The current layers reach roughly 20 miles
 from town (property lines less).
 
 ## Next steps
@@ -74,10 +82,11 @@ from town (property lines less).
    - Topo: 6x6 and 12x12 mile sheets only (topo is line work and stays sharp).
    - About 95 MB per satellite sheet (an estimate scaled from the first maps, not measured).
    - Then a tap-a-square download grid on the map.
-   The sheet-making scripts are not in this repo (they stay on the owner's computer), so a
-   cloud session can build the grid and pages but cannot make the PDFs.
+   `tools/make_sheet.py` makes satellite sheets today; topo is not written yet.
 3. Field-test the PDFs in Avenza and NomadTracks: not done yet.
-4. The owner has not picked a site name. The header says "Granite, Oregon" until they do.
+4. The site is named "Backroad Country Maps" (chosen 24 Dec 2026) because it may grow beyond
+   Granite, possibly to Idaho BLM land. "Granite, Oregon" is the first area. OSIP imagery
+   stops at the Oregon line, so an Idaho area needs another imagery source.
 
 ## Data sources (checked 24 Dec 2026 unless noted)
 - Satellite: https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer

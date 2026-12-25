@@ -1,0 +1,55 @@
+"""Shared by the website layers and the PDF sheets, so both draw the same roads."""
+import json
+import math
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Forest road numbers come from the Forest Service data; from OpenStreetMap only real street names.
+STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
+
+
+def load(name):
+    with open(os.path.join(ROOT, "data", name + ".geojson")) as f:
+        return json.load(f)["features"]
+
+
+def streets():
+    return [f for f in load("osm_names")
+            if f["properties"]["kind"] == "street" and STREET.search(f["properties"].get("name") or "")]
+
+
+def mains():
+    return [f for f in load("osm_names") if f["properties"]["kind"] == "main"]
+
+
+def roads():
+    """The road layer without the unnumbered scraps that only repeat a street or main road."""
+    k = 111320 * math.cos(math.radians(44.8))
+    cell, index = 25.0, set()
+    for f in load("osm_names"):
+        p = f["properties"]
+        if p["kind"] != "main" and not STREET.search(p.get("name") or ""):
+            continue
+        c = f["geometry"]["coordinates"]
+        for a, b in zip(c, c[1:]):
+            n = max(1, int(math.hypot((b[0] - a[0]) * k, (b[1] - a[1]) * 111132) / 8))
+            for i in range(n + 1):
+                x, y = (a[0] + (b[0] - a[0]) * i / n) * k, (a[1] + (b[1] - a[1]) * i / n) * 111132
+                index.add((int(x // cell), int(y // cell)))
+
+    def near(q):
+        x, y = int(q[0] * k // cell), int(q[1] * 111132 // cell)
+        return any((x + i, y + j) in index for i in (-1, 0, 1) for j in (-1, 0, 1))
+
+    out = []
+    for f in load("roads_added"):
+        if f["properties"].get("kind") == "other" and not f["properties"].get("id"):
+            c = f["geometry"]["coordinates"]
+            pts = []
+            for a, b in zip(c, c[1:]):
+                pts += [(a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5) for i in range(6)]
+            if sum(map(near, pts)) >= 0.6 * len(pts):
+                continue
+        out.append(f)
+    return out

@@ -6,3 +6,4 @@ PLAN.md
 .env*
 node_modules/
 *.tgz
+__pycache__/

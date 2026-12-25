@@ -1,6 +1,6 @@
-# Granite maps
+# Backroad Country Maps
 
-Free maps of the country around Granite, Oregon: topo and satellite, roads, Forest Service
+Free backroad maps, starting with the country around Granite, Oregon: topo and satellite, roads, Forest Service
 motor vehicle routes, hiking trails, wilderness and property lines, plus geotagged PDF maps to
 download for offline use. A public service: no ads, no charge, no tracking.
 

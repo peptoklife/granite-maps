@@ -32,7 +32,7 @@ BLM_KIND = (("Campsite", "siteCamp"), ("Staging Area", "siteTrailhead"), ("Acces
             ("Point of Interest", "siteInfo"), ("Interpretive", "siteInfo"), ("Scenic Overlook", "siteInfo"),
             ("Visitor Center", "siteInfo"))
 FIELDS = ("site_name,public_site_name,site_subtype,fee_charged,fee_description,restroom_availability,"
-          "water_availability,usda_portal_url,rec1stop_url,development_status")
+          "water_availability,usda_portal_url,rec1stop_url,development_status,development_scale")
 
 
 def tidy(text, most=140):
@@ -55,8 +55,10 @@ def main():
         for short, full in ((r"\bCg\b", "Campground"), (r"\bTh\b", "Trailhead"), (r"\bRc\b", "Rental"),
                             (r"\bGs\b", "Guard Station"), (r"\bMc([a-z])", lambda m: "Mc" + m.group(1).upper())):
             name = re.sub(short, full, name)
-        if re.search(r"cabin", name, re.I):       # the sheets never print that word (see CLAUDE.md, privacy)
-            name = re.sub(r"\s*\b(Rental )?Cabin\b", "", name, flags=re.I).strip() + " Rental"
+        if re.search(r"\bcabins?\b", name, re.I):       # the sheets never print that word (see CLAUDE.md, privacy); "Cabinet Creek" is no such word
+            name = re.sub(r"\s*\b(Rental )?Cabins?\b", "", name, flags=re.I).strip() + (" Rental" if icon == "siteCabin" else "")
+        if p.get("site_subtype") == "CAMPING AREA" and str(p.get("development_scale")) == "0":
+            icon = None       # hundreds of informal roadside spots with no facilities (Bitterroot, Beaverhead): not campgrounds
         if not icon or not g or not name or (p.get("development_status") or "EXISTING") != "EXISTING":
             skipped[p.get("site_subtype")] = skipped.get(p.get("site_subtype"), 0) + 1
             continue

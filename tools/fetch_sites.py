@@ -9,6 +9,7 @@ import json
 import os
 
 import areas
+import nevada
 import re
 import urllib.parse
 import urllib.request
@@ -94,6 +95,8 @@ def main():
                      "url": url if url.startswith("https://www.blm.gov/") else "",
                      "note": "BLM site (%s). From BLM records. Seasons, fees and closures change: check before you go." % sub.split(" - ")[0].lower()}
             out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
+    if areas.NEVADA:
+        nevada.sites(out, seen, skipped)
     with open(os.path.join(areas.DATA, "sites.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

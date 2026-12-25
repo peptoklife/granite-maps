@@ -12,6 +12,11 @@
   // jpgpng: see-through where Oregon has no photo (Idaho), so the USGS photo under it shows instead of black.
   var OSIP = 'https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer/exportImage' +
     '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
+  // Idaho has no state photo on the Oregon server. USGS NAIP Plus, about 2 ft (0.6 m), fills it in when zoomed in.
+  var NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage' +
+    '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
+  // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
+  var IDAHO = [-117.25, 41.98, -111.0, 49.01];
   var USGS_SAT = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
 
   var FONT = ['Noto Sans Regular'];
@@ -127,6 +132,8 @@
         },
         // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
         satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
+        naip: { type: 'raster', tiles: [NAIP], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
+          attribution: 'Idaho imagery: USDA NAIP via USGS The National Map' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -136,6 +143,7 @@
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe6da' } },
         { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: base === 'topo' ? 'visible' : 'none' } },
         { id: 'satquick', type: 'raster', source: 'satquick', layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
+        { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
     }
@@ -457,7 +465,7 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'sat'].forEach(function (id) {
+    ['satquick', 'naip', 'sat'].forEach(function (id) {
       map.setLayoutProperty(id, 'visibility', base === 'sat' ? 'visible' : 'none');
     });
   }
@@ -484,11 +492,33 @@
     map.addSource('sat', { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16,
       attribution: 'Imagery: USGS The National Map' });
     map.addLayer({ id: 'sat', type: 'raster', source: 'sat',
-      layout: { visibility: base === 'sat' ? 'visible' : 'none' } }, firstOverlay());
+      layout: { visibility: base === 'sat' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
     showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
+  }
+  // The NAIP server now and then refuses a piece when many are asked for at once. Ask again, gently:
+  // one retry at a time, at least 12 seconds apart, at most 12 in a visit, and only while Idaho is
+  // on screen and zoomed in. The softer USGS photo shows meanwhile.
+  var naipRetries = 0, naipLast = 0, naipTimer = null;
+  function naipInView() {
+    if (base !== 'sat' || map.getZoom() < 12) return false;
+    var b = map.getBounds();
+    return b.getEast() > IDAHO[0] && b.getWest() < IDAHO[2] && b.getNorth() > IDAHO[1] && b.getSouth() < IDAHO[3];
+  }
+  function retryNaip() {
+    if (naipTimer || naipRetries >= 12 || !naipInView()) return;
+    var wait = Math.max(4000, 12000 - (Date.now() - naipLast));
+    naipTimer = setTimeout(function () {
+      naipTimer = null;
+      var src = map.getSource('naip');
+      if (!src || !naipInView()) return;
+      naipRetries++;
+      naipLast = Date.now();
+      src.setTiles([NAIP]);
+    }, wait);
   }
   map.on('error', function (e) {
     var id = e && e.sourceId;
+    if (id === 'naip') { retryNaip(); return; }
     if (id === 'sat') {
       // If the Oregon imagery server keeps failing, fall back to USGS imagery.
       if (!satFallback) { if (++satErrors >= 6 && ready) useBackupImagery(); }

@@ -59,6 +59,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Base maps are loaded straight from public servers: USGS National Map topo tiles and Oregon
   OSIP 2024 one-foot imagery (`exportImage`, small requests only: large ones come back partly
   black). If OSIP fails, the map falls back to USGS imagery.
+  OSIP is asked for `format=jpgpng` so it is see-through past the Oregon line (plain jpg comes back black there).
+  East of -117.25 (Idaho) and zoomed in, USGS NAIP Plus (about 2 ft, `imagery.nationalmap.gov`, added 25 Dec 2026)
+  fills in; it refuses pieces in bursts, so `js/map.js` retries gently.
 - `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
   be added there or the browser will block it.
 - Offline PDFs are assets on the GitHub releases `maps-v1` (the four route maps) and `maps-v2` (Granite 3x3, 6x6

@@ -1,4 +1,4 @@
-# Backroad Country Maps: rules for anyone (or any AI) working on this site
+# Trail Cheat: rules for anyone (or any AI) working on this site
 
 A free, public website of maps for about 50 miles in every direction from the town of
 Granite, Oregon. People open it on a phone, see where they are, switch between topo and
@@ -94,7 +94,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   the old ones shaded private inholdings as national forest. Places, centers, sizes and phone numbers are in `tools/sheet_places.py`:
   `make_sheet.py --place <id>`, then `check_sheet.py --place <id>`. Idaho photos come from `tools/naip.py` (USDA NAIP 2025, 1 ft, public
   domain, Microsoft Planetary Computer, no account). Idaho sheets carry a table of routes open part of the year. Gates were filled in for every area on 25 Dec 2026 (inside `areas.METRO` they are left out).
-- Hosting: Vercel, linked to this repo. Every merge to `main` goes live. No custom domain.
+- Hosting: Vercel, linked to this repo. Every merge to `main` goes live. The address is trailcheat.com (bought by the owner 25 Dec 2026 at Namecheap, connected in Vercel; `www` redirects to it).
 
 ## Design rules
 - Phone first. Test at 375 px wide before merging. Touch targets at least 44 px.
@@ -136,12 +136,20 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);
   fit it again if the site grows past that box or when the 2030 model is out.
 - Saving an area for offline (`js/offline.js`, `sw.js`, 25 Dec 2026): Tools, "Save this area for offline", 3, 6 or 12 miles square, on the device only.
-  Saved: USGS topo and imagery to zoom 16, 3D heights, the areas' layer files and the site's own files. Not saved: OSIP (its service states no
+  Saved: USGS topo and imagery to zoom 16, 3D heights, wider views out to 50 miles (`REACH`, so the standing view has its far hills), the areas' layer files and the site's own files. Not saved: OSIP (its service states no
   license and has tile export off; the state's terms were not found: ask the Oregon GEO office before changing this) and NAIP Plus (its server refuses bursts). Limits: 6,500 pictures an area, 5 areas,
   4 requests at a time, 25 a second. The worker is registered only when someone saves and goes when the last area is deleted. Site files come
   from the network first; the saved copy is the fallback, renewed at each visit with signal. The copy takes the files named in the HTML
   (`script`, `link`, `img`): a file that only a script loads must be added to `copySite()`. NEVER delete `sw.js` from the site (browsers would keep
   the old worker): to switch it off everywhere set `KILL` in it and publish. A new map picture server must be added to `kindOf()` in `sw.js`.
+- "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup. The camera stands on the spot and
+  only turns, so the hills can be matched with the real ones. Heights at 1x while standing (1.5 again after). Eye height `EYE` is 5 m (16 ft):
+  1.7 m draws without holes too, but the heights are 10 m apart and a bump in them then blocks the view; say the height on screen if it changes.
+  MapLibre 4.7.1 stops at 85 degrees of tilt, so looking level or up slides the picture (padding), and the near and far limits and the ground
+  under a tap are worked out in our file. It leans on MapLibre's inner names: test it again before changing the version.
+  Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
+  To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
+  About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
@@ -185,7 +193,7 @@ from town (property lines less).
    `tools/make_sheet.py --base topo` makes topo sheets on the USGS topo (6x6 at `--ft 4`, 12x12 at `--ft 8`; published for Granite
    on 25 Dec 2026).
 3. Field-test the PDFs in Avenza and NomadTracks: not done yet.
-4. The site is named "Backroad Country Maps" (chosen 24 Dec 2026) because it may grow beyond
+4. The site is named "Trail Cheat" (the owner renamed it on 25 Dec 2026; it was "Backroad Country Maps"), because it may grow beyond
    Granite, possibly to Idaho BLM land. "Granite, Oregon" is the first area. OSIP imagery
    stops at the Oregon line, so an Idaho area needs another imagery source.
 

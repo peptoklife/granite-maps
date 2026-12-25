@@ -1,4 +1,4 @@
-/* Backroad Country Maps: save a piece of the live map in this browser, so the map, its layers and the 3D view open there
+/* Trail Cheat: save a piece of the live map in this browser, so the map, its layers and the 3D view open there
    with no signal. Nothing is asked for until the visitor taps Save, and everything stays on the device.
 
    Saved: USGS topo, USGS imagery, the 3D heights, the layer files and the site's own files. NOT saved: the sharper Oregon
@@ -16,6 +16,8 @@
   var FINEST = 16;                   // the finest zoom USGS publishes for both base maps (about 5.5 ft a dot here)
   var MOST_PICTURES = 6500;          // one area; 12 x 12 miles of both maps is about 6,000
   var MOST_AREAS = 5;
+  // How far past the box, in km, each wider view reaches: the far hills for "Stand here and look around" (js/stand.js).
+  var REACH = { 9: 80, 10: 56, 11: 28, 12: 12 };
   var AT_ONCE = 4, GAP = 40;         // 4 requests at a time, and never more than 25 a second
   var TRIES = 4, GIVE_UP = 25;       // tries for one file; failures in a row before stopping altogether
   // Measured 25 Dec 2026, in KB a picture, and MB of layer files an area. Only used for the estimate.
@@ -58,8 +60,11 @@
       var t = template(kind), last = kind === 'dem' ? 13 : FINEST;
       for (var z = 7; z <= last; z++) {
         var ring = z <= 12 ? 1 : 0;       // wider views a little past the edge, so the map does not stop dead there
-        for (var x = tileX(box[0], z) - ring; x <= tileX(box[2], z) + ring; x++)
-          for (var y = tileY(box[3], z) - ring; y <= tileY(box[1], z) + ring; y++)
+        var up = (REACH[z] || 0) / 111.132, side = up / Math.cos(box[1] * Math.PI / 180);
+        var x0 = Math.min(tileX(box[0], z) - ring, tileX(box[0] - side, z)), x1 = Math.max(tileX(box[2], z) + ring, tileX(box[2] + side, z));
+        var y0 = Math.min(tileY(box[3], z) - ring, tileY(box[3] + up, z)), y1 = Math.max(tileY(box[1], z) + ring, tileY(box[1] - up, z));
+        for (var x = x0; x <= x1; x++)
+          for (var y = y0; y <= y1; y++)
             out.push({ z: z, kind: kind, url: t.replace('{z}', z).replace('{x}', x).replace('{y}', y) });
       }
     });

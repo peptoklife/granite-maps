@@ -1,4 +1,4 @@
-/* Backroad Country Maps: the compass button. In 3D: a tap turns the map north up, a double tap looks straight down (and
+/* Trail Cheat: the compass button. In 3D: a tap turns the map north up, a double tap looks straight down (and
    a second double tap tilts again). On the flat map, on phones and tablets: a tap shows which way the device faces.
    The map never turns with the phone. Phones measure from magnetic north, about 13 degrees off here, so the reading is
    corrected to true north for the spot on the map. Everything is worked out on the device; nothing is sent. */
@@ -45,13 +45,15 @@
   var arrow = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }), shown = false;
 
   function in3d() { return !!(B.view3d && B.view3d.on()); }
+  function standing() { return !!(B.stand && B.stand.on()); }           // js/stand.js: there the view turns with the phone
   function label() {
-    var t = in3d() ? 'Compass: turn north up. Double tap to look straight down' :
+    var t = standing() ? (on ? 'Stop turning with my phone' : 'Turn with my phone') : in3d() ? 'Compass: turn north up. Double tap to look straight down' :
       on ? 'Switch the compass off' : 'Compass: show which way I am facing';
-    ui.box.hidden = !SENSOR && !in3d();
+    ui.box.hidden = !SENSOR && (!in3d() || standing());
     button.setAttribute('aria-pressed', String(on));
     button.setAttribute('aria-label', t);
     button.title = t;
+    if (B.compass && B.compass.changed) B.compass.changed();
   }
   label();
   if (B.view3d) B.view3d.changed = label;
@@ -105,6 +107,7 @@
     me.setAttribute('visibility', 'visible');
     read.textContent = h + '° ' + NAMES[Math.round(h / 45) % 8] + (poor ? ' ?' : '');
     read.hidden = false;
+    if (B.compass.turned) B.compass.turned();
     if (located()) {
       arrow.setLngLat(here).setRotation(smooth);
       if (!shown) { arrow.addTo(map); shown = true; }
@@ -130,7 +133,7 @@
       B.toast(calibrate ? 'The compass needs a moment. Move the phone in a figure 8, then tap the compass again.'
         : 'This device did not give a compass reading.', true);
     }, 5000);
-    B.toast(located() ? 'Compass on, corrected to true north. The blue arrow shows which way you face.'
+    B.toast(standing() ? 'The view turns with your phone. If it is a little off, drag it sideways until the hills line up.' : located() ? 'Compass on, corrected to true north. The blue arrow shows which way you face.'
       : 'Compass on, corrected to true north. Tap “My location” to see the arrow on the map.');
   }
   function stop() {
@@ -147,11 +150,14 @@
   button.addEventListener('click', function () {
     var now = Date.now(), twice = now - last < 400;
     last = twice ? 0 : now;
-    if (in3d()) {
+    if (in3d() && !standing()) {
       if (twice) B.view3d.birdsEye(); else B.view3d.northUp();
       return;
     }
     if (twice) return;                         // the flat map already looks straight down
+    toggle();
+  });
+  function toggle() {                          // only straight from a tap: iPhones insist
     if (on) { stop(); return; }
     if (asking) return;
     var D = window.DeviceOrientationEvent;
@@ -165,5 +171,7 @@
       asking = false;
       B.toast('The compass could not start. Tap it again.', true);
     });
-  });
+  }
+  B.compass = { sensor: SENSOR, on: function () { return on; }, heading: function () { return got ? smooth : null; }, toggle: toggle,
+    changed: null, turned: null };
 })();

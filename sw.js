@@ -1,4 +1,4 @@
-/* Backroad Country Maps: the offline worker. It is switched on only when a visitor saves an area (js/offline.js), and
+/* Trail Cheat: the offline worker. It is switched on only when a visitor saves an area (js/offline.js), and
    removes itself when the last saved area is deleted. Everyone else never has it.
 
    Rules, because a bad worker could leave people stuck on an old site:

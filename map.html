@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Backroad Country Maps: Granite, Oregon</title>
+<title>Trail Cheat: Granite, Oregon</title>
 <meta name="description" content="Free topo and satellite maps around Granite, Oregon: roads, motor vehicle routes, hiking trails, wilderness and property lines, with maps to download for offline use.">
 <meta name="theme-color" content="#1f3a2b">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@
 <body class="map-page">
 
 <header class="bar">
-  <h1><span class="brand">Backroad Country Maps</span><span class="area">Granite, Oregon</span></h1>
+  <h1><span class="brand">Trail Cheat</span><span class="area">Granite, Oregon</span></h1>
   <div class="seg" role="group" aria-label="Base map">
     <button type="button" id="base-topo" aria-pressed="true">Topo</button>
     <button type="button" id="base-sat" aria-pressed="false">Satellite</button>
@@ -129,6 +129,7 @@
       <li><strong>The compass can be wrong.</strong> On a phone, tap the compass on the flat map to see which way you face, corrected to true north. The map stays north up. In 3D, tap the compass for north up and double tap to look straight down. Metal, magnets and vehicles throw it off by many degrees: check it against landmarks.</li>
       <li><strong>This map needs signal, unless you save an area first.</strong> Tools, then “Save this area for offline”, keeps up to 12 × 12 miles in this browser: the map, its layers and 3D. The saved satellite pictures are softer than the live ones. A browser can clear what it saved: for a trip that matters, also carry a PDF from <a href="downloads.html">Downloads</a>.</li>
       <li><strong>Saved areas stay on your device.</strong> They are kept in this browser only, until you delete them there or the browser clears them. While an area is being saved, its pictures come from USGS and Amazon’s public data server, which can see which area you chose.</li>
+      <li><strong>“Stand here and look around” is a guide, not proof.</strong> Tap a spot and choose it to see the hills from there, at their real height, as if from about 16 feet up. Drag to turn; on a phone it can turn with you. Trees and buildings are left out, small rises can be missing, and only summits named on this map get a name. Do not find your way by it alone, or judge from it whether ground is safe.</li>
       <li><strong>Your markers stay on your device.</strong> Press and hold (or right-click) a spot and choose “Drop a marker here”. Markers are saved in this browser only: they are not sent anywhere and are not on your other devices.</li>
       <li><strong>Your location stays on your device.</strong> It is never sent to us. If you tap “Record my track”, the track is saved in this browser only, until you delete it. Map pictures load from USGS and State of Oregon servers, which can see which area of the map is being viewed. In 3D, the heights load from Amazon’s public data server, which can see it too; nothing is asked of it until you switch 3D on.</li>
     </ul>
@@ -147,5 +148,6 @@
 <script src="js/map3d.js"></script>
 <script src="js/compass.js"></script>
 <script src="js/offline.js"></script>
+<script src="js/stand.js"></script>
 </body>
 </html>

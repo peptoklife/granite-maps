@@ -1,6 +1,6 @@
 ---
 name: map-6x6
-description: Make or check a 6x6 mile Backroad Country Maps sheet. Use whenever a 6x6 map is asked for, changed, reviewed or published.
+description: Make or check a 6x6 mile Trail Cheat sheet. Use whenever a 6x6 map is asked for, changed, reviewed or published.
 ---
 
 # 6x6 mile sheet

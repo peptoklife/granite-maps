@@ -1,4 +1,4 @@
-/* Backroad Country Maps: the Tools sheet. Record a track, measure a distance, save your markers as a GPX file, show a GPX
+/* Trail Cheat: the Tools sheet. Record a track, measure a distance, save your markers as a GPX file, show a GPX
    track from another app, and switch the layers to suit a rider, a hiker or a hunter.
    Everything here happens on the visitor's device: nothing is uploaded, no file leaves the phone. */
 (function () {
@@ -95,7 +95,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function saveFile(name, body) {
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Backroad Country Maps" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    a.href = URL.createObjectURL(new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Trail Cheat" xmlns="http://www.topografix.com/GPX/1/1">\n' +
       body + '\n</gpx>\n'], { type: 'application/gpx+xml' }));
     a.download = name;
     document.body.appendChild(a);
@@ -105,10 +105,10 @@
   $('tool-gpx-out').addEventListener('click', function () {
     var marks = B.marks();
     if (!marks.length) { B.toast('No markers yet. Press and hold the map, then "Drop a marker here".', true); return; }
-    saveFile('backroad-markers.gpx', marks.map(function (m, i) {
+    saveFile('trailcheat-markers.gpx', marks.map(function (m, i) {
         return '  <wpt lat="' + (+m.lat).toFixed(6) + '" lon="' + (+m.lng).toFixed(6) + '"><name>' + esc(m.name || 'Marker ' + (i + 1)) + '</name></wpt>';
       }).join('\n'));
-    B.toast(marks.length + ' marker' + (marks.length === 1 ? '' : 's') + ' saved as backroad-markers.gpx. Open it in Avenza, Gaia, onX or any GPS app.');
+    B.toast(marks.length + ' marker' + (marks.length === 1 ? '' : 's') + ' saved as trailcheat-markers.gpx. Open it in Avenza, Gaia, onX or any GPS app.');
   });
 
   // ---- Record my track ------------------------------------------------------
@@ -188,13 +188,13 @@
   $('track-stop').addEventListener('click', function () { if (trk.on) stopTrack(); else startTrack(); });
   $('track-save').addEventListener('click', function () {
     if (count() < 2) { B.toast('No track yet: move a little first.', true); return; }
-    saveFile('backroad-track.gpx', '  <trk><name>Backroad track</name>\n' + trk.segs.filter(function (s) { return s.length; }).map(function (s) {
+    saveFile('trailcheat-track.gpx', '  <trk><name>Trail Cheat track</name>\n' + trk.segs.filter(function (s) { return s.length; }).map(function (s) {
       return '    <trkseg>' + s.map(function (p) {
         return '<trkpt lat="' + p[1] + '" lon="' + p[0] + '">' + (isFinite(p[3]) && p[3] !== null ? '<ele>' + Number(p[3]) + '</ele>' : '') +
           (isFinite(p[2]) ? '<time>' + new Date(p[2] * 1000).toISOString() + '</time>' : '') + '</trkpt>';
       }).join('') + '</trkseg>';
     }).join('\n') + '\n  </trk>');
-    B.toast('Saved as backroad-track.gpx. Open it in Avenza, Gaia, onX or any GPS app.');
+    B.toast('Saved as trailcheat-track.gpx. Open it in Avenza, Gaia, onX or any GPS app.');
   });
   var sure = null;
   $('track-delete').addEventListener('click', function () {

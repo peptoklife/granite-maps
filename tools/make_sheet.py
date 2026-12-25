@@ -865,7 +865,7 @@ class Sheet:
         self.legend_strip()
         self.georeference()
         self.doc.set_metadata({"title": f"{a.title} {a.miles:g} x {a.miles:g} mile {'topo' if a.base == 'topo' else 'satellite'} map",
-                               "subject": "Geotagged map for offline use", "producer": "Backroad Country Maps"})
+                               "subject": "Geotagged map for offline use", "producer": "Trail Cheat"})
         self.doc.save(a.out, deflate=True, garbage=3)
         print(f"saved {a.out}: {os.path.getsize(a.out) / 1e6:.1f} MB")
 

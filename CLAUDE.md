@@ -228,8 +228,8 @@ from town (property lines less).
    - Done 24 Dec 2026: per-area loading, and Eagle Cap's layers (area id `eaglecap`, 23 MB: split it into
      smaller areas or PMTiles if phones struggle). Still to do there: Union County lots (no public source
      found), offline sheets, road fitting, a check of the OpenStreetMap trails against the photo.
-   - Checked 24 Dec 2026 for Eagle Cap: OSIP imagery covers it; the Forest Service trail and MVUM services return
-     nothing there, so trails come from USGS (carto.nationalmap.gov transportation layer 37, 949 segments) and
+   - Checked 24 Dec 2026 for Eagle Cap: OSIP imagery covers it; the Forest Service trail service returns
+     nothing there (its MVUM service does have the Payette side: a silent empty answer hid it until 25 Dec 2026, so `fetch_roads.arcgis()` now checks empty answers against the server's own count), so trails come from USGS (carto.nationalmap.gov transportation layer 37, 949 segments) and
      OpenStreetMap; Wallowa County publishes tax lots as geometry only
      (services8.arcgis.com/IMdJDKFYUN1k5T2P, Taxlots_Public, no terms stated).
    - Idaho has no OSIP: check for state imagery, else NAIP (about 2 ft).

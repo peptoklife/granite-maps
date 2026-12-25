@@ -283,7 +283,7 @@
         if (got[key] || a.files.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
         got[key] = 'asked';
-        fetch('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
+        fresh('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
           .then(function (d) {
             if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
@@ -301,8 +301,12 @@
       });
     });
   }
+  // Ask whether the file changed (a tiny answer when it has not); with no signal, use the copy the phone kept.
+  function fresh(url) {
+    return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
+  }
   function loadAreas() {
-    fetch('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         AREAS = d;
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
@@ -1288,10 +1292,10 @@
     if (!on) return;
     if (!placesAsked) {
       placesAsked = true;
-      fetch('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
         .then(function (as) {
           return Promise.all(as.map(function (a) {
-            return fetch('layers/' + a.id + '/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+            return fresh('layers/' + a.id + '/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
           }));
         })
         .then(function (lists) { places = [].concat.apply([], lists); search(); })

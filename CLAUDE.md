@@ -31,7 +31,9 @@ the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finis
   `tools/make_sheet.py` makes the sheets from it. The owner is approving the Granite 3x3 mile
   satellite sheet as the template: make no other sheet until they have.
 - The satellite photo is the guide. `tools/fit_streets.py` moves town streets onto the road in the
-  photo; `tools/fit_lots.py` then fits the county lot lines to those streets and to fences, and writes `data/tax_lots_fitted.geojson`, which the
+  photo; `tools/fit_roads.py` does the same for main and forest roads and joins their ends (done for the 3x3
+  and one junction on Red Boy Road; the rest of the site still has the agencies' lines);
+  `tools/fit_lots.py` then moves the county lots, one stiff block at a time (never stretched), to fit buildings, streets and fences, and writes `data/tax_lots_fitted.geojson`, which the
   site and sheets use. `data/tax_lots.geojson` stays as the county made it. Street names sit
   centered on their streets.
 - MapLibre GL JS is vendored at a pinned version (4.7.1) in `vendor/maplibre-gl/`. Label font

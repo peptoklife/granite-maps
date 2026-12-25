@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pymupdf
 from pyproj import CRS, Transformer
 
+import grid
 import roads as road_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -33,7 +34,7 @@ OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP
         "ImageServer/exportImage")
 DPI = 400          # print resolution of the photo on the page
 LEGEND_H = 400     # height of the legend strip under the map, in points
-TO_UTM = Transformer.from_crs(4326, 26911, always_xy=True)
+TO_UTM = grid.to_utm          # lines land on the photo as they do on the website
 TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
 
 DARK = (0.13, 0.10, 0.08)
@@ -211,7 +212,7 @@ class Sheet:
         self.a = args
         self.legend = load_legend()
         side = args.miles * 1609.344
-        cx, cy = TO_UTM.transform(*TOWN)
+        cx, cy = grid.plain(*TOWN)
         cx += args.east * side
         cy += args.north * side
         self.x0, self.x1, self.y0, self.y1 = cx - side / 2, cx + side / 2, cy - side / 2, cy + side / 2
@@ -419,8 +420,8 @@ class Sheet:
         self.road(by("unclear"), L["roadUnclear"], 2.2, dash=dash)
         self.road(by("closed"), L["roadClosed"], 2.2, dash=dash)
 
-        mv = [(p, parts, "r") for p, parts in self.project(load("mvum_roads"))]
-        mv += [(p, parts, "t") for p, parts in self.project(load("mvum_trails"))]
+        mv = [(p, parts, "r") for p, parts in self.project(road_data.on_photo(load("mvum_roads")))]
+        mv += [(p, parts, "t") for p, parts in self.project(road_data.on_photo(load("mvum_trails")))]
 
         def mv_color(p, kind):
             s = p.get("symbol")
@@ -437,7 +438,7 @@ class Sheet:
         for (color, seas), items in groups.items():
             self.road(items, color, 3.4, dash="[9 5] 0" if seas else None)
 
-        trails = self.project(load("trails"))
+        trails = self.project(road_data.on_photo(load("trails")))
         self.stroke([x for x in trails if not x[0].get("wilderness")], L["trailOther"], 1.8, dash="[6 3.5] 0")
         self.stroke([x for x in trails if x[0].get("wilderness")], L["trailWilderness"], 2.8)
 

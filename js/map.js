@@ -74,6 +74,8 @@
           type: 'raster', tiles: [TOPO], tileSize: 256, maxzoom: 16,
           attribution: 'Topo: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>'
         },
+        // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
+        satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -82,6 +84,7 @@
       layers: [
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe6da' } },
         { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: base === 'topo' ? 'visible' : 'none' } },
+        { id: 'satquick', type: 'raster', source: 'satquick', layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
     }
@@ -277,7 +280,9 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    map.setLayoutProperty('sat', 'visibility', base === 'sat' ? 'visible' : 'none');
+    ['satquick', 'sat'].forEach(function (id) {
+      map.setLayoutProperty(id, 'visibility', base === 'sat' ? 'visible' : 'none');
+    });
   }
   function setBase(which) {
     base = which;

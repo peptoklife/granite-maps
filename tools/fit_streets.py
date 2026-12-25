@@ -18,12 +18,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image
-from pyproj import Transformer
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import lsqr
 
 import roads
+from grid import plain, to_geo, to_utm
 
 TOWN = (-118.4175, 44.8097)
 BOX = (-640, -600, 440, 660)            # metres east/north of the town point
@@ -31,9 +31,7 @@ G = 0.3                                 # photo pixel, metres
 STEP, REACH = 5.0, 8.0                  # sample spacing and farthest sideways search, metres
 SERVICE = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/"
            "ImageServer/exportImage?")
-to_utm = Transformer.from_crs(4326, 26911, always_xy=True)
-to_geo = Transformer.from_crs(26911, 4326, always_xy=True)
-cx, cy = to_utm.transform(*TOWN)
+cx, cy = plain(*TOWN)
 CACHE = os.path.expanduser("~/.cache/backroad-country-maps")
 
 

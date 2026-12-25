@@ -15,17 +15,41 @@ def load(name):
 
 
 def line_id(f):
-    c = f["geometry"]["coordinates"]
+    return coords_id(f["geometry"]["coordinates"])
+
+
+def coords_id(c):
     return "%.6f,%.6f,%.6f,%.6f,%d" % (*c[0][:2], *c[-1][:2], len(c))
 
 
 def names(fitted=True):
-    """Named lines from OpenStreetMap, with the town's streets moved onto the photo (fit_streets.py)."""
+    """Named lines from OpenStreetMap, moved onto the photo: streets by fit_streets.py, then ends and
+    main roads by fit_roads.py. fitted="streets" stops after the first."""
     feats = load("osm_names")
     if fitted and os.path.exists(os.path.join(ROOT, "data", "streets_fitted.geojson")):
         new = {f["properties"]["of"]: f["geometry"] for f in load("streets_fitted")}
-        feats = [{**f, "geometry": new.get(line_id(f), f["geometry"])} for f in feats]
+        if fitted != "streets" and os.path.exists(os.path.join(ROOT, "data", "roads_fitted.geojson")):
+            new.update({f["properties"]["of"]: f["geometry"] for f in load("roads_fitted")})
+        feats = [{**f, "geometry": new.get(line_id(f), f["geometry"]), "moved": line_id(f) in new} for f in feats]
     return feats
+
+
+def on_photo(feats):
+    """Forest roads and routes with their lines moved onto the photo (fit_roads.py), where that has been done."""
+    if not os.path.exists(os.path.join(ROOT, "data", "roads_fitted.geojson")):
+        return feats
+    new = {f["properties"]["of"]: f["geometry"]["coordinates"] for f in load("roads_fitted")}
+    out = []
+    for f in feats:
+        g, moved = f.get("geometry"), False
+        if g and g["type"] == "LineString":
+            moved = coords_id(g["coordinates"]) in new
+            g = {"type": g["type"], "coordinates": new.get(coords_id(g["coordinates"]), g["coordinates"])}
+        elif g and g["type"] == "MultiLineString":
+            moved = any(coords_id(c) in new for c in g["coordinates"])
+            g = {"type": g["type"], "coordinates": [new.get(coords_id(c), c) for c in g["coordinates"]]}
+        out.append({**f, "geometry": g, "moved": moved})
+    return out
 
 
 def streets(fitted=True):
@@ -37,7 +61,7 @@ def mains(fitted=True):
     return [f for f in names(fitted) if f["properties"]["kind"] == "main"]
 
 
-def roads(more=True):
+def roads(more=True, fitted=True):
     """The road layer, plus roads found by fetch_roads.py, without the unnumbered scraps that only repeat a street or main road."""
     k = 111320 * math.cos(math.radians(44.8))
     cell, index = 25.0, set()
@@ -66,4 +90,5 @@ def roads(more=True):
             if sum(map(near, pts)) >= 0.6 * len(pts):
                 continue
         out.append(f)
-    return out + (load("roads_more") if more else [])
+    out += load("roads_more") if more else []
+    return on_photo(out) if fitted else out

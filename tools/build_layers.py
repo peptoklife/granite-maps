@@ -78,7 +78,11 @@ def rings(poly):
     return [out if len(out) > 3 else poly[0]] + [r for r in (line(x) for x in poly[1:]) if len(r) > 3]
 
 
-def geom(g, fine=False):
+def geom(g, fine=False, moved=False):
+    if moved and "Line" in g["type"]:      # moved onto the photo: keep it there, to about 2 feet
+        c = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+        c = [line(x, 0.6, 6) for x in c]
+        return {"type": g["type"], "coordinates": c[0] if g["type"] == "LineString" else c}
     if fine:                              # property lines: keep every corner, to about 4 inches
         return {"type": "Polygon", "coordinates": [line(r, 0.3, 6) for r in g["coordinates"]]}
     t, c = g["type"], g["coordinates"]
@@ -103,18 +107,18 @@ def main():
     for name, keep in KEEP.items():
         if name == "roads_added":     # cleaned roads plus named town streets
             src = {"features": roads.roads() + [
-                {"type": "Feature", "geometry": f["geometry"],
+                {"type": "Feature", "geometry": f["geometry"], "moved": f.get("moved"),
                  "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref")}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted")}
         else:
-            src = {"features": roads.load(name)}
+            src = {"features": roads.on_photo(roads.load(name))}
         feats = []
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
-            g = geom(ft["geometry"], name == "tax_lots")
+            g = geom(ft["geometry"], name == "tax_lots", ft.get("moved"))
             if not g:
                 continue
             p = ft.get("properties") or {}

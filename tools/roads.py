@@ -91,4 +91,70 @@ def roads(more=True, fitted=True):
                 continue
         out.append(f)
     out += load("roads_more") if more else []
-    return on_photo(out) if fitted else out
+    return meet(on_photo(out)) if fitted else out
+
+
+REACH, AHEAD, TOUCH = 30.0, 0.82, 6.0     # metres; cosine of 35 degrees; metres
+
+
+def meet(feats):
+    """Two agencies seldom draw the same junction in the same place, so a road often stops 10 to 30 m
+    short of the road it runs into. Where a road's end points at another line no more than REACH away,
+    carry it straight on to that line. An end that points nowhere is left alone: it may be a real dead end."""
+    kx, ky = 111320 * math.cos(math.radians(44.8)), 111132
+    cells, lines = {}, []
+    for f in feats + streets() + mains():
+        g = f.get("geometry")
+        if not g:
+            continue
+        for c in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):
+            n = len(lines)
+            lines.append(c)
+            for a, b in zip(c, c[1:]):
+                ax, ay, bx, by = a[0] * kx, a[1] * ky, b[0] * kx, b[1] * ky
+                steps = max(1, int(math.hypot(bx - ax, by - ay) / 6))
+                for i in range(steps + 1):
+                    x, y = ax + (bx - ax) * i / steps, ay + (by - ay) * i / steps
+                    cells.setdefault((int(x // REACH), int(y // REACH)), []).append((x, y, n))
+    out, n, joined = [], 0, 0
+    for f in feats:
+        g = f.get("geometry")
+        if not g:
+            out.append(f)
+            continue
+        parts = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+        new = []
+        for c in parts:
+            c = list(c)
+            for end in (0, -1):
+                if len(c) < 2:
+                    break
+                px, py = c[end][0] * kx, c[end][1] * ky
+                # heading: from a point about 15 m back along the line to the end
+                back = c[1:] if end == 0 else c[-2::-1]
+                hx = hy = 0.0
+                for q in back:
+                    hx, hy = px - q[0] * kx, py - q[1] * ky
+                    if math.hypot(hx, hy) >= 15:
+                        break
+                h = math.hypot(hx, hy)
+                if not h:
+                    continue
+                near = [(x, y, m) for i in (-1, 0, 1) for j in (-1, 0, 1)
+                        for x, y, m in cells.get((int(px // REACH) + i, int(py // REACH) + j), ()) if m != n]
+                if any(math.hypot(x - px, y - py) < TOUCH for x, y, _ in near):
+                    continue          # already meets something
+                best = None
+                for x, y, _ in near:
+                    d = math.hypot(x - px, y - py)
+                    if d <= REACH and ((x - px) * hx + (y - py) * hy) / (d * h) >= AHEAD and (not best or d < best[0]):
+                        best = (d, x, y)
+                if best:
+                    q = [round(best[1] / kx, 6), round(best[2] / ky, 6)]
+                    c = [q] + c if end == 0 else c + [q]
+                    joined += 1
+            new.append(c)
+            n += 1
+        out.append({**f, "geometry": {"type": g["type"], "coordinates": new[0] if g["type"] == "LineString" else new}})
+    meet.count = joined
+    return out

@@ -19,6 +19,7 @@ import grid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOWN = (-118.4175, 44.8097)
+BOX = (-118.8321, 44.5136, -118.0041, 45.1030)   # the area the road data was fetched for
 MEET, SHORT = 8.0, 60.0          # metres: ends this close are joined; ends this close but not joined are suspect
 
 
@@ -71,21 +72,30 @@ def main():
                         parent[top(i)] = top(int(own[k]))
             elif d < SHORT and (abs(end) < half).all():
                 short.append((d, name, label, where(end)))
-        for k in {int(own[j]) for q in pts[i][::4] for j in tree.query_ball_point(q, 4.0)}:   # crossings join too
-            if k != i:
-                parent[top(i)] = top(k)
+    for u, v in tree.query_pairs(4.0, output_type="ndarray"):      # lines that cross or touch mid-way join too
+        if own[u] != own[v]:
+            parent[top(int(own[u]))] = top(int(own[v]))
     groups = {}
     for i in range(len(segs)):
         groups.setdefault(top(i), []).append(i)
     biggest = max(map(len, groups.values()))
-    alone = []
+    alone, off = [], []
+    w, s_ = grid.to_utm.transform(BOX[0], BOX[1])
+    e, n_ = grid.to_utm.transform(BOX[2], BOX[3])
+    lo, hi = np.array([w - cx, s_ - cy]), np.array([e - cx, n_ - cy])
     for ids in groups.values():
         mid = np.concatenate([segs[i][2] for i in ids]).mean(0)
         if len(ids) < biggest and (abs(mid) < half).all():
             length = sum(np.hypot(*np.diff(segs[i][2], axis=0).T).sum() for i in ids)
-            alone.append((length, sorted({segs[i][1] for i in ids if segs[i][1]})[:3], where(mid)))
+            every = np.concatenate([segs[i][2] for i in ids])
+            if ((every < lo + 400) | (every > hi - 400)).any():
+                off.append(length)        # it leaves the area the data covers, so it may well join out there
+            else:
+                alone.append((length, sorted({segs[i][1] for i in ids if segs[i][1]})[:3], where(mid)))
     print(f"{len(segs)} lines. Groups joined to nothing else: {len(alone)}, "
-          f"{sum(x[0] for x in alone) / 1609.34:.0f} miles of line in them")
+          f"{sum(x[0] for x in alone) / 1609.34:.0f} miles of line in them "
+          f"({sum(x[0] >= 1000 for x in alone)} of them over 1 km). "
+          f"Not counted: {len(off)} groups that run off the edge of the data ({sum(off) / 1609.34:.0f} miles).")
     for x in sorted(alone, reverse=True)[:a.list]:
         print("  %6.0f m  %s  near %s" % (x[0], ", ".join(x[1]) or "(no name)", x[2]))
     print(f"Ends that stop {MEET:.0f} to {SHORT:.0f} m short of another line: {len(short)}")

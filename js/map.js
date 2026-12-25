@@ -513,7 +513,11 @@
     var c = map.getCenter();
     inspect({ point: map.project(c), lngLat: c });
   });
-  map.on('click', function (e) { if (Date.now() - heldAt > 700) inspect(e); });
+  map.on('click', function (e) {
+    var t = e.originalEvent && e.originalEvent.target;
+    if (t && t.closest && t.closest('.maplibregl-marker')) return;      // a marker opens its own popup
+    if (Date.now() - heldAt > 700) inspect(e);
+  });
 
   // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
   // Worked out on this device from the map itself. Nothing is sent anywhere.
@@ -527,15 +531,7 @@
     { name: 'Granite to Olive Lake, topo', file: 'Granite_to_Olive_Lake_Topo.pdf', mb: 60, box: [-118.6306, 44.7066, -118.382, 44.8837] },
     { name: 'Granite to Olive Lake, satellite', file: 'Granite_to_Olive_Lake_Satellite.pdf', mb: 190, box: [-118.6306, 44.7066, -118.382, 44.8837] }
   ];
-  function coords(lngLat) {
-    var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
-    var el = document.createElement('div');
-    el.className = 'pop';
-    var h = document.createElement('h3');
-    h.textContent = 'Coordinates here';
-    var p = document.createElement('p');
-    p.className = 'coords';
-    p.textContent = text;
+  function copyButton(text, shown) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'copy';
@@ -544,7 +540,7 @@
       var done = function (ok) { b.textContent = ok ? 'Copied' : 'Select the numbers to copy'; };
       var oldWay = function () {            // for browsers that refuse the newer way
         var range = document.createRange(), sel = window.getSelection(), ok = false;
-        range.selectNodeContents(p);
+        range.selectNodeContents(shown);
         sel.removeAllRanges(); sel.addRange(range);
         try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
         done(ok);
@@ -553,7 +549,73 @@
         navigator.clipboard.writeText(text).then(function () { done(true); }, oldWay);
       } else { oldWay(); }
     });
+    return b;
+  }
+
+  // ---- A visitor's own markers: kept on this device only, never sent anywhere -----
+  var marks = [];
+  try { marks = JSON.parse(store.get('markers') || '[]').filter(function (m) { return isFinite(m.lat) && isFinite(m.lng); }); } catch (e) { marks = []; }
+  function saveMarks() {
+    store.set('markers', JSON.stringify(marks.map(function (m) { return { lat: m.lat, lng: m.lng, name: m.name }; })));
+  }
+  function drawMark(m, open) {
+    var text = m.lat.toFixed(6) + ', ' + m.lng.toFixed(6);
+    var el = document.createElement('div');
+    el.className = 'pop';
+    var name = document.createElement('input');
+    name.type = 'text';
+    name.className = 'mark-name';
+    name.maxLength = 60;
+    name.value = m.name || '';
+    name.placeholder = 'Name this marker';
+    name.setAttribute('aria-label', 'Marker name');
+    name.addEventListener('input', function () { m.name = name.value; saveMarks(); });
+    var p = document.createElement('p');
+    p.className = 'coords';
+    p.textContent = text;
+    var gone = document.createElement('button');
+    gone.type = 'button';
+    gone.className = 'copy plain';
+    gone.textContent = 'Remove';
+    gone.addEventListener('click', function () {
+      m.pin.remove();
+      marks.splice(marks.indexOf(m), 1);
+      saveMarks();
+    });
+    el.appendChild(name); el.appendChild(p); el.appendChild(copyButton(text, p)); el.appendChild(gone);
+    m.pin = new maplibregl.Marker({ color: '#1565c0' }).setLngLat([m.lng, m.lat])
+      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
+    m.pin.getElement().setAttribute('aria-label', 'Your marker');
+    if (open) m.pin.togglePopup();
+  }
+  marks.forEach(function (m) { drawMark(m, false); });
+  function addMark(lngLat) {
+    if (marks.length >= 200) { showToast('200 markers is the most this map keeps. Remove one first.', true); return; }
+    var m = { lat: +lngLat.lat.toFixed(6), lng: +lngLat.lng.toFixed(6), name: '' };
+    marks.push(m);
+    saveMarks();
+    drawMark(m, true);
+  }
+
+  // One popup for a tap, a right-click or a press and hold: what is here, its GPS coordinates
+  // with Copy, a marker button, and the maps to download that cover the spot.
+  function coords(lngLat, point) {
+    var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
+    var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
+    var h = document.createElement(el ? 'h4' : 'h3');
+    h.textContent = el ? 'GPS coordinates' : 'Coordinates here';
+    if (!el) { el = document.createElement('div'); el.className = 'pop'; }
+    var p = document.createElement('p');
+    p.className = 'coords';
+    p.textContent = text;
+    var b = copyButton(text, p);
     el.appendChild(h); el.appendChild(p); el.appendChild(b);
+    var drop = document.createElement('button');
+    drop.type = 'button';
+    drop.className = 'copy plain';
+    drop.textContent = 'Drop a marker here';
+    drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
+    el.appendChild(drop);
     var here = SHEETS.filter(function (s) {
       return lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     });
@@ -585,7 +647,7 @@
   map.on('contextmenu', function (e) {
     e.preventDefault();
     heldAt = Date.now();
-    coords(e.lngLat);
+    coords(e.lngLat, e.point);
   });
   function letGo() { clearTimeout(hold); hold = null; }
   map.on('touchstart', function (e) {
@@ -593,20 +655,20 @@
     if (e.points.length !== 1) return;
     var where = e.lngLat;
     holdAt = e.point;
-    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where); }, 600);
+    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where, holdAt); }, 600);
   });
   map.on('touchmove', function (e) {
     if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
   });
   ['touchend', 'touchcancel', 'movestart'].forEach(function (n) { map.on(n, letGo); });
 
-  function inspect(e) {
+  function whatIs(e) {
     var pad = 9;
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
     var ids = TAP.filter(function (id) { return map.getLayer(id); });
-    if (!ids.length) return;
+    if (!ids.length) return null;
     var hits = map.queryRenderedFeatures(box, { layers: ids });
-    if (!hits.length) return;
+    if (!hits.length) return null;
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
     // Land is judged at the very spot tapped, not in the wider box used for thin lines.
     var spotHits = map.queryRenderedFeatures(e.point, { layers: ids });
@@ -616,11 +678,19 @@
       // private lot first, then wilderness, then whoever manages the land
       top = (lot && lot.properties.private && lot) || has('wild-fill') || land ||
         (lot && { layer: { source: 'none' }, properties: {} });
-      if (!top) return;
+      if (!top) return null;
     }
     var node = describe(top, land);
-    if (node) new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setDOMContent(node).addTo(map);
+    var src = top.layer.source;
+    if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
+      // a road, trail or creek: also say whose land it crosses at this spot
+      var wild = has('wild-fill');
+      row(node, 'Land here', lot && lot.properties.private ? 'Private property'
+        : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
+    }
+    return node;
   }
+  function inspect(e) { coords(e.lngLat, e.point); }
 
   // ---- Layers and legend panel -----------------------------------------------
   var list = $('layer-list');

@@ -21,7 +21,7 @@ BOX = (-118.8321, 44.5136, -118.0041, 45.1030)
 FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
-CELL, STEP, SHORTEST, JOIN = 14, 7, 120, 15      # metres
+CELL, STEP, SHORTEST, JOIN, BRIDGE, ON_TOP = 14, 7, 120, 15, 80, 8      # metres
 
 
 def get(url, data=None):
@@ -143,14 +143,28 @@ def main():
         miles = 0
         for kind, rid, g in items:
             for line in parts(g):
-                run, new, pts = [], [], dense(line)
+                run, runs, new, pts = [], [], [], dense(line)
                 for i, p in enumerate(pts + [None]):
                     if p is not None and not covered(p):
                         run.append(i)
-                        continue
-                    if len(run) * STEP >= SHORTEST:
-                        new.append(join(pts, run[0], -1)[::-1] + [pts[k] for k in run] + join(pts, run[-1], 1))
-                    run = []
+                    elif run:
+                        runs.append(run)
+                        run = []
+                # A road that only passes the end of a side road is "covered" there for a few steps.
+                # That stretch is still this road: keep it, unless it lies right on a line already drawn.
+                # Only between two pieces long enough to be kept anyway, so that a copy of a road already
+                # drawn, running a few metres beside it, is not stitched together into a second line.
+                whole = []
+                for r in runs:
+                    gap = range(whole[-1][-1] + 1, r[0]) if whole else ()
+                    if (whole and min(len(whole[-1]), len(r)) * STEP >= SHORTEST and len(gap) * STEP <= BRIDGE
+                            and max(reach(pts[k])[0] for k in gap) > ON_TOP):
+                        whole[-1] += list(gap) + r
+                    else:
+                        whole.append(list(r))
+                for r in whole:
+                    if len(r) * STEP >= SHORTEST:
+                        new.append(join(pts, r[0], -1)[::-1] + [pts[k] for k in r] + join(pts, r[-1], 1))
                 for r in new:
                     miles += len(r) * STEP / 1609
                     keep = r[::3] + ([r[-1]] if (len(r) - 1) % 3 else [])

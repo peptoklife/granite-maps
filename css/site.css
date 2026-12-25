@@ -129,9 +129,12 @@ button { font: inherit; color: inherit; }
 .maplibregl-popup-content { padding: 12px 14px; border-radius: 10px; font: inherit; }
 .maplibregl-popup-close-button { font-size: 22px; width: 36px; height: 36px; }
 .pop h3 { margin: 0 26px 6px 0; font-size: 15px; }
+.pop h4 { margin: 10px 0 2px; padding-top: 8px; border-top: 1px solid #e3e8e0; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: #55605a; }
 .pop p { margin: 3px 0; font-size: 13.5px; line-height: 1.35; }
 .pop .coords { font-size: 16px; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
-.pop details { margin-top: 4px; max-height: 42vh; overflow-y: auto; }
+.pop .copy.plain { background: #fff; color: var(--brand); border: 1px solid var(--brand); margin-left: 6px; }
+.pop .mark-name { display: block; width: 100%; height: 44px; margin: 0 0 4px; padding: 0 8px; border: 1px solid #c5cdc2; border-radius: 8px; font: inherit; font-size: 16px; }
+.pop details { margin-top: 4px; max-height: 26vh; overflow-y: auto; }
 .pop summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; }
 .pop summary::before { content: '\25B8'; margin-right: 6px; }
 .pop details[open] summary::before { content: '\25BE'; }

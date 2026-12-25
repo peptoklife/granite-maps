@@ -13,7 +13,8 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
   are in `.gitignore`. Run `git status` before every commit and check nothing from them is staged.
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
-  of location. `localStorage` holds only the base map and layer switches.
+  of location. `localStorage` holds only the base map, the layer switches and
+  the visitor's own markers (added 24 Dec 2026 at the owner's request: on the device only, no login, never sent).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
   linked from `downloads.html`; ask the owner before publishing any other existing file.
@@ -24,8 +25,9 @@ Use the skill for its size: `map-3x3`, `map-6x6` or `map-12x12` (in `.claude/ski
 the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finished sheet.
 `tools/fetch_roads.py` fills in roads from the Forest Service, USGS and OpenStreetMap.
 `tools/check_roads.py` lists orphaned roads and trails (groups joined to nothing, ends that stop short):
-run it after `build_layers.py` and look at what it lists against the photo. Known and not fixed yet:
-`fetch_roads.py` still drops connecting pieces shorter than 120 m, which leaves some networks cut off.
+run it after `build_layers.py` and look at what it lists against the photo. `roads.meet()` carries a road end straight on to a road it points at within 30 m.
+Still open: about 330 road groups over 1 km are cut off where two agencies draw a junction 10 to 50 m apart;
+they need fitting to the photo area by area, as was done for the Granite 3x3.
 
 ## How the site is built
 - Static files only: no build step, no database, no keys, no server code.
@@ -68,6 +70,8 @@ run it after `build_layers.py` and look at what it lists against the photo. Know
   (`tools/build_layers.py`), or the green line hides the motor color.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
+- One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS
+  coordinates with Copy, "Drop a marker here", and the maps to download. Never one without the others.
 - A tap names the land: private property, wilderness, national forest, BLM or state land
   (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
 - Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the

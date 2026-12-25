@@ -26,6 +26,7 @@ import pymupdf
 from pyproj import CRS, Transformer
 
 import grid
+import build_layers
 import roads as road_data
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -398,8 +399,8 @@ class Sheet:
             sh.finish(color=None, fill=(1.0, 0.77, 0.0), fill_opacity=0.10, closePath=True)
             sh.commit()
         lot_lines = self.project(lots)
-        self.stroke(lot_lines, WHITE, 0.6, casing=False)
-        self.stroke(lot_lines, L["lotPrivate"], 0.3, casing=False)
+        self.stroke(lot_lines, WHITE, 1.0, casing=False)
+        self.stroke(lot_lines, L["lotPrivate"], 0.45, casing=False)
 
         wild = self.project(load("wilderness"))
         self.stroke(wild, L["wilderness"], 3.0, dash="[12 4 3 4] 0")
@@ -438,7 +439,7 @@ class Sheet:
         for (color, seas), items in groups.items():
             self.road(items, color, 3.4, dash="[9 5] 0" if seas else None)
 
-        trails = self.project(road_data.on_photo(load("trails")))
+        trails = self.project(build_layers.not_motor(road_data.on_photo(load("trails"))))
         self.stroke([x for x in trails if not x[0].get("wilderness")], L["trailOther"], 1.8, dash="[6 3.5] 0")
         self.stroke([x for x in trails if x[0].get("wilderness")], L["trailWilderness"], 2.8)
 

@@ -22,6 +22,8 @@ This file is public: never write a personal name or a private place in it.
 5. Property lines only: no lot numbers, no owner names. Keep the lines thin. In a town, run
    `tools/fit_streets.py`, then `tools/fit_lots.py`. Then check the lines against fences in several
    yards in every part of town. Fences beat road centers when they disagree. Check north-south as well as east-west.
+   `fit_lots.py` prints its own checks: shared lines that came apart, lots lying over each other and
+   changed proportions must all be zero (apart from edges changed on the owner's word) before a sheet is made.
    Never stretch or bend lots: the county draws them to scale, so each street block moves as one stiff piece.
    Old houses should stand inside one lot. Convert coordinates only through `tools/grid.py`, or the lines
    sit 3 feet off the photo on the website or on paper. Fence measurements go in

@@ -22,7 +22,35 @@
   Object.keys(LEGEND).forEach(function (k) { L[k] = LEGEND[k].color; });
   function S(key) {                             // legend sample for the panel
     var e = LEGEND[key];
-    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label };
+    // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
+    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key,
+      edge: key.indexOf('trail') === 0 ? 'white' : 'dark' };
+  }
+  // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
+  function sampleLine(s) {
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    function put(tag, at) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(at).forEach(function (k) { n.setAttribute(k, at[k]); });
+      svg.appendChild(n);
+    }
+    var w = s.key === 'roadMain' ? 7 : s.edge === 'white' ? (s.dash ? 2.6 : 3.6) : 4.5;
+    put('rect', { width: 44, height: 18, rx: 3, fill: '#4f5f3c' });
+    if (s.edge === 'white') {
+      put('line', { x1: 3, x2: 41, y1: 9, y2: 9, stroke: '#fff', 'stroke-opacity': 0.8, 'stroke-width': w * 2, 'stroke-linecap': 'round' });
+    } else {
+      [-1, 1].forEach(function (side) {
+        var y = 9 + side * (w / 2 + 0.4);
+        put('line', { x1: 3, x2: 41, y1: y, y2: y, stroke: '#2b2118', 'stroke-opacity': 0.75, 'stroke-width': 0.9 });
+      });
+    }
+    var line = { x1: 3, x2: 41, y1: 9, y2: 9, stroke: s.c, 'stroke-width': w, 'stroke-opacity': s.edge === 'white' ? 1 : 0.8 };
+    if (s.dash) line['stroke-dasharray'] = (w * 2.6) + ' ' + (w * 1.5);
+    put('line', line);
+    svg.setAttribute('viewBox', '0 0 44 18');
+    svg.setAttribute('class', 'swatch-line');
+    svg.setAttribute('aria-hidden', 'true');
+    return svg;
   }
   var GROUPS = [
     { id: 'roads', label: 'Roads', on: true,
@@ -140,9 +168,13 @@
       src('tax_lots');
       add('lots', { id: 'lots-fill', type: 'fill', source: 'tax_lots', minzoom: 12,
         paint: { 'fill-color': '#ffc400', 'fill-opacity': ['case', ['==', ['get', 'private'], true], 0.07, 0] } });
+      // a thin line on a pale edge, so it shows on dark forest and on pale ground alike
+      add('lots', { id: 'lots-edge', type: 'line', source: 'tax_lots', minzoom: 13,
+        paint: { 'line-color': '#fff', 'line-opacity': 0.7,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 2.2, 18, 3.4] } });
       add('lots', { id: 'lots-line', type: 'line', source: 'tax_lots', minzoom: 12,
-        paint: { 'line-color': L.lotPrivate, 'line-opacity': 0.75,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 15, 0.6, 18, 1] } });
+        paint: { 'line-color': L.lotPrivate,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 15, 0.9, 18, 1.6] } });
     },
     wilderness: function () {
       src('wilderness');
@@ -246,6 +278,9 @@
     ready = true;
     applyBase();
     if (satErrors >= 6) useBackupImagery();
+    // Who manages the public land. Not drawn: it only answers a tap.
+    map.addSource('land', { type: 'geojson', data: 'layers/land.json', tolerance: 2 });
+    map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', paint: { 'fill-opacity': 0 } });
     ORDER.forEach(function (id) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
       if (g.on) setGroup(id, true);
@@ -416,7 +451,7 @@
   function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : 'not allowed'; }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
-  function describe(f) {
+  function describe(f, land) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
@@ -437,23 +472,117 @@
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
     } else if (s === 'tax_lots') {
-      h.textContent = p.private ? 'Private property' : 'Public lot';
+      h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
     } else if (s === 'wilderness') {
       h.textContent = p.name || 'Wilderness';
+      row(el, 'Land', land && land.properties.name);
       row(el, 'Rule', 'No motor vehicles or bicycles.');
+    } else if (s === 'land') {
+      h.textContent = p.name || p.kind;
+      row(el, 'Land', p.name ? p.kind : '');
+      row(el, 'Note', 'Land type from BLM records. Boundaries are approximate.');
+    } else if (s === 'none') {
+      h.textContent = 'Public land';
+      row(el, 'Note', 'The county lists this lot as public. The records here do not say who manages it.');
     } else { return null; }
     return el;
   }
   var TAP = ['mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-wild', 'trails-other',
-    'roads-main', 'roads-solid', 'roads-dash', 'lots-fill', 'wild-fill'];
+    'roads-main', 'roads-solid', 'roads-dash', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
     var c = map.getCenter();
     inspect({ point: map.project(c), lngLat: c });
   });
-  map.on('click', inspect);
+  map.on('click', function (e) { if (Date.now() - heldAt > 700) inspect(e); });
+
+  // ---- Coordinates of any spot: right-click, or press and hold on a phone -----
+  // Worked out on this device from the map itself. Nothing is sent anywhere.
+  var spot = null, hold = null, holdAt = null, heldAt = 0;
+  // The maps on downloads.html and the area each one covers (west, south, east, north).
+  // Keep in step with downloads.html when a sheet is published.
+  var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/maps-v1/';
+  var SHEETS = [
+    { name: 'Granite to Sumpter, topo', file: 'Granite_to_Sumpter_Topo.pdf', mb: 76, box: [-118.4631, 44.6683, -118.1532, 44.889] },
+    { name: 'Granite to Sumpter, satellite', file: 'Granite_to_Sumpter_Satellite.pdf', mb: 180, box: [-118.4631, 44.6683, -118.1532, 44.889] },
+    { name: 'Granite to Olive Lake, topo', file: 'Granite_to_Olive_Lake_Topo.pdf', mb: 60, box: [-118.6306, 44.7066, -118.382, 44.8837] },
+    { name: 'Granite to Olive Lake, satellite', file: 'Granite_to_Olive_Lake_Satellite.pdf', mb: 190, box: [-118.6306, 44.7066, -118.382, 44.8837] }
+  ];
+  function coords(lngLat) {
+    var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
+    var el = document.createElement('div');
+    el.className = 'pop';
+    var h = document.createElement('h3');
+    h.textContent = 'Coordinates here';
+    var p = document.createElement('p');
+    p.className = 'coords';
+    p.textContent = text;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'copy';
+    b.textContent = 'Copy';
+    b.addEventListener('click', function () {
+      var done = function (ok) { b.textContent = ok ? 'Copied' : 'Select the numbers to copy'; };
+      var oldWay = function () {            // for browsers that refuse the newer way
+        var range = document.createRange(), sel = window.getSelection(), ok = false;
+        range.selectNodeContents(p);
+        sel.removeAllRanges(); sel.addRange(range);
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        done(ok);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, oldWay);
+      } else { oldWay(); }
+    });
+    el.appendChild(h); el.appendChild(p); el.appendChild(b);
+    var here = SHEETS.filter(function (s) {
+      return lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
+    });
+    var box = document.createElement('details'), t = document.createElement('summary');
+    t.textContent = here.length ? 'Maps to download for this spot (' + here.length + ')' : 'No map to download covers this spot yet';
+    box.appendChild(t);
+    el.appendChild(box);
+    box.addEventListener('toggle', function () {      // make room for the list on a small screen
+      if (!box.open || !spot) return;
+      map.easeTo({ center: lngLat, offset: [0, -map.getContainer().clientHeight / 4], duration: 300 });
+      map.once('moveend', function () { if (spot) spot.setLngLat(lngLat); });
+    });
+    here.forEach(function (s) {
+      var a = document.createElement('a');
+      a.className = 'sheet';
+      a.href = RELEASE + s.file;
+      a.setAttribute('download', '');
+      a.textContent = s.name + ' (' + s.mb + ' MB)';
+      box.appendChild(a);
+    });
+    var all = document.createElement('a');
+    all.className = 'sheet';
+    all.href = 'downloads.html';
+    all.textContent = 'All maps';
+    box.appendChild(all);
+    if (spot) spot.remove();
+    spot = new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
+  }
+  map.on('contextmenu', function (e) {
+    e.preventDefault();
+    heldAt = Date.now();
+    coords(e.lngLat);
+  });
+  function letGo() { clearTimeout(hold); hold = null; }
+  map.on('touchstart', function (e) {
+    letGo();
+    if (e.points.length !== 1) return;
+    var where = e.lngLat;
+    holdAt = e.point;
+    hold = setTimeout(function () { hold = null; heldAt = Date.now(); coords(where); }, 600);
+  });
+  map.on('touchmove', function (e) {
+    if (hold && (e.points.length !== 1 || Math.abs(e.point.x - holdAt.x) + Math.abs(e.point.y - holdAt.y) > 10)) letGo();
+  });
+  ['touchend', 'touchcancel', 'movestart'].forEach(function (n) { map.on(n, letGo); });
+
   function inspect(e) {
     var pad = 9;
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
@@ -462,7 +591,17 @@
     var hits = map.queryRenderedFeatures(box, { layers: ids });
     if (!hits.length) return;
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
-    var node = describe(hits[0]);
+    // Land is judged at the very spot tapped, not in the wider box used for thin lines.
+    var spotHits = map.queryRenderedFeatures(e.point, { layers: ids });
+    var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
+    var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
+    if (top.layer.id === 'lots-fill' || top.layer.id === 'wild-fill' || top.layer.id === 'land-fill') {
+      // private lot first, then wilderness, then whoever manages the land
+      top = (lot && lot.properties.private && lot) || has('wild-fill') || land ||
+        (lot && { layer: { source: 'none' }, properties: {} });
+      if (!top) return;
+    }
+    var node = describe(top, land);
     if (node) new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setDOMContent(node).addTo(map);
   }
 
@@ -501,13 +640,14 @@
     ul.className = 'samples';
     g.samples.forEach(function (s) {
       var li = document.createElement('li');
-      var sw = document.createElement('span');
-      sw.className = 'swatch' + (s.fill ? ' box' : '');
+      var sw;
       if (s.fill) {
+        sw = document.createElement('span');
+        sw.className = 'swatch box';
         sw.style.background = s.fill;
         sw.style.border = (s.w || 2) + 'px ' + (s.dash ? 'dashed ' : 'solid ') + s.c;
       } else {
-        sw.style.borderTop = (s.w || 3) + 'px ' + (s.dash ? 'dashed ' : 'solid ') + s.c;
+        sw = sampleLine(s);
       }
       var t = document.createElement('span');
       t.textContent = s.t;

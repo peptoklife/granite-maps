@@ -31,7 +31,10 @@ from grid import plain, to_geo, to_utm
 FT = 0.3048
 TOWN = (-118.4175, 44.8097)
 HALF = 650.0                     # town: lots this near, in metres, are fitted
+AROUND = 300.0                   # small lots this much farther out are stiff blocks too, moved with their sheet
 FADE = 150.0                     # beyond the last block the move fades out over this distance
+TOUCH = 0.5
+SLIVER = 3.0                     # county sheets meet this badly in places: closer than this is the same line
 JOIN = 8.0                       # lots closer than this are one block (an alley is narrower, a street wider)
 SHOULDER = 6.0                   # lots should stay this far from the middle of a street
 PHOTO = (1.5, 3.0)               # the building outlines sit this far off the photo, measured over 100 roofs
@@ -66,6 +69,17 @@ def inside(p, r):
     with np.errstate(divide="ignore", invalid="ignore"):
         x = (b[:, 0] - a[:, 0]) * (p[1] - a[:, 1]) / (b[:, 1] - a[:, 1]) + a[:, 0]
     return bool(np.sum(up & (p[0] < x)) % 2)
+
+
+def to_edge(p, ring):
+    """For each point: distance to the ring's nearest edge, which edge, and how far along it."""
+    a, d = ring[:-1], np.diff(ring, axis=0)
+    n = np.maximum((d ** 2).sum(1), 1e-9)
+    t = np.clip(((p[:, None] - a) * d).sum(2) / n, 0, 1)
+    e = np.hypot(*np.moveaxis(p[:, None] - a - t[..., None] * d, 2, 0))
+    k = e.argmin(1)
+    i = np.arange(len(p))
+    return e[i, k], k, t[i, k]
 
 
 def parts(f):
@@ -115,7 +129,8 @@ class Block:
 
     def __init__(self, ids, lots):
         self.ids, self.rings = ids, [lots[i]["xy"][0] for i in ids]
-        self.sheet = lots[ids[0]]["properties"]["map"]
+        names = [lots[i]["properties"]["map"] for i in ids]
+        self.sheet = max(sorted(set(names)), key=names.count)
         p = np.concatenate(self.rings)
         self.mid, self.turn, self.shift = (p.min(0) + p.max(0)) / 2, 0.0, np.zeros(2)
         self.lo = p.min(0) - 25
@@ -150,7 +165,8 @@ def main():
         l["xy"] = [xy(r) for r in l["rings"]]
     # nor the few-foot slivers where two county sheets meet badly
     lots = [l for l in lots if area(l["xy"][0]) * 2 >= 2.5 * np.hypot(*np.diff(l["xy"][0], axis=0).T).sum()]
-    town = [i for i, l in enumerate(lots) if area(l["xy"][0]) < 32000 and (abs(l["xy"][0]) < HALF).all()]
+    town = [i for i, l in enumerate(lots) if area(l["xy"][0]) < 32000 and (abs(l["xy"][0]) < HALF + AROUND).all()]
+    far = HALF + AROUND + 40 + FADE + 10                     # past this nothing moves
 
     pts = {i: dense(lots[i]["xy"][0], 2.0) for i in town}
     group = {i: i for i in town}
@@ -163,10 +179,11 @@ def main():
     for k, i in enumerate(town):
         for j in town[k + 1:]:
             a, b = pts[i], pts[j]
-            if lots[i]["properties"]["map"] != lots[j]["properties"]["map"] or top(i) == top(j) \
-                    or (a.min(0) - JOIN > b.max(0)).any() or (b.min(0) - JOIN > a.max(0)).any():
+            # lots on two county sheets are one block only if the county draws them edge to edge
+            near = JOIN if lots[i]["properties"]["map"] == lots[j]["properties"]["map"] else TOUCH
+            if top(i) == top(j) or (a.min(0) - JOIN > b.max(0)).any() or (b.min(0) - JOIN > a.max(0)).any():
                 continue
-            if np.sqrt(((a[:, None] - b[None]) ** 2).sum(2)).min() < JOIN:
+            if min(to_edge(a, lots[j]["xy"][0])[0].min(), to_edge(b, lots[i]["xy"][0])[0].min()) < near:
                 group[top(i)] = top(j)
     sets = {}
     for i in town:
@@ -256,10 +273,20 @@ def main():
     live = [b for b in blocks if getattr(b, "fitted", False)]
     for mine in thin:
         P = np.concatenate([r for b in mine for r in b.rings])
-        o = min(live, key=lambda o: min(np.hypot(*(P - q).T).min() for r in o.rings for q in r))
-        print(f"  sheet {mine[0].sheet}: too few buildings, moved with sheet {o.sheet}")
+        # it goes with the sheet it shares the longest edge with, moved as that sheet moved there
+        P = dense(P, 10.0)
+        edge = {}
+        for o in live:
+            q = np.concatenate(o.rings)
+            n = sum(np.hypot(*(q - p).T).min() < 40 for p in P)
+            edge[o.sheet] = edge.get(o.sheet, 0) + n
+        name = max(sorted(edge), key=edge.get)
+        print(f"  sheet {mine[0].sheet}: too few buildings, moved with sheet {name}")
+        with_ = [o for o in live if o.sheet == name]
         for b in mine:
-            b.shift, b.fitted = o.shift.copy(), True
+            o = min(with_, key=lambda o: np.hypot(*(o.mid - b.mid)))
+            b.turn = o.turn
+            b.shift, b.fitted = o.put(b.mid[None])[0] - b.mid, True
     live = [b for b in blocks if getattr(b, "fitted", False)]
     first = {b: b.shift.copy() for b in live}
 
@@ -311,17 +338,29 @@ def main():
     for b in live:
         for i in b.ids:
             done[i] = [b.put(r) + np.array([known_edge(q) for q in r]) for r in lots[i]["xy"]]
-    rs = [r for v in done.values() for r in v]
-    ea, ab = np.concatenate([r[:-1] for r in rs]), np.concatenate([np.diff(r, axis=0) for r in rs])
-    ok = (ab ** 2).sum(1) > 0
-    ea, ab = ea[ok], ab[ok]
+    edge0 = np.concatenate([np.c_[r[:-1], r[1:]] for i in done for r in lots[i]["xy"]])
+    edge1 = np.concatenate([np.c_[r[:-1], r[1:]] for i in done for r in done[i]])
+    corners = np.concatenate([r[:-1] for i in done for r in lots[i]["xy"]])
 
-    def snap(q):
-        """Land around town shares its edge with the town lots, so it must follow them, not run beside them."""
-        s = np.clip(((q - ea) * ab).sum(1) / (ab ** 2).sum(1), 0, 1)
-        on = ea + s[:, None] * ab
-        d = np.hypot(*(on - q).T)
-        return on[d.argmin()] if d.min() < 5 else q
+    def along(ring):
+        """The ring with a point wherever a town lot's corner meets it, so the two can move as one."""
+        res = []
+        for a, b in zip(ring, ring[1:]):
+            n = np.hypot(*(b - a))
+            d = (b - a) / max(n, 1e-9)
+            u, v = (corners - a) @ d, abs((corners - a) @ np.array([-d[1], d[0]]))
+            near = u[(v < SLIVER) & (u > 0.5) & (u < n - 0.5)]
+            at = np.unique(np.round(np.r_[0, near, np.arange(30, n, 30) if n < 5000 else []], 2))
+            res.append(a + d * at[:, None])
+        return np.concatenate(res + [ring[-1:]])
+
+    def beside(q):
+        """Land around town shares its edge with the town lots, so it goes exactly where they went."""
+        a, d = edge0[:, :2], edge0[:, 2:] - edge0[:, :2]
+        t = np.clip(((q - a) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+        e = np.hypot(*(a + d * t[:, None] - q).T)
+        k = int(e.argmin())
+        return edge1[k, :2] + (edge1[k, 2:] - edge1[k, :2]) * t[k] if e[k] < SLIVER else q + follow(q)
 
     out = []
     for i, l in enumerate(lots):
@@ -331,18 +370,50 @@ def main():
                 q = done[i][k]
             else:
                 r = l["xy"][k]
-                if (r.min(0) > HALF + 300).any() or (r.max(0) < -HALF - 300).any():
+                if (r.min(0) > far).any() or (r.max(0) < -far).any():
                     rings.append([p[:2] for p in ring])
                     continue
-                near = (abs(r) < HALF + 300).all()
-                q = dense(r, 30.0) if near or len(r) < 60 else r
-                q = np.array([snap(p + follow(p)) if (abs(p) < HALF + 300).all() else p for p in q])
+                q = np.array([beside(p) if (abs(p) < far).all() else p for p in along(r)])
             lon, lat = to_geo.transform(q[:, 0] + cx, q[:, 1] + cy)
             rings.append([[round(a, 7), round(b, 7)] for a, b in zip(lon, lat)])
         out.append({"type": "Feature", "properties": {"private": l["properties"]["private"]},
                     "geometry": {"type": "Polygon", "coordinates": rings}})
     with open(os.path.join(roads.ROOT, "data", "tax_lots_fitted.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
+
+    # lines two lots share must still be one line, and no lot may lie over another
+    was = [l["xy"][0] for l in lots]
+    now = [xy(f["geometry"]["coordinates"][0]) for f in out]
+    by = [i for i in range(len(lots)) if ((was[i].max(0) > -far) & (was[i].min(0) < far)).all()]
+    split, cross = [], []
+    for i in by:
+        for j in by:
+            if i == j or (was[i].max(0) + 15 < was[j].min(0)).any() or (was[j].max(0) + 15 < was[i].min(0)).any():
+                continue
+            q = dense(now[i], 4.0) if len(now[i]) < 400 else now[i]
+            q = q[(abs(q) < far).all(1)]
+            if len(q):
+                d = to_edge(q, now[j])[0]
+                for k in np.flatnonzero((d > 0.6) & (d < 30)):
+                    if inside(q[k], now[j]):
+                        cross.append((d[k], q[k]))
+            if i in done:
+                e, d = to_edge(was[i][:-1], was[j])[0], to_edge(done[i][0][:-1], now[j])[0]
+                split += [(d[k], was[i][k]) for k in np.flatnonzero((e < 0.3) & (d > 0.6))]
+    for word, bad in (("shared lines that came apart", split), ("places where one lot lies over another", cross)):
+        bad = sorted(bad, key=lambda t: -t[0])
+        print(f"{word}: {len(bad)}", [(round(float(d), 1), q.round().astype(int).tolist()) for d, q in bad[:10]])
+
+    # proportions: a stiff lot keeps every side's length; the big tracts around town take up the slack
+    def sides(q):
+        return np.hypot(*np.diff(q, axis=0).T)
+
+    stiff = [abs(sides(done[i][0]) - sides(was[i])).max() / FT for i in done]
+    grew = [(abs(area(now[i]) / area(was[i]) - 1) * 100, i) for i in by if i not in done]
+    print(f"proportions: {np.sum(np.array(stiff) < 0.1)} of {len(stiff)} town lots keep every side within an inch or so; "
+          f"{np.sum(np.array(stiff) >= 0.1)} changed by a known edge (largest {max(stiff):.1f} ft)")
+    print(f"  {len(grew)} large tracts around town take up the slack: area changes {np.median([g for g, i in grew]):.2f}% "
+          f"typically, {max(grew)[0]:.2f}% at most")
 
     over = np.array([1 - max(share.get((b, k), 0) for b in live) for k in range(len(houses))
                      if any(k in reach[b][0] for b in live)])

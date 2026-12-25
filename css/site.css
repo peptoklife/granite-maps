@@ -101,6 +101,17 @@ button { font: inherit; color: inherit; }
 .maplibregl-popup-close-button { font-size: 22px; width: 36px; height: 36px; }
 .pop h3 { margin: 0 26px 6px 0; font-size: 15px; }
 .pop p { margin: 3px 0; font-size: 13.5px; line-height: 1.35; }
+.pop .coords { font-size: 16px; font-variant-numeric: tabular-nums; user-select: all; -webkit-user-select: all; }
+.pop details { margin-top: 4px; max-height: 42vh; overflow-y: auto; }
+.pop summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pop summary::before { content: '\25B8'; margin-right: 6px; }
+.pop details[open] summary::before { content: '\25BE'; }
+.pop summary::-webkit-details-marker { display: none; }
+.pop .sheet { display: flex; align-items: center; min-height: 44px; font-size: 14px; }
+.pop .copy {
+  min-height: 44px; min-width: 96px; margin: 6px 0 4px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid var(--ink, #22302a); background: #fff; color: inherit; font: inherit; font-weight: 600;
+}
 
 /* ---- Layers and legend panel: bottom sheet on phones, side panel on wide screens ---- */
 .panel {
@@ -134,8 +145,7 @@ button { font: inherit; color: inherit; }
 .samples li { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 3px 0; }
 .swatch { flex: none; width: 34px; height: 0; }
 .swatch.box { height: 16px; border-radius: 2px; }
-/* White and pale lines need a dark backing to show on the panel. */
-.samples li:has(.swatch:not(.box)) .swatch { box-shadow: 0 0 0 3px #4a4138; background: #4a4138; }
+.swatch-line { flex: none; width: 44px; height: 18px; }
 .notes { margin: 0; padding-left: 20px; font-size: 14.5px; }
 .notes li { margin: 6px 0; }
 .credits { font-size: 13.5px; color: var(--muted); margin: 0; }

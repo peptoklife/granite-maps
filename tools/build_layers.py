@@ -23,6 +23,7 @@ KEEP = {
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "trails": ["name", "wilderness"],
     "wilderness": ["name"],
+    "land": ["kind", "name"],     # who manages public land: for "what is this?" on a tap, not drawn
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
 
@@ -102,6 +103,47 @@ def geom(g, fine=False, moved=False):
     return g
 
 
+def steps(coords, step=10.0):
+    """Points every 10 metres or so along a line, in metres."""
+    out = []
+    for a, b in zip(coords, coords[1:]):
+        ax, ay, bx, by = a[0] * 78990, a[1] * 111132, b[0] * 78990, b[1] * 111132
+        n = max(1, int(math.hypot(bx - ax, by - ay) / step))
+        out += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
+    return out
+
+
+def lines(g):
+    return [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"] if g["type"] == "MultiLineString" else []
+
+
+def not_motor(trails):
+    """Hiking trails only: a trail that is also a motor route on the MVUM is drawn once, as the motor route.
+
+    The trail data lists some motor trails too. Drawn in green over the MVUM line they hid its color.
+    """
+    cell, near = 30.0, set()
+    for name in ("mvum_trails", "mvum_roads"):
+        for f in roads.on_photo(roads.load(name)):
+            for c in lines(f["geometry"]):
+                for x, y in steps(c):
+                    near.add((int(x // cell), int(y // cell)))
+
+    def motor(x, y):
+        i, j = int(x // cell), int(y // cell)
+        return any((i + a, j + b) in near for a in (-1, 0, 1) for b in (-1, 0, 1))
+
+    keep, gone = [], 0
+    for f in trails:
+        pts = [p for c in lines(f["geometry"]) for p in steps(c)]
+        if pts and sum(motor(x, y) for x, y in pts) > 0.8 * len(pts):
+            gone += 1
+        else:
+            keep.append(f)
+    print(f"trails: {gone} left out because the MVUM shows the same route as a motor route")
+    return keep
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
@@ -112,6 +154,8 @@ def main():
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
             src = {"features": roads.load("tax_lots_fitted")}
+        elif name == "trails":
+            src = {"features": not_motor(roads.on_photo(roads.load(name)))}
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []

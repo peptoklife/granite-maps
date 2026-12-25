@@ -59,7 +59,14 @@ the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finis
   of a line, never boxes over roads.
 - Hiking-only trails in green, stronger inside wilderness.
 - Property shading very light.
-- Every layer has a switch, and its samples in the panel are the legend. Keep them in step.
+- Every layer has a switch, and its samples in the panel are the legend. Keep them in step: a sample
+  is drawn the way the line is drawn on the map, and no line may appear that has no sample.
+- A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
+  (`tools/build_layers.py`), or the green line hides the motor color.
+- A tap names the land: private property, wilderness, national forest, BLM or state land
+  (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
+- Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the
+  maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
 - No live data for now (no live fire, weather or road feeds).
 
 ## Warnings the site must always show

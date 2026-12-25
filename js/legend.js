@@ -15,12 +15,12 @@ window.LEGEND =
   "mvumTrail50":     { "color": "#bf66ff", "dash": false, "label": "Trail: 50 inches wide or less" },
   "mvumMoto":        { "color": "#ff40b3", "dash": false, "label": "Trail: motorcycles only" },
   "mvumSpecial":     { "color": "#00b8ae", "dash": false, "label": "Trail: special designation" },
-  "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Any color, dashed: seasonal" },
+  "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Dashed, in any of these colors: open only part of the year" },
   "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
   "trailOther":      { "color": "#35c152", "dash": true,  "label": "Other trail: motor use not confirmed" },
   "wilderness":      { "color": "#2e9e44", "dash": true,  "fill": "rgba(46,158,68,0.10)", "label": "Wilderness boundary: no motor vehicles" },
   "lotPrivate":      { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "rgba(255,196,0,0.18)", "label": "Private property (lines approximate)" },
-  "lotPublic":       { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "transparent", "label": "Public lot" },
+  "lotPublic":       { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "transparent", "label": "Public land (lot lines)" },
   "creek":           { "color": "#6fd0ff", "dash": false, "width": 2, "label": "Named creek or river" }
 }
 ;

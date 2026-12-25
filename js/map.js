@@ -110,6 +110,9 @@
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties.',
       samples: [S('lotPrivate'), S('lotPublic')] },
+    { id: 'buildings', label: 'Buildings in 3D', on: true,
+      note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
+      samples: [S('building')] },
     // Reference layers: off until switched on, so the map stays uncluttered.
     { id: 'hunting', label: 'Hunting units and access areas', on: false,
       note: 'For reference only: the state regulations decide (Oregon Department of Fish and Wildlife, Idaho Fish and Game). Tap inside an area for its name.',
@@ -214,7 +217,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -291,6 +294,7 @@
         var key = a.id + '/' + name;
         if (got[key] || a.files.indexOf(name) < 0) return;
         if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
+        if (name === 'buildings' && !(window.BCM.view3d && window.BCM.view3d.on())) return;   // not needed on the flat map
         got[key] = 'asked';
         fresh('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
           .then(function (d) {
@@ -441,6 +445,16 @@
       }
       add('steep', { id: 'steep-pic', type: 'raster', source: 'steep', minzoom: 11, paint: { 'raster-opacity': 0.5 } });
     },
+    // Drawn only in 3D: js/map3d.js opens and shuts the zoom range (seen from straight above they would hide the photo).
+    // The slabs of a roof must keep their common middle, so nothing may be simplified away: tolerance near zero.
+    buildings: function () {
+      src('buildings', 0.01);
+      var on3d = !!(window.BCM.view3d && window.BCM.view3d.on());
+      add('buildings', { id: 'buildings-3d', type: 'fill-extrusion', source: 'buildings', minzoom: on3d ? 13 : 24, paint: {
+        'fill-extrusion-color': ['case', ['==', ['get', 'c'], 'wall'], L.building, ['get', 'c']],
+        'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': false } });
+      map.setLight({ anchor: 'map', position: [1.5, 200, 35], intensity: 0.14 });      // soft, or the steps of a pitched roof show as stripes
+    },
     gates: function () { points('gates', 'gate', 11.5); },
     springs: function () { points('springs', 'spring', 11); },
     plss: function () {
@@ -558,7 +572,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'springs', 'gates', 'mines', 'sites'];
+  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -1386,7 +1400,7 @@
   window.BCM = {
     map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
-    inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
+    fill: fill, inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
       if (!g) return;

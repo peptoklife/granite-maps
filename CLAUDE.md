@@ -131,6 +131,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Turning and tilting are locked in flat mode. The scale bar hides in 3D (near and far differ). `flatBounds()` in `js/map.js` makes a tilted
   view load only the areas a flat map would. No heights within 20 seconds, or graphics memory lost: back to flat with a message.
   The CSP allows only the `elevation-tiles-prod/` bucket on `s3.amazonaws.com`.
+- Buildings in 3D (`tools/fetch_buildings.py` -> `layers/granite/buildings.json`, 25 Dec 2026, asked for by the owner): the town of Granite only,
+  drawn only in the 3D and standing views, on by default, loaded with the first look at 3D. Outlines: USA Structures (FEMA, CC BY 4.0, keep the credit).
+  Heights and roof shapes: state lidar (DOGAMI, 2020). Roof colors: the 2024 photo; the wall color is one made-up tan. An outline with no roof in the lidar is left out (9 of 114).
+  A pitched roof is a stack of slabs that share one middle, because the map seats each block on the ground under its middle: keep it so, and keep the
+  source's tolerance near zero. The light is soft on purpose (`setLight`), or the slabs show as stripes. Buildings are at real height, also when hills are at 1.5.
+  Never name a building or say whose it is. Not on the sheets.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);

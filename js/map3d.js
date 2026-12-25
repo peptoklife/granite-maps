@@ -96,6 +96,8 @@
     note.hidden = !yes;
     document.documentElement.classList.toggle('in-3d', yes);   // hides the scale bar: near and far differ in a tilted view
     gestures(yes);
+    if (map.getLayer('buildings-3d')) map.setLayerZoomRange('buildings-3d', yes ? 13 : 24, 24);
+    if (yes) B.fill();                                         // the buildings load with the first look at 3D
     if (B.view3d.changed) B.view3d.changed();
   }
 

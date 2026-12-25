@@ -51,6 +51,7 @@ window.LEGEND =
   "siteHotSpring": { "color": "#db2777", "label": "Hot spring", "icon": [[[1.8,5.8],[8.2,5.8],[6.8,7.9],[3.2,7.9]],[[3,2.4],[3.7,2.4],[3.7,5],[3,5]],[[4.65,1.8],[5.35,1.8],[5.35,5],[4.65,5]],[[6.3,2.4],[7,2.4],[7,5],[6.3,5]]] },
   "gate": { "color": "#7f1d1d", "label": "Gate or cattle guard (OpenStreetMap)", "icon": [[[1.8,2.4],[2.7,2.4],[2.7,7.8],[1.8,7.8]],[[7.3,2.4],[8.2,2.4],[8.2,7.8],[7.3,7.8]],[[2.7,3.4],[7.3,3.4],[7.3,4.2],[2.7,4.2]],[[2.7,5.4],[7.3,5.4],[7.3,6.2],[2.7,6.2]]] },
   "spring": { "color": "#0369a1", "label": "Spring or seep (USGS)", "icon": [[[5,1.8],[7.2,5.4],[6.6,7.4],[5,8.1],[3.4,7.4],[2.8,5.4]]] },
+  "building": { "color": "#d8c6a5", "dash": false, "width": 1, "fill": "#d8c6a5", "label": "Building (roofs take their color from the photo)" },
   "section": { "color": "#ffd9b8", "dash": false, "width": 2, "label": "Township and section line (BLM survey grid)" },
   "mine": { "color": "#111111", "label": "Old mine or prospect (USGS record): stay out", "icon": [[[2.4,3.1],[3.1,2.4],[7.6,6.9],[6.9,7.6]],[[6.9,2.4],[7.6,3.1],[3.1,7.6],[2.4,6.9]]] }
 }

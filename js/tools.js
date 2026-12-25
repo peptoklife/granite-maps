@@ -20,7 +20,7 @@
   sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') { show(false); open.focus(); } });
 
   // ---- Presets: one tap sets the layer switches -------------------------------
-  var BASIC = ['roads', 'land', 'wilderness', 'water', 'sites'];
+  var BASIC = ['roads', 'land', 'wilderness', 'water', 'sites', 'buildings'];
   var PRESETS = {
     rider: BASIC.concat(['mvum', 'trails', 'gates']),
     hiker: BASIC.concat(['trails', 'springs']),

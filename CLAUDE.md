@@ -23,6 +23,9 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 Use the skill for its size: `map-3x3`, `map-6x6` or `map-12x12` (in `.claude/skills/`). They share
 the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finished sheet.
 `tools/fetch_roads.py` fills in roads from the Forest Service, USGS and OpenStreetMap.
+`tools/check_roads.py` lists orphaned roads and trails (groups joined to nothing, ends that stop short):
+run it after `build_layers.py` and look at what it lists against the photo. Known and not fixed yet:
+`fetch_roads.py` still drops connecting pieces shorter than 120 m, which leaves some networks cut off.
 
 ## How the site is built
 - Static files only: no build step, no database, no keys, no server code.
@@ -63,10 +66,14 @@ the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finis
   is drawn the way the line is drawn on the map, and no line may appear that has no sample.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
+- Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
+  (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - A tap names the land: private property, wilderness, national forest, BLM or state land
   (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
 - Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
+- Search looks through `layers/places.json` on the visitor's device: every name drawn on the map plus USGS
+  place names (`tools/fetch_places.py`), and pasted GPS coordinates. Nothing typed is sent anywhere.
 - No live data for now (no live fire, weather or road feeds).
 
 ## Warnings the site must always show
@@ -81,8 +88,8 @@ the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finis
 
 ## What is done (version 1)
 Topo and satellite base maps, town-centered view, "Show my location", layers and legend panel,
-tap for details, and these layers: roads, MVUM routes with seasons, hiking trails, wilderness,
-property lines. Downloads page with four route maps (Sumpter and Olive Lake). The current layers reach roughly 20 miles
+tap for details, coordinates on right-click or long press, and these layers: roads, MVUM routes with
+seasons, hiking trails, wilderness, rivers and lakes, property lines. Downloads page with four route maps (Sumpter and Olive Lake). The current layers reach roughly 20 miles
 from town (property lines less).
 
 ## Next steps

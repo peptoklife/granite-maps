@@ -24,6 +24,7 @@ import urllib.request
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
+from scipy.spatial import cKDTree
 
 import roads
 from grid import plain, to_geo, to_utm
@@ -39,6 +40,7 @@ JOIN = 8.0                       # lots closer than this are one block (an alley
 SHOULDER = 6.0                   # lots should stay this far from the middle of a street
 PHOTO = (1.5, 3.0)               # the building outlines sit this far off the photo, measured over 100 roofs
 TURNS = np.arange(-1.6, 1.61, 0.4)
+EAST, NORTH = np.arange(-18, 4, 1.0), np.arange(-11, 7, 1.0)      # how far a whole sheet may shift, metres
 G = 0.5
 CACHE = os.path.expanduser("~/.cache/backroad-country-maps/town_buildings.json")
 STRUCTURES = ("https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/"
@@ -260,8 +262,8 @@ def main():
         for turn in TURNS:
             for b in mine:
                 b.turn = turn
-            for e in np.arange(-12, 3, 1.0):
-                for n in np.arange(-9, 6, 1.0):
+            for e in EAST:
+                for n in NORTH:
                     c = sum(cost(b, (b.mid - mid) @ b.matrix() + mid + (e, n) - b.mid, None) for b in mine)
                     if best is None or c < best[0]:
                         best = (c, turn, e, n)
@@ -269,7 +271,9 @@ def main():
             b.turn = best[1]
             b.shift = (b.mid - mid) @ b.matrix() + mid + best[2:] - b.mid
             b.fitted = True
-        print(f"  sheet {name}: turn {best[1]:+.1f} deg, east {best[2] / FT:+.0f} ft, north {best[3] / FT:+.0f} ft")
+        at_limit = best[1] in (TURNS[0], TURNS[-1]) or best[2] in (EAST[0], EAST[-1]) or best[3] in (NORTH[0], NORTH[-1])
+        print(f"  sheet {name}: turn {best[1]:+.1f} deg, east {best[2] / FT:+.0f} ft, north {best[3] / FT:+.0f} ft"
+              + ("   AT THE EDGE OF THE SEARCH: widen it, the true place may lie beyond" if at_limit else ""))
     live = [b for b in blocks if getattr(b, "fitted", False)]
     for mine in thin:
         P = np.concatenate([r for b in mine for r in b.rings])
@@ -319,9 +323,12 @@ def main():
     # 3. everything else follows the nearest blocks, fading out
     bp = [dense(np.concatenate(b.rings), 4.0) for b in live]
 
+    trees = [cKDTree(p) for p in bp]
+
     def follow(q):
-        d = np.array([np.hypot(*(p - q).T).min() for p in bp])
-        w = np.exp(-d / 25) + 1e-12
+        """Land beside a block rides with that block, exactly as it moved, so their lines cannot cross."""
+        d = np.array([t.query(q)[0] for t in trees])
+        w = np.exp(-(d - d.min()) / 4.0)
         go = sum(k * (b.put(q[None])[0] - q) for k, b in zip(w, live)) / w.sum()
         return go * min(1.0, max(0.0, 1 - (d.min() - 40) / FADE))
 
@@ -350,7 +357,7 @@ def main():
             d = (b - a) / max(n, 1e-9)
             u, v = (corners - a) @ d, abs((corners - a) @ np.array([-d[1], d[0]]))
             near = u[(v < SLIVER) & (u > 0.5) & (u < n - 0.5)]
-            at = np.unique(np.round(np.r_[0, near, np.arange(30, n, 30) if n < 5000 else []], 2))
+            at = np.unique(np.round(np.r_[0, near, np.arange(10, n, 10) if n < 5000 else []], 2))
             res.append(a + d * at[:, None])
         return np.concatenate(res + [ring[-1:]])
 
@@ -400,6 +407,40 @@ def main():
             if i in done:
                 e, d = to_edge(was[i][:-1], was[j])[0], to_edge(done[i][0][:-1], now[j])[0]
                 split += [(d[k], was[i][k]) for k in np.flatnonzero((e < 0.3) & (d > 0.6))]
+    # exact: no side of one lot may cut through a side of another, unless the county drew it so
+    def cuts(rings):
+        found = {}
+        segs = {i: np.c_[rings[i][:-1], rings[i][1:]] for i in by}
+        for a, i in enumerate(by):
+            for j in by[a + 1:]:
+                if (rings[i].max(0) < rings[j].min(0)).any() or (rings[j].max(0) < rings[i].min(0)).any():
+                    continue
+                A, B = segs[i][:, None], segs[j][None]
+                d1, d2 = A[..., 2:] - A[..., :2], B[..., 2:] - B[..., :2]
+                den = d1[..., 0] * d2[..., 1] - d1[..., 1] * d2[..., 0]
+                w = B[..., :2] - A[..., :2]
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    t = (w[..., 0] * d2[..., 1] - w[..., 1] * d2[..., 0]) / den
+                    u = (w[..., 0] * d1[..., 1] - w[..., 1] * d1[..., 0]) / den
+                    la, lb = np.hypot(d1[..., 0], d1[..., 1]), np.hypot(d2[..., 0], d2[..., 1])
+                    # a true crossing: at an angle (two copies of one line weave by inches), and well inside
+                    # both sides, not two sides meeting at a corner
+                    hit = (abs(den) > 0.1 * la * lb) & (t * la > 0.6) & ((1 - t) * la > 0.6) & (u * lb > 0.6) & ((1 - u) * lb > 0.6)
+                for k, m in zip(*np.nonzero(hit)):
+                    found.setdefault((i, j), segs[i][k, :2] + t[k, m] * d1[k, 0])
+        return found
+
+    before, after = cuts(was), cuts(now)
+    fresh = [q for pair, q in after.items() if pair not in before]
+    if os.environ.get("FIT_DEBUG"):
+        of = {i: n for n, b in enumerate(live) for i in b.ids}
+        for (i, j), q in after.items():
+            if (i, j) not in before:
+                print("  cut", q.round().astype(int).tolist(), [("block %d" % of[k]) if k in of else "tract" for k in (i, j)],
+                      [lots[k]["properties"]["map"][-4:] for k in (i, j)], [round(area(was[k])) for k in (i, j)])
+    print(f"pairs of lots whose sides cut through each other: {len(after)}, of which the county drew {len(before)} "
+          f"that way; new: {len(fresh)}", [q.round().astype(int).tolist() for q in fresh[:10]])
+
     for word, bad in (("shared lines that came apart", split), ("places where one lot lies over another", cross)):
         bad = sorted(bad, key=lambda t: -t[0])
         print(f"{word}: {len(bad)}", [(round(float(d), 1), q.round().astype(int).tolist()) for d, q in bad[:10]])

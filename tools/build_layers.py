@@ -23,6 +23,8 @@ KEEP = {
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "trails": ["name", "wilderness"],
     "wilderness": ["name"],
+    "creeks": ["name"],
+    "lakes": ["name"],
     "land": ["kind", "name"],     # who manages public land: for "what is this?" on a tap, not drawn
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
@@ -144,6 +146,35 @@ def not_motor(trails):
     return keep
 
 
+def within(p, ring):
+    n, c = len(ring), False
+    for i in range(n - 1):
+        (x1, y1), (x2, y2) = ring[i][:2], ring[i + 1][:2]
+        if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def separate(features):
+    """Some sources list separate areas as if they were holes in the first one. Give each its own shape."""
+    out = []
+    for f in features:
+        g = f.get("geometry")
+        if not g or g["type"] != "Polygon":
+            out.append(f)
+            continue
+        polys = [[g["coordinates"][0]]]
+        for ring in g["coordinates"][1:]:
+            some = ring[::max(1, len(ring) // 25)]
+            if sum(within(p, polys[0][0]) for p in some) * 2 > len(some):
+                polys[0].append(ring)             # a real hole
+            else:
+                polys.append([ring])              # an area of its own
+        geom_ = g if len(polys) == 1 else {"type": "MultiPolygon", "coordinates": polys}
+        out.append({"type": "Feature", "properties": f.get("properties"), "geometry": geom_})
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
@@ -156,6 +187,8 @@ def main():
             src = {"features": roads.load("tax_lots_fitted")}
         elif name == "trails":
             src = {"features": not_motor(roads.on_photo(roads.load(name)))}
+        elif name == "wilderness":
+            src = {"features": separate(roads.load(name))}
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []
@@ -177,6 +210,63 @@ def main():
             json.dump({"type": "FeatureCollection", "features": feats}, f,
                       separators=(",", ":"))
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
+    places()
+
+
+def places():
+    """The search list: every name on the map with where it is. One row per name and place:
+    [name, kind, lon, lat] for a point, [name, kind, west, south, east, north] for a line or area."""
+    def flat(g):
+        c, t = g["coordinates"], g["type"]
+        return ([c] if t == "Point" else c if t in ("LineString", "MultiPoint") else [p for part in c for p in part] if t in
+                ("MultiLineString", "Polygon") else [p for poly in c for part in poly for p in part])
+
+    def layer(name):
+        with open(os.path.join(OUT, name + ".json")) as f:
+            return json.load(f)["features"]
+
+    named = []       # (name, kind, box)
+    for src, key, kind in (("roads_added", "name", "Road or street"), ("roads_added", "id", "Forest road"),
+                           ("mvum_roads", "id", "Motor route"), ("mvum_trails", "name", "Motor trail"),
+                           ("mvum_trails", "id", "Motor trail"), ("trails", "name", "Hiking trail"),
+                           ("creeks", "name", "Creek or river"), ("lakes", "name", "Lake"),
+                           ("wilderness", "name", "Wilderness")):
+        for f in layer(src):
+            n = f["properties"].get(key)
+            if n:
+                xs, ys = zip(*[(p[0], p[1]) for p in flat(f["geometry"])])
+                named.append((str(n), kind, [min(xs), min(ys), max(xs), max(ys)]))
+    rows, groups = [], {}
+    for n, kind, box in named:
+        groups.setdefault((n.lower(), kind), []).append([n, list(box)])
+
+    def near(a, b):
+        return a[0] < b[2] + 0.01 and a[2] > b[0] - 0.01 and a[1] < b[3] + 0.01 and a[3] > b[1] - 0.01
+
+    for (_, kind), gs in groups.items():
+        # pieces of one road or creek join; two creeks of the same name far apart stay separate
+        joined = True
+        while joined:
+            joined = False
+            for a in range(len(gs)):
+                for b in range(len(gs) - 1, a, -1):
+                    if near(gs[a][1], gs[b][1]):
+                        A, B = gs[a][1], gs.pop(b)[1]
+                        gs[a][1] = [min(A[0], B[0]), min(A[1], B[1]), max(A[2], B[2]), max(A[3], B[3])]
+                        joined = True
+        for n, box in gs:
+            n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
+            rows.append([n, kind] + [round(v, 5) for v in box])
+    with open(os.path.join(ROOT, "data", "places.geojson")) as f:
+        for ft in json.load(f)["features"]:
+            p, c = ft["properties"], flat(ft["geometry"])[0]
+            if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):
+                rows.append([p["name"], p["kind"], round(c[0], 5), round(c[1], 5)])
+    rows.sort(key=lambda r: r[0].lower())
+    path = os.path.join(OUT, "places.json")
+    with open(path, "w") as f:
+        json.dump(rows, f, separators=(",", ":"))
+    print(f"places: {len(rows)} names to search, {os.path.getsize(path) / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":

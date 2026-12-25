@@ -391,6 +391,9 @@ def main():
         (d0, k, side), (d1, k2, side2) = end_near(stops_at[0]), end_near(stops_at[-1])
         if link.get("to") == "main road":
             d1, spot = min((nearest(stops_at[-1], it["new"]) for it in items if it["main"]), key=lambda t: t[0])
+        if link.get("to") == "road":      # the end runs into the side of another road, not into its end
+            d1, spot = min((nearest(stops_at[-1], it["new"]) for n, it in enumerate(items)
+                            if it["kind"] == "roads" and n != k), key=lambda t: t[0])
         if max(d0, d1) > 25:
             print("  link skipped, no road end near", link["through"][0], round(d0), round(d1))
             continue

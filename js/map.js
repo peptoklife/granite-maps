@@ -60,6 +60,7 @@
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Hiking trails', on: true, samples: [S('trailWilderness'), S('trailOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
+    { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in.',
       samples: [S('lotPrivate'), S('lotPublic')] }
@@ -131,10 +132,11 @@
   map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
 
   // ---- Overlay layers --------------------------------------------------------
-  var groupLayers = { roads: [], mvum: [], trails: [], wilderness: [], lots: [] };
+  var groupLayers = {};
+  GROUPS.forEach(function (g) { groupLayers[g.id] = []; });   // one list per switch, so a new layer cannot be forgotten
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
-    wilderness: ['wilderness'], lots: ['tax_lots'] };
+    wilderness: ['wilderness'], water: ['creeks', 'lakes'], lots: ['tax_lots'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -176,10 +178,22 @@
         paint: { 'line-color': L.lotPrivate,
           'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 15, 0.9, 18, 1.6] } });
     },
+    water: function () {
+      src('creeks'); src('lakes');
+      var blue = { 'text-color': '#0b4f7a', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 };
+      add('water', { id: 'lakes-fill', type: 'fill', source: 'lakes',
+        paint: { 'fill-color': L.creek, 'fill-opacity': 0.3, 'fill-outline-color': L.lake } });
+      add('water', { id: 'creeks-line', type: 'line', source: 'creeks', layout: ROUND, minzoom: 10,
+        paint: { 'line-color': L.creek, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.8, 18, 3] } });
+      add('water', { id: 'creeks-label', type: 'symbol', source: 'creeks', minzoom: 12.5, filter: ['has', 'name'],
+        layout: label({ 'text-field': ['get', 'name'], 'text-font': FONT, 'symbol-spacing': 420 }), paint: blue });
+      add('water', { id: 'lakes-label', type: 'symbol', source: 'lakes', minzoom: 10.5, filter: ['has', 'name'],
+        layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12 }, paint: blue });
+    },
     wilderness: function () {
       src('wilderness');
       add('wilderness', { id: 'wild-fill', type: 'fill', source: 'wilderness',
-        paint: { 'fill-color': L.wilderness, 'fill-opacity': 0.06 } });
+        paint: { 'fill-color': L.wilderness, 'fill-opacity': 0.28 } });
       add('wilderness', { id: 'wild-line', type: 'line', source: 'wilderness', layout: ROUND,
         paint: { 'line-color': L.wilderness, 'line-width': 2.5, 'line-dasharray': [5, 2, 1, 2] } });
     },
@@ -248,7 +262,7 @@
     }
   };
   // Drawing order, bottom to top.
-  var ORDER = ['lots', 'wilderness', 'roads', 'mvum', 'trails'];
+  var ORDER = ['lots', 'wilderness', 'water', 'roads', 'mvum', 'trails'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -478,6 +492,9 @@
       h.textContent = p.name || 'Wilderness';
       row(el, 'Land', land && land.properties.name);
       row(el, 'Rule', 'No motor vehicles or bicycles.');
+    } else if (s === 'creeks' || s === 'lakes') {
+      h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
+      row(el, 'Water', s === 'lakes' ? 'Lake, pond or reservoir' : 'Creek or river');
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       row(el, 'Land', p.name ? p.kind : '');
@@ -489,7 +506,7 @@
     return el;
   }
   var TAP = ['mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-wild', 'trails-other',
-    'roads-main', 'roads-solid', 'roads-dash', 'lots-fill', 'wild-fill', 'land-fill'];
+    'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
@@ -669,6 +686,132 @@
   $('panel-close').addEventListener('click', function () { showPanel(false); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !panel.hidden) showPanel(false);
+  });
+
+  // ---- Search: names already on the map, and GPS coordinates -------------------
+  // Everything is looked up on the visitor's device in layers/places.json. Nothing typed is sent anywhere.
+  var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
+  var places = null, placesAsked = false, pin = null;
+  var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
+  var HELP = 'Type a name or a road number, or paste GPS coordinates.';
+
+  function readCoords(text) {
+    // 44.8097, -118.4175   44.8097 N 118.4175 W   44 48.58 N 118 25.05 W   44°48'35"N 118°25'03"W
+    if (!/^[\s\d.,;:+\-°º'"′″nsewNSEW]+$/.test(text) || !/\d/.test(text)) return null;
+    var letters = text.toUpperCase().match(/[NSEW]/g) || [];
+    var nums = text.match(/[+-]?\d+(?:\.\d+)?/g) || [];
+    if (letters.length > 2 || (nums.length !== 2 && nums.length !== 4 && nums.length !== 6)) return null;
+    var per = nums.length / 2, vals = [];
+    for (var i = 0; i < 2; i++) {
+      var part = nums.slice(i * per, i * per + per).map(Number);
+      var v = Math.abs(part[0]) + (part[1] || 0) / 60 + (part[2] || 0) / 3600;
+      if ((part[1] || 0) >= 60 || (part[2] || 0) >= 60) return null;
+      vals.push(part[0] < 0 || /^-/.test(nums[i * per]) ? -v : v);
+    }
+    var lat = vals[0], lng = vals[1];
+    if (letters.length === 2 && /[EW]/.test(letters[0])) { lat = vals[1]; lng = vals[0]; }
+    else if (!letters.length && Math.abs(lat) > 90) { lat = vals[1]; lng = vals[0]; }
+    if (letters.indexOf('S') >= 0) lat = -Math.abs(lat);
+    if (letters.indexOf('W') >= 0) lng = -Math.abs(lng);
+    else if (letters.indexOf('E') < 0 && lng > 0) lng = -lng;      // this map is all west of Greenwich
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat: lat, lng: lng };
+  }
+  function inArea(c) { return c.lng >= AREA[0][0] && c.lng <= AREA[1][0] && c.lat >= AREA[0][1] && c.lat <= AREA[1][1]; }
+
+  function matches(text) {
+    var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+    if (!places || !words.length) return out;
+    for (var i = 0; i < places.length; i++) {
+      var name = places[i][0].toLowerCase(), hay = name + ' ' + places[i][1].toLowerCase(), ok = true;
+      for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
+      if (!ok) continue;
+      var q = words.join(' ');
+      var score = name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+      out.push({ p: places[i], s: score * 10 + (RANK[places[i][1]] === undefined ? 5 : RANK[places[i][1]]) });
+    }
+    out.sort(function (a, b) { return a.s - b.s || a.p[0].length - b.p[0].length || (a.p[0] < b.p[0] ? -1 : 1); });
+    return out.slice(0, 40).map(function (o) { return o.p; });
+  }
+
+  function mark(lngLat, name, kind) {
+    if (pin) pin.remove();
+    if (spot) spot.remove();
+    var el = document.createElement('div');
+    el.className = 'pop';
+    var h = document.createElement('h3');
+    h.textContent = name;
+    el.appendChild(h);
+    if (kind) row(el, 'What', kind);
+    row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
+    var marker = new maplibregl.Marker({ color: '#d7263d' }).setLngLat(lngLat)
+      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
+    marker.togglePopup();
+    pin = marker;
+  }
+  function go(p) {
+    showFind(false);
+    if (p.length === 4) {
+      map.flyTo({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
+      mark(new maplibregl.LngLat(p[2], p[3]), p[0], p[1]);
+    } else {
+      map.fitBounds([[p[2], p[3]], [p[4], p[5]]], { padding: 70, maxZoom: 16 });
+      mark(new maplibregl.LngLat((p[2] + p[4]) / 2, (p[3] + p[5]) / 2), p[0], p[1] + ' (the pin is near its middle)');
+    }
+  }
+  function goCoords(c) {
+    showFind(false);
+    map.flyTo({ center: [c.lng, c.lat], zoom: Math.max(map.getZoom(), 15) });
+    mark(new maplibregl.LngLat(c.lng, c.lat), 'Coordinates', '');
+  }
+  function entry(title, sub, act) {
+    var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
+    b.type = 'button';
+    b.textContent = title;
+    s.textContent = sub;
+    b.appendChild(s);
+    b.addEventListener('click', act);
+    li.appendChild(b);
+    findList.appendChild(li);
+  }
+  function search() {
+    var text = findBox.value.trim();
+    findList.textContent = '';
+    if (!text) { findNote.textContent = HELP; return; }
+    var c = readCoords(text), n = 0;
+    if (c && inArea(c)) {
+      entry(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), 'GPS coordinates: go there', function () { goCoords(c); });
+      n++;
+    }
+    var found = matches(text);
+    found.forEach(function (p) { entry(p[0], p[1], function () { go(p); }); });
+    n += found.length;
+    findNote.textContent = n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
+      : c ? 'Those coordinates are outside this map.'
+      : !places ? 'Loading the list of names…'
+      : 'Nothing by that name on this map. Try part of the name, or a road number.';
+  }
+  function showFind(on) {
+    find.hidden = !on;
+    findOpen.setAttribute('aria-expanded', String(on));
+    if (!on) return;
+    if (!placesAsked) {
+      placesAsked = true;
+      fetch('layers/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (d) { places = d; search(); })
+        .catch(function () { placesAsked = false; findNote.textContent = 'The list of names did not load. Coordinates still work. Close and reopen to try again.'; });
+    }
+    findBox.focus();
+    findBox.select();
+  }
+  findOpen.addEventListener('click', function () { showFind(find.hidden); });
+  $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
+  findBox.addEventListener('input', search);
+  findBox.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { var first = findList.querySelector('button'); if (first) first.click(); }
+  });
+  find.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { showFind(false); findOpen.focus(); }
   });
 
   // ---- Small messages --------------------------------------------------------

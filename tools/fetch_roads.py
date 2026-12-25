@@ -21,7 +21,7 @@ BOX = (-118.8321, 44.5136, -118.0041, 45.1030)
 FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
-CELL, STEP, SHORTEST = 14, 7, 120      # metres
+CELL, STEP, SHORTEST, JOIN = 14, 7, 120, 15      # metres
 
 
 def get(url, data=None):
@@ -87,10 +87,33 @@ def key(p):
 
 
 def main():
-    drawn = set()
+    drawn = {}        # grid square -> points of lines already on the map
 
     def mark(line):
-        drawn.update(key(p) for p in dense(line))
+        for p in dense(line):
+            drawn.setdefault(key(p), []).append(p)
+
+    def reach(p):
+        """How far, in metres, to the nearest line already drawn, and the spot on it."""
+        x, y = key(p)
+        return min(((math.hypot((q[0] - p[0]) * KX, (q[1] - p[1]) * KY), q) for i in (-1, 0, 1) for j in (-1, 0, 1)
+                    for q in drawn.get((x + i, y + j), ())), default=(1e9, None))
+
+    def join(pts, at, step):
+        """A new piece was cut where it came close to a line already drawn. Carry it on along its own
+        course to where it actually meets that line, so no road stops 20 to 30 metres short of its junction."""
+        best, add, walked = (JOIN, None), [], []
+        for n in range(1, 8):
+            i = at + n * step
+            if not 0 <= i < len(pts) or not covered(pts[i]):
+                break
+            walked.append(pts[i])
+            d, q = reach(pts[i])
+            if d < best[0]:
+                best, add = (d, q), walked + [q]
+            if d < 2:
+                break
+        return add
 
     def covered(p):
         x, y = key(p)
@@ -120,13 +143,13 @@ def main():
         miles = 0
         for kind, rid, g in items:
             for line in parts(g):
-                run, new = [], []
-                for p in dense(line) + [None]:
+                run, new, pts = [], [], dense(line)
+                for i, p in enumerate(pts + [None]):
                     if p is not None and not covered(p):
-                        run.append(p)
+                        run.append(i)
                         continue
                     if len(run) * STEP >= SHORTEST:
-                        new.append(run)
+                        new.append(join(pts, run[0], -1)[::-1] + [pts[k] for k in run] + join(pts, run[-1], 1))
                     run = []
                 for r in new:
                     miles += len(r) * STEP / 1609
@@ -135,7 +158,7 @@ def main():
                                 "geometry": {"type": "LineString",
                                              "coordinates": [[round(x, 5), round(y, 5)] for x, y in keep]}})
                 for r in new:
-                    drawn.update(map(key, r))
+                    mark(r)
         print(f"{source}: {len(items)} checked, {miles:.0f} miles the map lacked")
     path = os.path.join(roads.ROOT, "data", "roads_more.geojson")
     with open(path, "w") as f:

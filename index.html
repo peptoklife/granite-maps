@@ -12,30 +12,42 @@
 <body>
 <header class="bar">
   <h1><a href="./"><span class="brand">Backroad Country Maps</span><span class="area">Granite, Oregon</span></a></h1>
-  <a class="bar-link" href="map.html">Open the map</a>
+  <a class="bar-link" href="downloads.html">Downloads</a>
 </header>
-<main class="doc">
-  <h2>One free map for the backcountry</h2>
-  <p class="lede">Roads, motor routes, hiking trails, wilderness, public land, campgrounds, creeks and property lines for the Granite, Oregon country and the Eagle Cap Wilderness with the Wallowas, on topo or satellite. More areas are on the way. For jeeps, UTVs, ATVs, hikers and hunters. No ads, no charge, no sign-up.</p>
+
+<section class="mapwin" id="mapwin" aria-label="Live map">
+  <div class="mapwin-frame">
+    <iframe id="mapwin-map" src="map.html?embed=1" title="Live map of the Granite, Oregon backcountry" allow="geolocation"></iframe>
+    <button type="button" id="mapwin-size" class="mapwin-btn" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="mapwin-size-text">Full screen</span>
+    </button>
+    <button type="button" id="mapwin-cover" class="mapwin-cover"><span>Tap to use the map</span></button>
+  </div>
+</section>
+
+<main class="doc doc-after-map">
+  <h2>Free backcountry map for Granite, Oregon</h2>
+  <p class="lede">Roads, motor routes, trails, wilderness, public land, campgrounds, creeks and property lines, on topo or satellite. For jeeps, UTVs, ATVs, hikers and hunters. No ads, no charge, no sign-up. The Eagle Cap Wilderness and the Wallowas are on the map too, and more areas are on the way.</p>
 
   <p class="start">
     <a class="btn" href="map.html">Open the live map</a>
-    <a class="btn" href="downloads.html">Maps to download</a>
+    <a class="btn" href="downloads.html">Download offline maps</a>
   </p>
 
-  <h3>Two ways to use it</h3>
-  <ul class="files">
+  <ul class="files two">
     <li class="file">
-      <h4>The live map (needs signal)</h4>
-      <p>Opens in any phone, tablet or computer browser. Nothing to install. Shows where you are, lets you switch layers on and off, search for a road, creek or place, and press and hold any spot for its GPS coordinates and the land it is on.</p>
+      <h4>Live map: needs signal</h4>
+      <p>Works in any phone, tablet or computer browser. Nothing to install. Shows where you are. Press and hold any spot for its GPS coordinates and the land it is on.</p>
     </li>
     <li class="file">
-      <h4>Maps to download (work with no signal)</h4>
-      <p>Most of this country has no cell coverage. Each download is a geotagged PDF: a map app can show your position on it using only your phone's GPS. Download on Wi-Fi before you leave, because the files are large.</p>
+      <h4>Offline downloads: no signal needed</h4>
+      <p>Most of this country has no cell coverage. Each download is a geotagged PDF that a map app can show your position on. Download on Wi-Fi before you leave: the files are large.</p>
     </li>
   </ul>
 
-  <h3>Apps that open the downloaded maps</h3>
+  <details class="fold">
+    <summary>Apps that open the downloaded maps</summary>
   <p>You need a map app that reads geotagged (geospatial) PDFs. A normal PDF reader shows the map but not your position.</p>
   <ul class="files">
     <li class="file">
@@ -54,8 +66,13 @@
   </ul>
   <p>These maps have not been field tested in every app yet. Before you rely on one, stand somewhere you know and check that the app shows you in the right place.</p>
 
-  <h3>Where the maps come from</h3>
+  </details>
+
+  <details class="fold">
+    <summary>Where the maps come from</summary>
   <p>Every map here was compiled from publicly available data. The maps are free to download, use, share and print, as long as the credits stay on them. Sources: US Forest Service, US Geological Survey, Bureau of Land Management, Oregon Department of Fish and Wildlife, Oregon Explorer (Oregon Statewide Imagery Program 2024), Grant, Baker and Wallowa counties, and © OpenStreetMap contributors, whose data is available under the Open Database License (<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>
+
+  </details>
 
   <div class="callout">
     <strong>Please read before you go</strong>
@@ -76,5 +93,6 @@
   <h3>Your privacy</h3>
   <p>Your location stays on your device. This site has no accounts, no ads and no tracking. Markers you drop are saved only in your own browser. Map pictures load from USGS and State of Oregon servers, which can see which area is being viewed.</p>
 </main>
+<script src="js/front.js"></script>
 </body>
 </html>

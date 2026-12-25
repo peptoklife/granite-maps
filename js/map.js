@@ -4,6 +4,14 @@
 (function () {
   'use strict';
 
+  // Inside the front page's window: links open in the whole tab, and the page shows the site name itself.
+  if (window.self !== window.top && /[?&]embed=1/.test(window.location.search)) {
+    document.documentElement.classList.add('embed', 'embed-idle');   // idle until the front page says it was tapped
+    var baseTag = document.createElement('base');
+    baseTag.target = '_top';
+    document.head.appendChild(baseTag);
+  }
+
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
   var AREA = [[-119.95, 43.7], [-116.2, 46.0]]; // every area in layers/areas.json, and a little beyond
 

@@ -31,6 +31,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 
 ## How the site is built
 - Static files only: no build step, no database, no keys, no server code.
+- The front page shows the live map first, in a window (`map.html?embed=1` in a frame, `js/front.js`): tap to use it,
+  "Full screen" to open it over the page. The CSP therefore says `frame-ancestors 'self'`. Until tapped, the page scrolls over it.
 - `index.html`: the front page (what the site is, apps that open the PDFs, where the data comes from, every
   disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.

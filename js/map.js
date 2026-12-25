@@ -1016,8 +1016,10 @@
     d.appendChild(w);
     return d;
   }
+  function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
   function coords(lngLat, point) {
     if (window.BCM && window.BCM.measuring) return;      // the measuring line has the taps
+    if (standing() && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
     var h = document.createElement(el ? 'h4' : 'h3');
@@ -1034,6 +1036,14 @@
     drop.textContent = 'Drop a marker here';
     drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
     el.appendChild(drop);
+    if (window.BCM && window.BCM.stand) {
+      var look = document.createElement('button');
+      look.type = 'button';
+      look.className = 'copy';
+      look.textContent = 'Stand here and look around';
+      look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
+      el.appendChild(look);
+    }
     var here = SHEETS.filter(function (s) {
       return lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     });
@@ -1044,7 +1054,7 @@
     el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
     Array.prototype.forEach.call(el.querySelectorAll('details'), function (d) {   // make room on a small screen
       d.addEventListener('toggle', function () {
-        if (!d.open || !spot) return;
+        if (!d.open || !spot || standing()) return;
         map.easeTo({ center: lngLat, offset: [0, -map.getContainer().clientHeight / 3], duration: 300 });
         map.once('moveend', function () { if (spot) spot.setLngLat(lngLat); });
       });
@@ -1065,6 +1075,7 @@
     if (spot) spot.remove();
     spot = new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
     el.scrollTop = 0;       // MapLibre focuses the first button, which would scroll the title out of sight
+    if (standing()) return;
     // A tall popup: slide the map so all of it shows, clear of the header and the buttons.
     var room = map.getContainer().getBoundingClientRect(), r = spot.getElement().getBoundingClientRect();
     var up = r.bottom - (room.bottom - 90), down = room.top + 8 - r.top;
@@ -1090,7 +1101,7 @@
   ['touchend', 'touchcancel', 'movestart'].forEach(function (n) { map.on(n, letGo); });
 
   function whatIs(e) {
-    var pad = 9;
+    var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
     var ids = TAP.filter(function (id) { return map.getLayer(id); });
     if (!ids.length) return null;
@@ -1341,6 +1352,7 @@
   window.BCM = {
     map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
+    inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },
     setGroup: function (id, on) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
       if (!g) return;

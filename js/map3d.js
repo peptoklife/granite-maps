@@ -17,6 +17,7 @@
 
   // Marks our own movements, so that "My location" keeps following (MapLibre takes any other move for the visitor's).
   var QUIET = { geolocateSource: true };
+  var standing = false;       // js/stand.js has the camera
   var on = false, tilting = false, waiting = false, gotSome = false, errors = 0, timer = null;
 
   // ---- The button, and the words that say heights are exaggerated. js/compass.js has the way back to north.
@@ -44,7 +45,8 @@
   var note = document.createElement('p');
   note.id = 'view3d-note';
   note.className = 'view3d-note';
-  note.textContent = 'Hills drawn ' + EXAGGERATION + '× real height';
+  var DRAWN = 'Hills drawn ' + EXAGGERATION + '× real height';
+  note.textContent = DRAWN;
   note.hidden = true;
   map.getContainer().appendChild(note);    // inside the map, so a popup opens over it
 
@@ -57,7 +59,22 @@
       tilting = false;
       map.easeTo({ pitch: 0, bearing: 0, duration: 700 }, QUIET);
     },
-    changed: null
+    changed: null,
+    // For js/stand.js: heights as they are and a level camera while it stands; then as before, or off if 3D was off.
+    stand: function (yes, keep) {
+      if (yes) {
+        if (!on && !turnOn(true)) return false;
+        standing = true;
+        tilting = waiting = false;
+      } else standing = false;
+      if (!yes && !keep) { flat(); return true; }
+      map.setTerrain({ source: 'dem', exaggeration: yes ? 1 : EXAGGERATION });
+      map.setMaxPitch(yes ? 85 : MAX_TILT);
+      note.textContent = yes ? 'Hills drawn at real height' : DRAWN;
+      gestures(!yes);
+      if (B.view3d.changed) B.view3d.changed();
+      return true;
+    }
   };
 
   // ---- Gestures: turning and tilting belong to 3D only
@@ -81,7 +98,7 @@
     if (B.view3d.changed) B.view3d.changed();
   }
 
-  function turnOn() {
+  function turnOn(quiet) {
     try {
       if (!map.getSource('dem')) {
         // Two copies on purpose: MapLibre draws poorly when shading and terrain share one source.
@@ -101,22 +118,24 @@
       flat();
       B.toast(map.isStyleLoaded() ? 'This device cannot show the map in 3D. The flat map still works.'
         : 'The map is still loading. Try 3D again in a moment.', true);
-      return;
+      return false;
     }
     show(true);
     errors = 0; gotSome = false;
     clearTimeout(timer);
     timer = setTimeout(function () { if (on && !gotSome) giveUp(); }, 20000);
+    if (quiet) return true;
     waiting = true;             // the tilt starts once the ground under the middle of the screen has its height
     B.toast(window.matchMedia('(pointer: coarse)').matches ?
       '3D is on. Two fingers: twist to turn, slide up or down to tilt. Compass: tap for north up, double tap to look straight down.' :
       '3D is on. Hold the right mouse button and drag to turn and tilt. Compass: click for north up, double-click to look straight down.');
+    return true;
   }
 
   // MapLibre can finish a move before the heights there have arrived, and then looks at sea level instead of the
   // ground: the hills loom over the camera. Whenever the map is at rest, stand the camera on the real ground.
   function settle() {
-    if (!on || map.isMoving()) return;
+    if (!on || standing || map.isMoving()) return;
     var off = map.queryTerrainElevation(map.getCenter());
     if (off && Math.abs(off) > 1) {
       map.transform.elevation += off;     // the same thing MapLibre does when a height tile arrives (version is pinned)
@@ -132,6 +151,9 @@
 
   // Back to the plain map. Safe to call at any moment, 3D half on or not on at all.
   function flat() {
+    if (standing) { standing = false; B.stand.dropped(); }
+    map.setMaxPitch(MAX_TILT);
+    note.textContent = DRAWN;
     show(false);
     clearTimeout(timer);
     tilting = waiting = false;
@@ -151,6 +173,7 @@
 
   // A finger can stop a movement half way: finish the tilt, and never leave a flat map leaning with its gestures locked.
   map.on('moveend', function () {
+    if (standing) return;
     if (on) {
       if (tilting && map.getPitch() < 15) setTimeout(function () { if (on && !map.isMoving()) tilt(); }, 0);
       tilting = false;

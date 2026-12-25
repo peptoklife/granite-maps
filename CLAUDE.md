@@ -131,6 +131,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);
   fit it again if the site grows past that box or when the 2030 model is out.
+- "Stand here and look around" (`js/stand.js`, 25 Dec 2026, asked for by the owner): a button in the popup. The camera stands on the spot and
+  only turns, so the hills can be matched with the real ones. Heights at 1x while standing (1.5 again after). Eye height `EYE` is 5 m (16 ft):
+  1.7 m draws without holes too, but the heights are 10 m apart and a bump in them then blocks the view; say the height on screen if it changes.
+  MapLibre 4.7.1 stops at 85 degrees of tilt, so looking level or up slides the picture (padding), and the near and far limits and the ground
+  under a tap are worked out in our file. It leans on MapLibre's inner names: test it again before changing the version.
+  Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
+  To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
+  About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch

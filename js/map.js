@@ -760,6 +760,7 @@
   map.addControl(geo, 'top-right');
   var locateBtn = $('locate'), locateText = $('locate-text'), locateTimer;
   var hasFix = false, following = false;
+  var opening = false;                        // looking by ourselves as the map opens: a no, or no signal, is not worth a message
   function locateState(text, busy) {
     locateText.textContent = text;
     locateBtn.classList.toggle('busy', !!busy);
@@ -777,6 +778,8 @@
     locateState('My location', false);
   }
   locateBtn.addEventListener('click', function () {
+    if (opening && following && !hasFix) { opening = false; return; }      // already looking: now it was asked for, so say how it goes
+    opening = false;
     if (!('geolocation' in navigator)) {
       showToast('This browser cannot share a location.', true);
       return;
@@ -794,12 +797,14 @@
       if (hasFix || !following) return;
       geo.trigger();   // stop waiting, so the next tap starts fresh
       locateOff();
+      if (opening) { opening = false; return; }
       showToast('No location yet. Check that location is switched on for your browser, then try again.', true);
     }, 30000);
   });
   geo.on('geolocate', function () {
     clearTimeout(locateTimer);
     hasFix = true;
+    opening = false;
     if (following) locateState('Following me', false);
   });
   // Fires when the visitor pans away (still tracking) and when tracking is switched off.
@@ -810,9 +815,17 @@
   });
   geo.on('outofmaxbounds', function () {
     setTimeout(stopTracking, 0);   // after the control has finished handling this position
-    showToast('You are outside the area this map covers.');
+    if (!opening) showToast('You are outside the area this map covers.');
+    else if (!EMBED) showToast('You are outside the area this map covers, so it opens on Granite, Oregon.');
+    opening = false;
   });
   geo.on('error', function (err) {
+    if (opening && !hasFix) {
+      if (following && !(err && err.code === 1)) geo.trigger();
+      opening = false;
+      locateOff();
+      return;
+    }
     if (err && err.code === 1) {
       locateOff();
       showToast('Location is blocked. Allow location for this site in your browser settings, then try again.', true);
@@ -1530,6 +1543,24 @@
     var told = false, tell = function () { if (!told && !spot) coords(shared); told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);                    // slow map pictures must not hold it up
+  }
+
+  // The map opens where the visitor is (the owner's ask, 25 Dec 2026): the browser asks them first, and the position stays on
+  // the device. A link to a spot or a place wins. Without a position it stays on Granite, and it never pulls the map away
+  // from someone who has started to look around.
+  if (!/^#(at|go)=/.test(window.location.hash) && 'geolocation' in navigator) {
+    var from = map.getCenter(), tries = 0;
+    var zoomed = map.getZoom();
+    map.on('moveend', function (e) {
+      if (e.geolocateSource || !opening || hasFix) return;
+      if (map.getCenter().distanceTo(from) > 1 || Math.abs(map.getZoom() - zoomed) > 0.05) { opening = false; stopTracking(); }
+    });
+    (function start() {
+      if (map.getCenter().distanceTo(from) > 1 || following) return;       // moved already, or asked for by hand
+      if (!geo._setup) { if (tries++ < 50) setTimeout(start, 200); return; }      // the control asks the browser first (MapLibre is pinned)
+      opening = true;
+      geo.trigger();
+    })();
   }
 
   // ---- Small messages --------------------------------------------------------

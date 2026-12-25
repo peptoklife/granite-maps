@@ -6,7 +6,7 @@ satellite, turn layers on and off, and download maps for offline use. Public ser
 no charge. This repository is PUBLIC: everything committed here can be read by anyone.
 
 ## Privacy (hard rules)
-- The map centers on the TOWN of Granite (the point in `js/map.js`). Never publish the owner's
+- The map centers on the TOWN of Granite (the point in `js/map.js`). It opens there unless the visitor's browser gives their own position (asked for as the map opens, 25 Dec 2026, the owner's ask; links `#at=` and `#go=` win). Never publish the owner's
   name, any private address or private location, and never label any point as someone's home
   or cabin. Do not add such a point "just for testing".
 - Never commit `private/`, `maps/` or `PLAN.md`. They exist only on the owner's computer and

@@ -8,12 +8,14 @@ ask the agency. Shapes are simplified to about 30 metres: good for "what land is
 """
 import json
 import os
+
+import areas
 import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer/0/query?"
-BOX = "-118.83,44.52,-118.0,45.10"          # the area the other layers reach today
+BOX = areas.BOX_TEXT
 KIND = {"USFS": "National forest", "BLM": "BLM land", "BR": "Bureau of Reclamation land",
         "STW": "State wildlife area", "STP": "State park", "ST": "State land", "STF": "State forest",
         "NPS": "National Park Service land", "FWS": "National wildlife refuge", "LG": "Local government land"}
@@ -43,7 +45,7 @@ def main():
         if len(got) < 1000:
             break
         at += 1000
-    with open(os.path.join(ROOT, "data", "land.geojson"), "w") as fh:
+    with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}
     for f in out:

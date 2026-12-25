@@ -6,11 +6,13 @@ save them as data/osm_names.geojson. Standard library only. Data © OpenStreetMa
 """
 import json
 import os
+
+import areas
 import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BOX = (44.5136, -118.8321, 45.1030, -118.0041)  # south, west, north, east (20 mile maps)
+BOX = (areas.BOX[1], areas.BOX[0], areas.BOX[3], areas.BOX[2])  # south, west, north, east (20 mile maps)
 MAIN = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 Q = f"""[out:json][timeout:120];
 (
@@ -48,7 +50,7 @@ def main():
             props["ref"] = t["ref"]
         feats.append({"type": "Feature", "properties": props,
                       "geometry": {"type": "LineString", "coordinates": pts}})
-    out = os.path.join(ROOT, "data", "osm_names.geojson")
+    out = os.path.join(areas.DATA, "osm_names.geojson")
     with open(out, "w") as f:
         json.dump({"type": "FeatureCollection", "features": feats}, f, separators=(",", ":"))
     kinds = {}

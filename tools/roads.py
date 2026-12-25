@@ -2,6 +2,8 @@
 import json
 import math
 import os
+
+import areas
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +12,10 @@ STREET = re.compile(r"(Street|Avenue|Lane|Drive|Court|Way|Place|Loop)$")
 
 
 def load(name):
-    with open(os.path.join(ROOT, "data", name + ".geojson")) as f:
+    path = os.path.join(areas.DATA, name + ".geojson")
+    if not os.path.exists(path) and areas.AREA != "granite":
+        return []                       # a newer area may not have this source (no MVUM data, for one)
+    with open(path) as f:
         return json.load(f)["features"]
 
 
@@ -26,9 +31,9 @@ def names(fitted=True):
     """Named lines from OpenStreetMap, moved onto the photo: streets by fit_streets.py, then ends and
     main roads by fit_roads.py. fitted="streets" stops after the first."""
     feats = load("osm_names")
-    if fitted and os.path.exists(os.path.join(ROOT, "data", "streets_fitted.geojson")):
+    if fitted and os.path.exists(os.path.join(areas.DATA, "streets_fitted.geojson")):
         new = {f["properties"]["of"]: f["geometry"] for f in load("streets_fitted")}
-        if fitted != "streets" and os.path.exists(os.path.join(ROOT, "data", "roads_fitted.geojson")):
+        if fitted != "streets" and os.path.exists(os.path.join(areas.DATA, "roads_fitted.geojson")):
             new.update({f["properties"]["of"]: f["geometry"] for f in load("roads_fitted")})
         feats = [{**f, "geometry": new.get(line_id(f), f["geometry"]), "moved": line_id(f) in new} for f in feats]
     return feats
@@ -36,7 +41,7 @@ def names(fitted=True):
 
 def on_photo(feats):
     """Forest roads and routes with their lines moved onto the photo (fit_roads.py), where that has been done."""
-    if not os.path.exists(os.path.join(ROOT, "data", "roads_fitted.geojson")):
+    if not os.path.exists(os.path.join(areas.DATA, "roads_fitted.geojson")):
         return feats
     new = {f["properties"]["of"]: f["geometry"]["coordinates"] for f in load("roads_fitted")}
     out = []

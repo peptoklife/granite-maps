@@ -7,18 +7,22 @@ Standard library only. Private recreation residences are left out.
 """
 import json
 import os
+
+import areas
 import re
 import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_InfraRecreationSites_01/MapServer/0/query"
-BOX = "-118.8321,44.5136,-118.0041,45.1030"
+BOX = areas.BOX_TEXT
 KIND = {        # Forest Service subtype -> legend key in js/legend.js
     "CAMPGROUND": "siteCamp", "TRAILHEAD": "siteTrailhead", "LOOKOUT/CABIN": "siteCabin",
     "PICNIC SITE": "sitePicnic", "DAY USE AREA": "sitePicnic", "BOATING SITE": "siteBoat",
     "SNOWPARK": "siteSno", "INTERPRETIVE SITE": "siteInfo", "INTERPRETIVE VISITOR CENTER (MINOR)": "siteInfo",
-    "SKI AREA ALPINE": "siteInfo", "HOTEL, LODGE, RESORT": "siteInfo",
+    "SKI AREA ALPINE": "siteInfo", "HOTEL, LODGE, RESORT": "siteInfo", "OBSERVATION SITE": "siteInfo",
+    "HORSE CAMP": "siteCamp", "GROUP CAMPGROUND": "siteCamp", "CAMPING AREA": "siteCamp", "GROUP PICNIC SITE": "sitePicnic",
+    "FISHING SITE": "siteInfo", "WILDLIFE VIEWING SITE": "siteInfo",
 }
 FIELDS = ("site_name,public_site_name,site_subtype,fee_charged,fee_description,restroom_availability,"
           "water_availability,usda_portal_url,rec1stop_url,development_status")
@@ -60,7 +64,7 @@ def main():
                  "url": url if url.startswith("https://www.fs.usda.gov/") else "",
                  "reserve": (p.get("rec1stop_url") or "") if (p.get("rec1stop_url") or "").startswith("https://www.recreation.gov/") else ""}
         out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
-    with open(os.path.join(ROOT, "data", "sites.geojson"), "w") as fh:
+    with open(os.path.join(areas.DATA, "sites.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}
     for f in out:

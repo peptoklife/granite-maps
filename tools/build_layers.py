@@ -10,11 +10,13 @@ import json
 import math
 import os
 
+import areas
+
 import roads
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "data")
-OUT = os.path.join(ROOT, "layers")
+SRC = areas.DATA
+OUT = areas.LAYERS
 
 # file -> attributes to keep
 KEEP = {
@@ -185,7 +187,7 @@ def main():
                  "properties": {"kind": kind, "name": f["properties"].get("name") or f["properties"].get("ref")}}
                 for kind, group in (("other", roads.streets()), ("main", roads.mains())) for f in group]}
         elif name == "tax_lots":      # fitted to the ground in town, see fit_lots.py
-            src = {"features": roads.load("tax_lots_fitted")}
+            src = {"features": roads.load("tax_lots_fitted") or roads.load("tax_lots")}
         elif name == "trails":
             src = {"features": not_motor(roads.on_photo(roads.load(name)))}
         elif name == "wilderness":
@@ -214,6 +216,14 @@ def main():
                       separators=(",", ":"))
         print(f"{name}: {len(feats)} features, {os.path.getsize(path) / 1e6:.2f} MB")
     places()
+    index = []                              # what the site may load, and where each area is
+    for a, d in areas.AREAS.items():
+        folder = os.path.join(ROOT, "layers", a)
+        if os.path.isdir(folder):
+            index.append({"id": a, "name": d["name"], "box": list(d["box"]),
+                          "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
+    with open(os.path.join(ROOT, "layers", "areas.json"), "w") as f:
+        json.dump(index, f, separators=(",", ":"))
 
 
 def places():
@@ -261,7 +271,7 @@ def places():
         for n, box in gs:
             n = n.title().replace("Atv", "ATV").replace("Ohv", "OHV") if n.isupper() else n
             rows.append([n, kind] + [round(v, 5) for v in box])
-    with open(os.path.join(ROOT, "data", "places.geojson")) as f:
+    with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
             p, c = ft["properties"], flat(ft["geometry"])[0]
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):

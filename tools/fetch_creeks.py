@@ -7,6 +7,8 @@
 import json
 import math
 import os
+
+import areas
 import time
 import urllib.parse
 import urllib.request
@@ -14,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/6/query"
-BOX = (-118.8321, 44.5136, -118.0041, 45.1030)
+BOX = areas.BOX
 STEP = 0.07   # the service times out on large areas, so ask for small squares
 
 
@@ -81,7 +83,7 @@ def main():
                     found[p["objectid"]] = {"type": "Feature", "properties": {"name": p["gnis_name"]},
                                             "geometry": {"type": f["geometry"]["type"],
                                                          "coordinates": trim(f["geometry"]["coordinates"])}}
-    out = os.path.join(ROOT, "data", "creeks.geojson")
+    out = os.path.join(areas.DATA, "creeks.geojson")
     with open(out, "w") as f:
         json.dump({"type": "FeatureCollection", "features": [found[k] for k in sorted(found)]}, f, separators=(",", ":"))
     print(len(cells), "squares,", len(found), "features,",

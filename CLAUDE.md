@@ -45,6 +45,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   centered on their streets.
 - MapLibre GL JS is vendored at a pinned version (4.7.1) in `vendor/maplibre-gl/`. Label font
   glyphs are vendored in `vendor/fonts/` (Latin range only).
+- The site covers several areas, listed in `tools/areas.py`. Pick one with `AREA=<id>` before any fetch or
+  build tool (no AREA means granite). Granite's sources sit in `data/`, every other area's in `data/<id>/`;
+  layer files go to `layers/<id>/` and `layers/areas.json` lists them. The map loads an area's files only
+  while that area is on screen, lets them go when it leaves, and loads property lines only when zoomed in.
+  A new area: add it to `areas.py`, run `fetch_trails`, `fetch_land`, `fetch_lakes`, `fetch_sites`,
+  `fetch_places`, `fetch_osm_names`, `fetch_creeks`, `fetch_roads`, `fetch_lots`, then `build_layers`, and
+  widen `AREA` (the map's limits) in `js/map.js`. The fit tools (`fit_*.py`) are for Granite only so far.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -124,7 +131,9 @@ from town (property lines less).
    Eagle Cap Wilderness with the towns around it (Joseph, Enterprise, Lostine, Wallowa, Halfway) east to the Snake
    River; Malheur National Forest; east of the current map; BLM land in the region; Silver City, Idaho, north to
    Lost Trail Pass; ATV and UTV riding areas within 50 miles of Boise.
-   - First make the map load each area's layer files only when that area is in view: Granite alone is 11 MB.
+   - Done 24 Dec 2026: per-area loading, and Eagle Cap's layers (area id `eaglecap`, 23 MB: split it into
+     smaller areas or PMTiles if phones struggle). Still to do there: Union County lots (no public source
+     found), offline sheets, road fitting, a check of the OpenStreetMap trails against the photo.
    - Checked 24 Dec 2026 for Eagle Cap: OSIP imagery covers it; the Forest Service trail and MVUM services return
      nothing there, so trails come from USGS (carto.nationalmap.gov transportation layer 37, 949 segments) and
      OpenStreetMap; Wallowa County publishes tax lots as geometry only

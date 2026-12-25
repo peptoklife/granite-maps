@@ -10,6 +10,8 @@ drive roads, OpenStreetMap tracks. A piece is added only where nothing is drawn 
 import json
 import math
 import os
+
+import areas
 import time
 import urllib.parse
 import urllib.request
@@ -17,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import roads
 
-BOX = (-118.8321, 44.5136, -118.0041, 45.1030)
+BOX = areas.BOX
 FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RoadBasic_01/MapServer/0"
 USGS = "https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/35"
 KX, KY = 111320 * math.cos(math.radians(44.8)), 111132
@@ -174,7 +176,7 @@ def main():
                 for r in new:
                     mark(r)
         print(f"{source}: {len(items)} checked, {miles:.0f} miles the map lacked")
-    path = os.path.join(roads.ROOT, "data", "roads_more.geojson")
+    path = os.path.join(areas.DATA, "roads_more.geojson")
     with open(path, "w") as f:
         json.dump({"type": "FeatureCollection", "features": out}, f, separators=(",", ":"))
     print(len(out), "pieces,", f"{os.path.getsize(path) / 1e6:.2f} MB")

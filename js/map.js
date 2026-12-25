@@ -5,7 +5,7 @@
   'use strict';
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-119.95, 43.7], [-116.9, 45.9]]; // a little beyond 50 miles each way
+  var AREA = [[-119.95, 43.7], [-116.2, 46.0]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -142,7 +142,7 @@
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
-    customAttribution: 'USFS, BLM, ODFW, Grant and Baker counties, © OpenStreetMap contributors'
+    customAttribution: 'USFS, BLM, ODFW, Grant, Baker and Wallowa counties, © OpenStreetMap contributors'
   }), 'bottom-right');
   // Start with the credits folded away on small screens; the full list is in the panel.
   map.once('load', function () {
@@ -169,10 +169,81 @@
     map.addLayer(layer, insertBefore);
     groupLayers[group].push(layer.id);
   }
-  function src(name) {
+  // ---- Areas. The site covers several areas; each has its own layer files (layers/<area>/, listed in
+  // layers/areas.json). A phone loads an area's files only when that area is on screen.
+  var AREAS = null, held = {}, got = {}, wanted = {};
+  function src(name, tolerance) {
     if (!map.getSource(name)) {
-      map.addSource(name, { type: 'geojson', data: 'layers/' + name + '.json', tolerance: 0.5 });
+      held[name] = { type: 'FeatureCollection', features: [] };
+      map.addSource(name, { type: 'geojson', data: held[name], tolerance: tolerance || 0.5 });
     }
+    wanted[name] = true;
+    fill();
+  }
+  function groupOf(name) {
+    return GROUPS.filter(function (g) { return SOURCES[g.id].indexOf(name) >= 0; })[0];
+  }
+  function inView(a) {
+    var b = map.getBounds(), c = map.getCenter(), x = a.box;
+    var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
+    // zoomed far out, only the area under the middle of the screen loads
+    return hit && (map.getZoom() >= 8.5 || (c.lng > x[0] && c.lng < x[2] && c.lat > x[1] && c.lat < x[3]));
+  }
+  var parts = {}, redraw = {};      // parts[name][area] = features; a source shows the areas now held
+  function show(name) {
+    if (redraw[name]) return;
+    redraw[name] = setTimeout(function () {
+      redraw[name] = 0;
+      var all = [];
+      Object.keys(parts[name] || {}).forEach(function (id) { all = all.concat(parts[name][id]); });
+      held[name] = { type: 'FeatureCollection', features: all };
+      if (map.getSource(name)) map.getSource(name).setData(held[name]);
+    }, 60);
+  }
+  function fill() {
+    if (!AREAS) return;
+    var c = map.getCenter(), tag = document.querySelector('.bar .area');
+    var here = AREAS.filter(function (a) { return c.lng > a.box[0] && c.lng < a.box[2] && c.lat > a.box[1] && c.lat < a.box[3]; })[0];
+    if (tag && here) tag.textContent = here.name;
+    var seen = AREAS.filter(inView);
+    // A phone cannot hold every area at once: an area that has left the screen is let go.
+    AREAS.forEach(function (a) {
+      if (seen.indexOf(a) >= 0) return;
+      Object.keys(parts).forEach(function (name) {
+        if (!parts[name][a.id]) return;
+        delete parts[name][a.id];
+        delete got[a.id + '/' + name];
+        show(name);
+      });
+    });
+    seen.forEach(function (a) {
+      Object.keys(wanted).forEach(function (name) {
+        var key = a.id + '/' + name;
+        if (got[key] || a.files.indexOf(name) < 0) return;
+        if (name === 'tax_lots' && map.getZoom() < 11.5) return;   // the biggest file, and drawn only close in
+        got[key] = 'asked';
+        fetch('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
+          .then(function (d) {
+            if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
+            got[key] = 'here';
+            (parts[name] = parts[name] || {})[a.id] = d.features;
+            show(name);
+          })
+          .catch(function () {
+            got[key] = 'failed';            // not asked for again until the switch is turned off and on
+            var g = groupOf(name);
+            if (!g || failed[g.id]) return;
+            failed[g.id] = true;
+            markFailed(g.id, true);
+            showToast('"' + g.label + '" did not load, so the map is missing it. Open Layers, switch it off and on to try again.', true);
+          });
+      });
+    });
+  }
+  function loadAreas() {
+    fetch('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { AREAS = d; fill(); })
+      .catch(function () { showToast('The map layers did not load. Check your signal and reload the page.', true); });
   }
   function label(extra) {
     var out = { 'text-font': FONT, 'text-size': 11, 'symbol-placement': 'line', 'text-offset': [0, 0.9],
@@ -314,7 +385,8 @@
     if (on && failed[id]) {
       failed[id] = false;
       markFailed(id, false);
-      SOURCES[id].forEach(function (n) { map.getSource(n).setData('layers/' + n + '.json'); });
+      Object.keys(got).forEach(function (k) { if (got[k] === 'failed') delete got[k]; });
+      if (AREAS) fill(); else loadAreas();
     }
     if (on && !loaded[id]) {
       // Keep the drawing order even when a layer is switched on late.
@@ -330,6 +402,9 @@
     (groupLayers[id] || []).forEach(function (lid) {
       map.setLayoutProperty(lid, 'visibility', on ? 'visible' : 'none');
     });
+    // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
+    SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
+    if (on) fill();
   }
 
   var ready = false;   // true once the style is in; switches used before that are applied then
@@ -339,7 +414,9 @@
     applyBase();
     if (satErrors >= 6) useBackupImagery();
     // Who manages the public land. This copy is not drawn: it answers a tap even when the shading is off.
-    map.addSource('land', { type: 'geojson', data: 'layers/land.json', tolerance: 2 });
+    loadAreas();
+    map.on('moveend', fill);
+    src('land', 2);
     map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', paint: { 'fill-opacity': 0 } });
     ORDER.forEach(function (id) {
       var g = GROUPS.filter(function (x) { return x.id === id; })[0];
@@ -930,8 +1007,13 @@
     if (!on) return;
     if (!placesAsked) {
       placesAsked = true;
-      fetch('layers/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (d) { places = d; search(); })
+      fetch('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (as) {
+          return Promise.all(as.map(function (a) {
+            return fetch('layers/' + a.id + '/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
+          }));
+        })
+        .then(function (lists) { places = [].concat.apply([], lists); search(); })
         .catch(function () { placesAsked = false; findNote.textContent = 'The list of names did not load. Coordinates still work. Close and reopen to try again.'; });
     }
     findBox.focus();

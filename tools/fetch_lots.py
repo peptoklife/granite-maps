@@ -9,14 +9,18 @@ A lot counts as private when its middle is not on land the BLM ownership records
 """
 import json
 import os
+
+import areas
 import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BOX = "-118.8321,44.5136,-118.0041,45.1030"
-COUNTIES = {
-    "grant": "https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Grant01/FeatureServer/0",
-    "baker": "https://services3.arcgis.com/QNL6ESLaMOiSE2DQ/arcgis/rest/services/Baker_County_Oregon_Taxlot_Shapefile/FeatureServer/0",
+BOX = areas.BOX_TEXT
+COUNTIES = {      # county -> (service, the field holding the map sheet number, if it has one)
+    "grant": ("https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Grant01/FeatureServer/0", "MapNumber"),
+    "baker": ("https://services3.arcgis.com/QNL6ESLaMOiSE2DQ/arcgis/rest/services/Baker_County_Oregon_Taxlot_Shapefile/FeatureServer/0", "MapNumber"),
+    # geometry and a lot id only; no terms stated on the service page (checked 24 Dec 2026)
+    "wallowa": ("https://services8.arcgis.com/IMdJDKFYUN1k5T2P/arcgis/rest/services/Taxlots_Public/FeatureServer/0", None),
 }
 
 
@@ -38,7 +42,7 @@ def inside(p, ring):
 
 
 def public_land():
-    with open(os.path.join(ROOT, "data", "land.geojson")) as f:
+    with open(os.path.join(areas.DATA, "land.geojson")) as f:
         polys = []
         for ft in json.load(f)["features"]:
             g = ft["geometry"]
@@ -63,20 +67,22 @@ def middle(ring):
 
 
 def main():
-    path = os.path.join(ROOT, "data", "tax_lots.geojson")
-    with open(path) as f:
-        data = json.load(f)
+    path = os.path.join(areas.DATA, "tax_lots.geojson")
+    data = {"type": "FeatureCollection", "features": []}
+    if os.path.exists(path):
+        with open(path) as f:
+            data = json.load(f)
     have = {(p["county"], p["map"], p["lot"]) for p in (ft["properties"] for ft in data["features"])}
     on_public, added = public_land(), {}
-    for county, url in COUNTIES.items():
+    for county, (url, sheet) in COUNTIES.items():
         ids = ask(url, where="1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
                   returnIdsOnly="true").get("objectIds") or []
         for k in range(0, len(ids), 100):
-            got = ask(url, objectIds=",".join(map(str, ids[k:k + 100])), outFields="Taxlot,MapNumber",
+            got = ask(url, objectIds=",".join(map(str, ids[k:k + 100])), outFields="Taxlot," + (sheet or "OBJECTID"),
                       outSR=4326, returnGeometry="true", geometryPrecision=6)
             for ft in got["features"]:
                 a, rings = ft["attributes"], (ft.get("geometry") or {}).get("rings")
-                key = (county, a.get("MapNumber"), a.get("Taxlot"))
+                key = (county, a.get(sheet) if sheet else "", a.get("Taxlot") if sheet else f"{a.get('Taxlot')}/{a.get('OBJECTID')}")
                 if not rings or None in key or key in have or key in added:
                     continue
                 rings = [[[round(x, 6), round(y, 6)] for x, y in r] for r in rings if len(r) > 3]

@@ -7,12 +7,14 @@ data/places.geojson. The site's search box uses them. Standard library only.
 """
 import json
 import os
+
+import areas
 import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 URL = "https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/%d/query"
-BOX = "-118.8321,44.5136,-118.0041,45.1030"
+BOX = areas.BOX_TEXT
 LAYERS = (3, 5, 7)     # populated places, landforms, springs and other water points
 
 
@@ -31,7 +33,7 @@ def main():
                 kind = "Town or place" if p["gaz_featureclass"] == "Populated Place" else p["gaz_featureclass"]
                 out.append({"type": "Feature", "properties": {"name": p["gaz_name"], "kind": kind},
                             "geometry": f["geometry"]})
-    with open(os.path.join(ROOT, "data", "places.geojson"), "w") as fh:
+    with open(os.path.join(areas.DATA, "places.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     print(len(out), "named places:", ", ".join(sorted(f["properties"]["name"] for f in out
                                                        if f["properties"]["kind"] == "Town or place")))

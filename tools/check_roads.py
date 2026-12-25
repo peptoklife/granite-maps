@@ -12,6 +12,8 @@ import argparse
 import json
 import os
 
+import areas
+
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -19,7 +21,7 @@ import grid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOWN = (-118.4175, 44.8097)
-BOX = (-118.8321, 44.5136, -118.0041, 45.1030)   # the area the road data was fetched for
+BOX = areas.BOX   # the area the road data was fetched for
 MEET, SHORT = 8.0, 60.0          # metres: ends this close are joined; ends this close but not joined are suspect
 
 
@@ -32,7 +34,7 @@ def main():
     half = a.miles * 1609.34 / 2 if a.miles else 1e9
     segs = []
     for name in ("roads_added", "mvum_roads", "mvum_trails", "trails"):
-        with open(os.path.join(ROOT, "layers", name + ".json")) as f:
+        with open(os.path.join(areas.LAYERS, name + ".json")) as f:
             for ft in json.load(f)["features"]:
                 g = ft["geometry"]
                 for c in ([g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]):

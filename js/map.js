@@ -5,7 +5,8 @@
   'use strict';
 
   // Inside the front page's window: links open in the whole tab, and the page shows the site name itself.
-  if (window.self !== window.top && /[?&]embed=1/.test(window.location.search)) {
+  var EMBED = window.self !== window.top && /[?&]embed=1/.test(window.location.search);
+  if (EMBED) {
     document.documentElement.classList.add('embed', 'embed-idle');   // idle until the front page says it was tapped
     var baseTag = document.createElement('base');
     baseTag.target = '_top';
@@ -123,7 +124,8 @@
     if (saved === '1') g.on = true;
     if (saved === '0') g.on = false;
   });
-  var base = store.get('base') === 'sat' ? 'sat' : 'topo';
+  // In the front page's window the map starts on topo, wider out: it loads fast and shows what the site covers.
+  var base = !EMBED && store.get('base') === 'sat' ? 'sat' : 'topo';
 
   function $(id) { return document.getElementById(id); }
 
@@ -135,7 +137,7 @@
   var map = new maplibregl.Map({
     container: 'map',
     center: TOWN,
-    zoom: 13,
+    zoom: EMBED ? 11 : 13,
     minZoom: 8,
     maxZoom: 19,
     maxBounds: AREA,
@@ -175,6 +177,7 @@
     customAttribution: 'USFS, BLM, ODFW, Grant, Baker and Wallowa counties, © OpenStreetMap contributors'
   }), 'bottom-right');
   // Start with the credits folded away on small screens; the full list is in the panel.
+  if (EMBED) map.once('idle', function () { window.parent.postMessage('mapwin-ready', window.location.origin); });
   map.once('load', function () {
     var a = document.querySelector('.maplibregl-ctrl-attrib');
     if (a && window.innerWidth < 800) { a.classList.remove('maplibregl-compact-show'); a.removeAttribute('open'); }

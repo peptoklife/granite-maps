@@ -37,6 +37,13 @@
   cover.addEventListener('click', function () { if (touchy()) setFull(true); else setLive(true); });
   size.addEventListener('click', function () { setFull(!isFull()); });
   document.addEventListener('keydown', onKey);
+  // "Loading the map" shows until the map inside says it has drawn, or after 20 seconds whatever happens.
+  var loading = document.getElementById('mapwin-loading');
+  function drawn() { if (loading) loading.hidden = true; }
+  window.addEventListener('message', function (e) {
+    if (e.origin === window.location.origin && e.data === 'mapwin-ready') drawn();
+  });
+  setTimeout(drawn, 20000);
   // The map may finish loading after a tap, and Escape pressed inside it must still close the full screen.
   function wire() { sync(); var d = inner(); if (d) d.addEventListener('keydown', onKey); }
   frame.addEventListener('load', wire);

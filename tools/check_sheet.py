@@ -6,6 +6,7 @@
 import argparse
 import getpass
 import glob
+import json
 import math
 import os
 import re
@@ -78,7 +79,22 @@ if not a.place:
 elif sheet_places.PLACES[a.place]["forest"]:             # Idaho forests number roads 312A and trails 317 or 660003
     check(len(re.findall(r"\b\d{3}[A-Z]\d?\b|\b\d{6}\b|#\d{3}\b", text)) >= 3, "road or trail numbers are searchable text")
 # on the website only: steep ground would hide the photo, buildings are drawn in 3D, and ski areas have their own maps
-missing = [v["label"] for k, v in load_legend().items() if not k.startswith(("steep", "building", "ski")) and not page.search_for(v["label"][:18])]
+# tribal land is not in the printed legend yet: a sheet that touches a reservation fails here until it is added
+def tribal_here():
+    lat, lon = g[0::2], g[1::2]
+    for path in glob.glob(os.path.join(ROOT, "layers", "*", "land.json")):
+        for f in json.load(open(path))["features"]:
+            if f["properties"].get("kind") == "Tribal land":
+                c = f["geometry"]["coordinates"]
+                pts = [q for poly in (c if f["geometry"]["type"] == "MultiPolygon" else [c]) for ring in poly for q in ring]
+                xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+                if min(xs) < max(lon) and max(xs) > min(lon) and min(ys) < max(lat) and max(ys) > min(lat):
+                    return True
+    return False
+
+
+skip = ("steep", "building", "ski") + (() if m and tribal_here() else ("landTribal",))
+missing = [v["label"] for k, v in load_legend().items() if not k.startswith(skip) and not page.search_for(v["label"][:18])]
 check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if missing else ""))
 local = ((re.search(r"\d{3}-\d{3}-\d{4}", sheet_places.PLACES[a.place]["ask"]).group(), "Idaho Fish and Game regulations decide", "the owner's permission", "USGS The National Map" if a.base == "topo" else "USDA NAIP")
          if a.place else ("541-523-4476", "ODFW regulations decide", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"))

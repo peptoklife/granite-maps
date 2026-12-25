@@ -85,8 +85,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   fills in; it refuses pieces in bursts, so `js/map.js` retries gently.
 - `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
   be added there or the browser will block it.
-- Offline PDFs are assets on the GitHub releases `maps-v1` (the four route maps) and `maps-v2` (Granite 3x3, 6x6
-  and 12x12 satellite sheets, published 25 Dec 2026 with the owner's yes), never committed (GitHub
+- Offline PDFs are assets on the GitHub releases `maps-v1` (the four route maps) and `maps-v3` (Granite 3x3, 6x6
+  and 12x12 satellite, 6x6 and 12x12 topo, published 25 Dec 2026 with the owner's yes; `maps-v2` holds the older satellite three), never committed (GitHub
   blocks files over 100 MB). New sheets go on a new release tag and get linked from
   `downloads.html` with file size, area covered and type. Every download must be a geotagged
   PDF or TIFF.
@@ -112,7 +112,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
   fetches all four; an area with none of one kind gets no file. With hunting on, a tap also names the hunting unit.
-  The sheets do not draw them yet.
+  The sheets draw them too (steep ground excepted).
 - Tools sheet (`js/tools.js`, 25 Dec 2026): layer sets (riding, hiking, hunting, snow, everything), measure, record my track,
   GPX out and in. All on the device. The popup's "More about this spot" adds UTM, section, a link to the spot (after the `#`,
   so it never reaches the server) and the National Weather Service forecast link.
@@ -159,8 +159,8 @@ from town (property lines less).
    - Topo: 6x6 and 12x12 mile sheets only (topo is line work and stays sharp).
    - About 95 MB per satellite sheet (an estimate scaled from the first maps, not measured).
    - Then a tap-a-square download grid on the map.
-   `tools/make_sheet.py --base topo` makes topo sheets on the USGS topo (6x6 at `--ft 4`, 12x12 at `--ft 8`; made for Granite
-   on 25 Dec 2026, not published: they wait for the owner's yes).
+   `tools/make_sheet.py --base topo` makes topo sheets on the USGS topo (6x6 at `--ft 4`, 12x12 at `--ft 8`; published for Granite
+   on 25 Dec 2026).
 3. Field-test the PDFs in Avenza and NomadTracks: not done yet.
 4. The site is named "Backroad Country Maps" (chosen 24 Dec 2026) because it may grow beyond
    Granite, possibly to Idaho BLM land. "Granite, Oregon" is the first area. OSIP imagery

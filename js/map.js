@@ -893,9 +893,11 @@
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/';
   var SHEETS = [
-    { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v2', box: [-118.4486, 44.7876, -118.3865, 44.8318] },
-    { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v2', box: [-118.4796, 44.7655, -118.3554, 44.8539] },
-    { name: 'Granite 12 x 12 miles, satellite (4 ft detail)', file: 'Granite_12x12_Satellite.pdf', mb: 127, set: 'maps-v2', box: [-118.5419, 44.7212, -118.2935, 44.8981] },
+    { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v3', box: [-118.4486, 44.7876, -118.3865, 44.8318] },
+    { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v3', box: [-118.4796, 44.7655, -118.3554, 44.8539] },
+    { name: 'Granite 6 x 6 miles, topo', file: 'Granite_6x6_Topo.pdf', mb: 10, set: 'maps-v3', box: [-118.4796, 44.7655, -118.3554, 44.8539] },
+    { name: 'Granite 12 x 12 miles, satellite (4 ft detail)', file: 'Granite_12x12_Satellite.pdf', mb: 127, set: 'maps-v3', box: [-118.5419, 44.7212, -118.2935, 44.8981] },
+    { name: 'Granite 12 x 12 miles, topo', file: 'Granite_12x12_Topo.pdf', mb: 19, set: 'maps-v3', box: [-118.5419, 44.7212, -118.2935, 44.8981] },
     { name: 'Granite to Sumpter, topo', file: 'Granite_to_Sumpter_Topo.pdf', mb: 76, box: [-118.4631, 44.6683, -118.1532, 44.889] },
     { name: 'Granite to Sumpter, satellite', file: 'Granite_to_Sumpter_Satellite.pdf', mb: 180, box: [-118.4631, 44.6683, -118.1532, 44.889] },
     { name: 'Granite to Olive Lake, topo', file: 'Granite_to_Olive_Lake_Topo.pdf', mb: 60, box: [-118.6306, 44.7066, -118.382, 44.8837] },

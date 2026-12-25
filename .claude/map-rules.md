@@ -24,7 +24,8 @@ This file is public: never write a personal name or a private place in it.
    yards in every part of town. Fences beat road centers when they disagree. Fence measurements go in
    `private/lot_ties.json` only: never commit where anyone's yard was measured, and never let a
    single property stand out in public files, code or notes.
-6. Streets are drawn whole. No partial stubs that start or stop for no reason.
+6. Roads are see-through with thin dark edges, so the road in the photo shows under the line.
+   Streets are drawn whole. No partial stubs that start or stop for no reason.
 7. Street names sit centered on their streets. Other names sit beside the line. No name covers
    another name, and no boxes over roads.
 8. Colors and wording come from `js/legend.js` only, the same on the site and every sheet.

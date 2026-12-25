@@ -54,6 +54,28 @@ load = road_data.load
 
 
 # ---------------------------------------------------------------- geometry helpers
+ROAD_OPACITY, ROAD_DASH_OPACITY = 0.42, 0.65      # low enough to see the real road under the line
+
+
+def beside(pts, d):
+    """The same line, moved d points to one side."""
+    pts = [(p[0], p[1]) for p in pts]
+    pts = [p for i, p in enumerate(pts) if i == 0 or math.dist(p, pts[i - 1]) > 0.01]
+    if len(pts) < 2:
+        return [pts[0], pts[0]]
+    unit = []
+    for a, b in zip(pts, pts[1:]):
+        n = math.dist(a, b)
+        unit.append(((b[1] - a[1]) / n, (a[0] - b[0]) / n))
+    out = []
+    for i, p in enumerate(pts):
+        u, v = unit[max(0, i - 1)], unit[min(i, len(unit) - 1)]
+        x, y = u[0] + v[0], u[1] + v[1]
+        k = d * 2 / max(x * x + y * y, 1.5)           # keep sharp corners from shooting outward
+        out.append((p[0] + x * k, p[1] + y * k))
+    return out
+
+
 def clip_segment(a, b, r):
     """Liang-Barsky: the part of segment a-b inside rect r, or None."""
     x0, y0, x1, y1 = a[0], a[1], b[0], b[1]
@@ -294,6 +316,25 @@ class Sheet:
         sh.finish(color=color, width=width, dashes=dash, closePath=False, lineJoin=1, lineCap=0 if dash else cap)
         sh.commit()
 
+    def road(self, items, color, width, dash=None):
+        """A see-through road with thin dark edges, so the road in the photo shows between them."""
+        if not items:
+            return
+        sh = self.page.new_shape()
+        for _, parts in items:
+            for p in parts:
+                for side in (1, -1):
+                    sh.draw_polyline(beside(p, side * (width / 2 + 0.2)))
+        sh.finish(color=DARK, width=0.45, closePath=False, lineJoin=1, stroke_opacity=0.75)
+        sh.commit()
+        sh = self.page.new_shape()
+        for _, parts in items:
+            for p in parts:
+                sh.draw_polyline(p)
+        sh.finish(color=color, width=width, dashes=dash, closePath=False, lineJoin=1, lineCap=0,
+                  stroke_opacity=ROAD_DASH_OPACITY if dash else ROAD_OPACITY)
+        sh.commit()
+
     # ---- searchable labels, set beside the line and turned to follow it
     def label(self, text, parts, size, fill, bold=True, italic=False, gap=3.0, spacing=650,
               center=False):
@@ -368,15 +409,15 @@ class Sheet:
         names = self.project(road_data.names())
         main = [x for x in names if x[0]["kind"] == "main"]
         streets = self.project(road_data.streets())
-        self.stroke(streets, L["roadOther"], 1.7)
-        self.stroke(main, L["roadMain"], 3.6)
+        self.road(streets, L["roadOther"], 1.7)
+        self.road(main, L["roadMain"], 3.6)
 
         roads = self.project(road_data.roads())
         by = lambda k: [x for x in roads if x[0].get("kind") == k]
-        self.stroke(by("other"), L["roadOther"], 1.7)
-        self.stroke(by("open"), L["roadOpen"], 2.2)
-        self.stroke(by("unclear"), L["roadUnclear"], 2.2, dash=dash)
-        self.stroke(by("closed"), L["roadClosed"], 2.2, dash=dash)
+        self.road(by("other"), L["roadOther"], 1.7)
+        self.road(by("open"), L["roadOpen"], 2.2)
+        self.road(by("unclear"), L["roadUnclear"], 2.2, dash=dash)
+        self.road(by("closed"), L["roadClosed"], 2.2, dash=dash)
 
         mv = [(p, parts, "r") for p, parts in self.project(load("mvum_roads"))]
         mv += [(p, parts, "t") for p, parts in self.project(load("mvum_trails"))]
@@ -394,7 +435,7 @@ class Sheet:
         for p, parts, kind in mv:
             groups.setdefault((mv_color(p, kind), seasonal(p)), []).append((p, parts))
         for (color, seas), items in groups.items():
-            self.stroke(items, color, 3.4, dash="[9 5] 0" if seas else None)
+            self.road(items, color, 3.4, dash="[9 5] 0" if seas else None)
 
         trails = self.project(load("trails"))
         self.stroke([x for x in trails if not x[0].get("wilderness")], L["trailOther"], 1.8, dash="[6 3.5] 0")

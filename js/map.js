@@ -128,6 +128,10 @@
   }
   var ROUND = { 'line-cap': 'round', 'line-join': 'round' };
 
+  // Roads turn see-through up close, so the road in the photo shows under the line.
+  var SEE = ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0.45];
+  var SEE_DASH = ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0.65];
+
   var builders = {
     lots: function () {
       src('tax_lots');
@@ -148,23 +152,23 @@
       src('roads_added');
       var color = ['match', ['get', 'kind'], 'closed', L.roadClosed, 'unclear', L.roadUnclear, 'open', L.roadOpen, 'main', L.roadMain, L.roadOther];
       var width = ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 1.2, 15, 2.6, 18, 5];
+      var mainWidth = ['interpolate', ['linear'], ['zoom'], 8, 1.2, 12, 2.8, 15, 5, 18, 9];
       add('roads', { id: 'roads-case', type: 'line', source: 'roads_added', minzoom: 11, layout: ROUND,
-        paint: { 'line-color': '#2b2118',
-          // Lighter backing under dashed lines so the gaps still read as gaps.
-          'line-opacity': ['match', ['get', 'kind'], ['closed', 'unclear'], 0.38, 0.7],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.8, 15, 4.2, 18, 7] } });
+        filter: ['!=', ['get', 'kind'], 'main'], paint: { 'line-color': '#2b2118',
+          // Dark edges only: nothing dark lies under the road itself.
+          'line-opacity': 0.7, 'line-gap-width': width, 'line-width': 0.8 } });
       add('roads', { id: 'roads-solid', type: 'line', source: 'roads_added', layout: ROUND,
         filter: ['in', ['get', 'kind'], ['literal', ['open', 'other']]],
-        paint: { 'line-color': color, 'line-width': width } });
+        paint: { 'line-color': color, 'line-width': width, 'line-opacity': SEE } });
       add('roads', { id: 'roads-main-case', type: 'line', source: 'roads_added', layout: ROUND,
         filter: ['==', ['get', 'kind'], 'main'], paint: { 'line-color': '#2b2118',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2.2, 12, 4.4, 15, 7.5, 18, 12] } });
+          'line-opacity': 0.8, 'line-width': 1, 'line-gap-width': mainWidth } });
       add('roads', { id: 'roads-main', type: 'line', source: 'roads_added', layout: ROUND,
         filter: ['==', ['get', 'kind'], 'main'], paint: { 'line-color': L.roadMain,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 12, 2.8, 15, 5, 18, 9] } });
+          'line-opacity': SEE, 'line-width': mainWidth } });
       add('roads', { id: 'roads-dash', type: 'line', source: 'roads_added',
         filter: ['in', ['get', 'kind'], ['literal', ['closed', 'unclear']]],
-        paint: { 'line-color': color, 'line-width': width, 'line-dasharray': [3, 1.5] } });
+        paint: { 'line-color': color, 'line-width': width, 'line-opacity': SEE_DASH, 'line-dasharray': [3, 1.5] } });
       add('roads', { id: 'roads-label', type: 'symbol', source: 'roads_added', minzoom: 13.5,
         filter: ['has', 'id'], layout: label({ 'text-field': ['get', 'id'], 'text-size': 10 }), paint: HALO });
       add('roads', { id: 'streets-label', type: 'symbol', source: 'roads_added', minzoom: 14.5,
@@ -181,9 +185,9 @@
         add('mvum', { id: d[2] + '-case', type: 'line', source: d[0], layout: ROUND,
           paint: { 'line-color': '#241a10', 'line-opacity': 0.65, 'line-gap-width': w, 'line-width': 0.8 } });
         add('mvum', { id: d[2] + '-solid', type: 'line', source: d[0], layout: ROUND, filter: no,
-          paint: { 'line-color': d[1], 'line-width': w } });
+          paint: { 'line-color': d[1], 'line-width': w, 'line-opacity': SEE } });
         add('mvum', { id: d[2] + '-dash', type: 'line', source: d[0], filter: yes,
-          paint: { 'line-color': d[1], 'line-width': w, 'line-dasharray': [2.5, 1.5] } });
+          paint: { 'line-color': d[1], 'line-width': w, 'line-opacity': SEE_DASH, 'line-dasharray': [2.5, 1.5] } });
         add('mvum', { id: d[2] + '-label', type: 'symbol', source: d[0], minzoom: 12,
           layout: label({ 'text-field': ['case', ['has', 'season'],
             ['concat', ['coalesce', ['get', 'name'], ['get', 'id']], '  ', ['get', 'season']],

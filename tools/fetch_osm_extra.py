@@ -24,12 +24,17 @@ KINDS = (   # tag test, icon, what to call one with no name
 )
 
 
+# The main public server is often full; the second is a public copy, current to the hour when checked on 25 Dec 2026.
+HOSTS = ("https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter")
+
+
 def ask(body):
     w, s, e, n = areas.BOX
     q = f"[out:json][timeout:180][bbox:{s},{w},{n},{e}];{body}"
     for n in range(8):                       # a busy public server: wait and ask again
         try:
-            req = urllib.request.Request("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": q}).encode(),
+            host = HOSTS[n % len(HOSTS)]
+            req = urllib.request.Request(host, urllib.parse.urlencode({"data": q}).encode(),
                                          {"User-Agent": "backroad-country-maps/1.0"})
             with urllib.request.urlopen(req, timeout=200) as r:
                 d = json.load(r)
@@ -90,6 +95,9 @@ def main():
         gates.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": spot(el)},
                       "properties": {"kind": kind, **({"name": t["name"]} if t.get("name") else {}),
                                      **({"state": ". ".join(x for x in (access, locked) if x)} if access or locked else {})}})
+    if areas.IDAHO:                          # city gates, like city driveways, are left to the base map
+        m = areas.METRO
+        gates = [g for g in gates if not (m[0] <= g["geometry"]["coordinates"][0] <= m[2] and m[1] <= g["geometry"]["coordinates"][1] <= m[3])]
     save("gates", gates)
 
 

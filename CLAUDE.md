@@ -108,6 +108,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Also off until switched on: gates (`tools/fetch_osm_extra.py`, OpenStreetMap, with fuel, clinics, ranger stations, lookouts and hot
   springs as site badges), springs (`tools/fetch_springs.py`, USGS), township and section grid (`tools/fetch_plss.py`, BLM). A switch
   whose layer no area has stays hidden.
+- Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
+  it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS

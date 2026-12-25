@@ -70,7 +70,8 @@ if m:
 text = page.get_text()
 check(not re.search("cabin|" + re.escape(getpass.getuser()), text, re.I), "no private words")
 check(len(re.findall(r"\b\d{7}\b", text)) >= 5, "road numbers are searchable text")
-missing = [v["label"] for v in load_legend().values() if not page.search_for(v["label"][:18])]
+# steep ground is on the website only: on a sheet it would hide the photo
+missing = [v["label"] for k, v in load_legend().items() if not k.startswith("steep") and not page.search_for(v["label"][:18])]
 check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if missing else ""))
 for need in ("not a survey", "541-523-4476", "carry the official", "ODFW regulations decide", "stay out", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"):
     check(need in " ".join(text.split()), f"says: {need}")

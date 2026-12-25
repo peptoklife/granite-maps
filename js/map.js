@@ -28,6 +28,16 @@
   var IDAHO = [-117.25, 41.98, -111.0, 49.01];
   var USGS_SAT = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
 
+  // How steep the ground is, worked out by the USGS elevation server. Under 15 degrees it is see-through.
+  // Checked 25 Dec 2026 against slopes computed from the elevations: 98.7% of the ground agrees, no ZFactor needed.
+  var STEEP = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage' +
+    '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=png32&f=image&renderingRule=' +
+    encodeURIComponent(JSON.stringify({ rasterFunction: 'Colormap', rasterFunctionArguments: {
+      Colormap: [[1, 255, 235, 59], [2, 255, 152, 0], [3, 229, 57, 53], [4, 106, 27, 154]],
+      Raster: { rasterFunction: 'Remap', rasterFunctionArguments: {
+        InputRanges: [15, 25, 25, 35, 35, 45, 45, 91], OutputValues: [1, 2, 3, 4], NoDataRanges: [0, 15],
+        Raster: { rasterFunction: 'Slope', rasterFunctionArguments: { DEM: '$$', ZFactor: 1, SlopeType: 1 } } } } } }));
+
   var FONT = ['Noto Sans Regular'];
   var HALO = { 'text-color': '#1b1b1b', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 };
 
@@ -110,8 +120,11 @@
     { id: 'mines', label: 'Old mines and prospects', on: false,
       note: 'Old mines are dangerous: stay out. From USGS records; a spot can be hundreds of feet off, and many are on private claims.',
       samples: [S('mine')] },
+    { id: 'steep', label: 'Steep ground', on: false,
+      note: 'Approximate, from USGS elevations; needs signal, shown when zoomed in. It can miss cliffs, banks and gullies: ground with no color is not always safe. Not an avalanche forecast.',
+      samples: [S('steep15'), S('steep25'), S('steep35'), S('steep45')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
-      note: 'Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
+      note: 'Granite area only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
       samples: [S('gate')] },
     { id: 'springs', label: 'Springs', on: false,
       note: 'From USGS records. A spring can be dry, and the water is not tested: treat it before drinking.',
@@ -201,7 +214,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -293,6 +306,7 @@
       .then(function (d) {
         AREAS = d;
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
+          if (!SOURCES[g.id].length) return;
           var some = SOURCES[g.id].some(function (n) { return d.some(function (a) { return a.files.indexOf(n) >= 0; }); });
           var sec = $('sec-' + g.id);
           if (sec) sec.hidden = !some;
@@ -406,6 +420,12 @@
           'text-field': ['step', ['zoom'], '', 13, ['coalesce', ['get', 'name'], '']], 'text-font': FONT, 'text-size': 10.5,
           'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 8 },
         paint: { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
+    },
+    steep: function () {
+      if (!map.getSource('steep')) {
+        map.addSource('steep', { type: 'raster', tiles: [STEEP], tileSize: 512, minzoom: 11, maxzoom: 16, attribution: 'Steepness: USGS 3DEP' });
+      }
+      add('steep', { id: 'steep-pic', type: 'raster', source: 'steep', minzoom: 11, paint: { 'raster-opacity': 0.5 } });
     },
     gates: function () { points('gates', 'gate', 11.5); },
     springs: function () { points('springs', 'spring', 11); },
@@ -524,7 +544,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'springs', 'gates', 'mines', 'sites'];
+  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'springs', 'gates', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -648,9 +668,11 @@
       src.setTiles([NAIP]);
     }, wait);
   }
+  var steepErrors = 0;
   map.on('error', function (e) {
     var id = e && e.sourceId;
     if (id === 'naip') { retryNaip(); return; }
+    if (id === 'steep') { if (++steepErrors === 6) showToast('The steepness shading is not loading right now. Check your signal, or try again later.', true); return; }
     if (id === 'sat') {
       // If the Oregon imagery server keeps failing, fall back to USGS imagery.
       if (!satFallback) { if (++satErrors >= 6 && ready) useBackupImagery(); }

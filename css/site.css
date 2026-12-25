@@ -237,3 +237,11 @@ button { font: inherit; color: inherit; }
 
 .layer-failed { color: var(--warn); font-weight: 600; }
 .layer-failed[hidden] { display: none; }
+
+/* front page */
+.start { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.start .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.file p { margin: 6px 0; font-size: 15px; }
+.callout li { margin: 6px 0; }
+.swatch-icon { width: 22px; height: 22px; flex: none; margin: 0 11px; }
+.pop .site-link { display: block; padding: 8px 0; }

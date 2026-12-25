@@ -25,6 +25,7 @@ KEEP = {
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve"],   # campgrounds, trailheads, cabins
     "land": ["kind", "name"],     # who manages public land: for "what is this?" on a tap, not drawn
     "tax_lots": ["private"],  # lines only: no lot numbers, never owner names
 }
@@ -189,6 +190,8 @@ def main():
             src = {"features": not_motor(roads.on_photo(roads.load(name)))}
         elif name == "wilderness":
             src = {"features": separate(roads.load(name))}
+        elif name == "sites":
+            src = {"features": roads.load(name)}
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []
@@ -230,7 +233,8 @@ def places():
                            ("mvum_roads", "id", "Motor route"), ("mvum_trails", "name", "Motor trail"),
                            ("mvum_trails", "id", "Motor trail"), ("trails", "name", "Hiking trail"),
                            ("creeks", "name", "Creek or river"), ("lakes", "name", "Lake"),
-                           ("wilderness", "name", "Wilderness")):
+                           ("wilderness", "name", "Wilderness"),
+                           ("sites", "name", "Campground, trailhead or site")):
         for f in layer(src):
             n = f["properties"].get(key)
             if n:

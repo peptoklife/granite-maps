@@ -20,10 +20,25 @@
   var LEGEND = window.LEGEND || {};
   var L = {};                                   // key -> color, from js/legend.js
   Object.keys(LEGEND).forEach(function (k) { L[k] = LEGEND[k].color; });
+  var SITES = Object.keys(LEGEND).filter(function (k) { return LEGEND[k].icon; });
+  // A site's badge: a colored disc with a white picture, from js/legend.js. The map, the panel and the PDFs draw the same one.
+  function badge(key, px) {
+    var e = LEGEND[key], c = document.createElement('canvas'), g = c.getContext('2d'), u = px / 14;
+    c.width = c.height = px;
+    g.beginPath(); g.arc(px / 2, px / 2, px / 2 - u * 0.4, 0, 7); g.fillStyle = '#fff'; g.fill();
+    g.beginPath(); g.arc(px / 2, px / 2, px / 2 - u * 1.2, 0, 7); g.fillStyle = e.color; g.fill();
+    g.fillStyle = '#fff';
+    e.icon.forEach(function (poly) {
+      g.beginPath();
+      poly.forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo']((p[0] * 0.92 + 2.4) * u, (p[1] * 0.92 + 2.4) * u); });
+      g.closePath(); g.fill();
+    });
+    return c;
+  }
   function S(key) {                             // legend sample for the panel
     var e = LEGEND[key];
     // edge: how the map backs the line. Roads and routes have thin dark edges, trails a white backing.
-    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key,
+    return { c: e.color, dash: e.dash, w: e.width, fill: e.fill, t: e.label, key: key, icon: !!e.icon,
       edge: key.indexOf('trail') === 0 ? 'white' : 'dark' };
   }
   // A sample drawn the way the line is drawn on the map, on a patch the color of forest in the photo.
@@ -64,6 +79,9 @@
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
+    { id: 'sites', label: 'Campgrounds, trailheads and rentals', on: true,
+      note: 'Forest Service sites. Tap one for fees, toilets and water. Check it is open before you go.',
+      samples: SITES.map(S) },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in.',
       samples: [S('lotPrivate'), S('lotPublic')] }
@@ -139,7 +157,7 @@
   GROUPS.forEach(function (g) { groupLayers[g.id] = []; });   // one list per switch, so a new layer cannot be forgotten
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
-    land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], lots: ['tax_lots'] };
+    land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -192,6 +210,20 @@
         layout: label({ 'text-field': ['get', 'name'], 'text-font': FONT, 'symbol-spacing': 420 }), paint: blue });
       add('water', { id: 'lakes-label', type: 'symbol', source: 'lakes', minzoom: 10.5, filter: ['has', 'name'],
         layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12 }, paint: blue });
+    },
+    sites: function () {
+      src('sites');
+      SITES.forEach(function (k) {
+        if (map.hasImage(k)) return;
+        var c = badge(k, 52);
+        map.addImage(k, c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
+      });
+      add('sites', { id: 'sites-icon', type: 'symbol', source: 'sites', minzoom: 8,
+        layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true,
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 8, 0.6, 12, 1],
+          'text-field': ['step', ['zoom'], '', 11.5, ['get', 'name']], 'text-font': FONT, 'text-size': 11.5,
+          'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+        paint: { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
     },
     land: function () {
       // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
@@ -276,7 +308,7 @@
     }
   };
   // Drawing order, bottom to top.
-  var ORDER = ['land', 'lots', 'wilderness', 'water', 'roads', 'mvum', 'trails'];
+  var ORDER = ['land', 'lots', 'wilderness', 'water', 'roads', 'mvum', 'trails', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -509,6 +541,19 @@
     } else if (s === 'creeks' || s === 'lakes') {
       h.textContent = p.name || (s === 'lakes' ? 'Lake or pond' : 'Creek');
       row(el, 'Water', s === 'lakes' ? 'Lake, pond or reservoir' : 'Creek or river');
+    } else if (s === 'sites') {
+      h.textContent = p.name;
+      row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
+      row(el, 'Fee', p.fee);
+      row(el, 'Toilets', p.toilets);
+      row(el, 'Water', p.water);
+      [['url', 'Forest Service page'], ['reserve', 'Reserve at recreation.gov']].forEach(function (d) {
+        if (!p[d[0]] || !/^https:\/\/www\.(fs\.usda|recreation)\.gov\//.test(p[d[0]])) return;
+        var a = document.createElement('a');
+        a.href = p[d[0]]; a.textContent = d[1]; a.rel = 'noopener'; a.target = '_blank'; a.className = 'site-link';
+        el.appendChild(a);
+      });
+      row(el, 'Note', 'From Forest Service records. Seasons, fees and closures change: check before you go.');
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       row(el, 'Land', p.name ? p.kind : '');
@@ -519,7 +564,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-wild', 'trails-other',
+  var TAP = ['sites-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-wild', 'trails-other',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
@@ -742,7 +787,11 @@
     g.samples.forEach(function (s) {
       var li = document.createElement('li');
       var sw;
-      if (s.fill) {
+      if (s.icon) {
+        sw = badge(s.key, 44);
+        sw.className = 'swatch-icon';
+        sw.setAttribute('aria-hidden', 'true');
+      } else if (s.fill) {
         sw = document.createElement('span');
         sw.className = 'swatch box';
         sw.style.background = s.fill;

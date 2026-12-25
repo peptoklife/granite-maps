@@ -31,10 +31,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 
 ## How the site is built
 - Static files only: no build step, no database, no keys, no server code.
-- `index.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
+- `index.html`: the front page (what the site is, apps that open the PDFs, where the data comes from, every
+  disclaimer). `map.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
-  `tools/make_sheet.py` makes the sheets from it. The owner is approving the Granite 3x3 mile
-  satellite sheet as the template: make no other sheet until they have.
+  `tools/make_sheet.py` makes the sheets from it. The owner approved the Granite 3x3 mile
+  satellite sheet as the template on 24 Dec 2026. Other sizes and areas may be made once the remaining
+  layers (Next steps, 1) are loaded; ask before the merge that puts them on the live site.
 - The satellite photo is the guide. `tools/fit_streets.py` moves town streets onto the road in the
   photo; `tools/fit_roads.py` does the same for main and forest roads and joins their ends (done for the 3x3
   and one junction on Red Boy Road; the rest of the site still has the agencies' lines);
@@ -69,6 +71,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
 - Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
+- Campgrounds, trailheads, rental cabins, picnic and boating sites and sno-parks are badges (a colored disc with a
+  white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
+  same badge (`tools/fetch_sites.py`, Forest Service recreation sites; private recreation residences are left out).
+  Forest Service rentals are named "... Rental": the word "cabin" is never printed, and `check_sheet.py` fails a sheet that has it.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS
@@ -113,6 +119,19 @@ from town (property lines less).
 4. The site is named "Backroad Country Maps" (chosen 24 Dec 2026) because it may grow beyond
    Granite, possibly to Idaho BLM land. "Granite, Oregon" is the first area. OSIP imagery
    stops at the Oregon line, so an Idaho area needs another imagery source.
+
+5. More areas, asked for by the owner on 24 Dec 2026, in this order. Each gets the same layers, legend and sheets:
+   Eagle Cap Wilderness with the towns around it (Joseph, Enterprise, Lostine, Wallowa, Halfway) east to the Snake
+   River; Malheur National Forest; east of the current map; BLM land in the region; Silver City, Idaho, north to
+   Lost Trail Pass; ATV and UTV riding areas within 50 miles of Boise.
+   - First make the map load each area's layer files only when that area is in view: Granite alone is 11 MB.
+   - Checked 24 Dec 2026 for Eagle Cap: OSIP imagery covers it; the Forest Service trail and MVUM services return
+     nothing there, so trails come from USGS (carto.nationalmap.gov transportation layer 37, 949 segments) and
+     OpenStreetMap; Wallowa County publishes tax lots as geometry only
+     (services8.arcgis.com/IMdJDKFYUN1k5T2P, Taxlots_Public, no terms stated).
+   - Idaho has no OSIP: check for state imagery, else NAIP (about 2 ft).
+6. Roads: fitting to the photo (9 x 9 miles around town, 24 Dec 2026) moves lines onto the road but does not join
+   the cut-off groups; those come from two agencies drawing one junction apart and need a junction rule.
 
 ## Data sources (checked 24 Dec 2026 unless noted)
 - Satellite: https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer

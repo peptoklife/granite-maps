@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Fetch Forest Service recreation sites (campgrounds, trailheads, cabins and lookouts, picnic and boating
+sites, sno-parks, interpretive sites) for the area the other layers reach -> data/sites.geojson.
+Standard library only. Private recreation residences are left out.
+
+    python3 tools/fetch_sites.py      then      python3 tools/build_layers.py
+"""
+import json
+import os
+import re
+import urllib.parse
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+URL = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_InfraRecreationSites_01/MapServer/0/query"
+BOX = "-118.8321,44.5136,-118.0041,45.1030"
+KIND = {        # Forest Service subtype -> legend key in js/legend.js
+    "CAMPGROUND": "siteCamp", "TRAILHEAD": "siteTrailhead", "LOOKOUT/CABIN": "siteCabin",
+    "PICNIC SITE": "sitePicnic", "DAY USE AREA": "sitePicnic", "BOATING SITE": "siteBoat",
+    "SNOWPARK": "siteSno", "INTERPRETIVE SITE": "siteInfo", "INTERPRETIVE VISITOR CENTER (MINOR)": "siteInfo",
+    "SKI AREA ALPINE": "siteInfo", "HOTEL, LODGE, RESORT": "siteInfo",
+}
+FIELDS = ("site_name,public_site_name,site_subtype,fee_charged,fee_description,restroom_availability,"
+          "water_availability,usda_portal_url,rec1stop_url,development_status")
+
+
+def tidy(text, most=140):
+    text = re.sub(r"\s+", " ", text or "").strip()
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "…"
+
+
+def main():
+    q = dict(where="1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+             outFields=FIELDS, geometryPrecision=6, f="geojson")
+    with urllib.request.urlopen(URL + "?" + urllib.parse.urlencode(q), timeout=120) as r:
+        d = json.load(r)
+    if d.get("exceededTransferLimit") or "features" not in d:
+        raise SystemExit("the service did not send everything")
+    out, seen, skipped = [], set(), {}
+    for f in d["features"]:
+        p, g = f["properties"], f.get("geometry")
+        icon = KIND.get(p.get("site_subtype"))
+        name = (p.get("public_site_name") or (p.get("site_name") or "").title()).strip()
+        for short, full in ((r"\bCg\b", "Campground"), (r"\bTh\b", "Trailhead"), (r"\bRc\b", "Rental"),
+                            (r"\bGs\b", "Guard Station"), (r"\bMc([a-z])", lambda m: "Mc" + m.group(1).upper())):
+            name = re.sub(short, full, name)
+        if re.search(r"cabin", name, re.I):       # the sheets never print that word (see CLAUDE.md, privacy)
+            name = re.sub(r"\s*\b(Rental )?Cabin\b", "", name, flags=re.I).strip() + " Rental"
+        if not icon or not g or not name or (p.get("development_status") or "EXISTING") != "EXISTING":
+            skipped[p.get("site_subtype")] = skipped.get(p.get("site_subtype"), 0) + 1
+            continue
+        key = (name.lower(), icon)
+        if key in seen:
+            continue
+        seen.add(key)
+        url = p.get("usda_portal_url") or ""
+        props = {"name": name, "icon": icon,
+                 "fee": tidy(p.get("fee_description")) or ("Fee charged" if p.get("fee_charged") == "Y" else ""),
+                 "toilets": tidy(p.get("restroom_availability"), 80), "water": tidy(p.get("water_availability"), 80),
+                 "url": url if url.startswith("https://www.fs.usda.gov/") else "",
+                 "reserve": (p.get("rec1stop_url") or "") if (p.get("rec1stop_url") or "").startswith("https://www.recreation.gov/") else ""}
+        out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
+    with open(os.path.join(ROOT, "data", "sites.geojson"), "w") as fh:
+        json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
+    kinds = {}
+    for f in out:
+        kinds[f["properties"]["icon"]] = kinds.get(f["properties"]["icon"], 0) + 1
+    print(len(out), "sites:", kinds, "| left out:", skipped)
+
+
+if __name__ == "__main__":
+    main()

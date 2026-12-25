@@ -515,7 +515,29 @@ class Sheet:
                 self.label(p["id"], parts, 8, WHITE, gap=2.5)
         if wild:
             self.label("North Fork John Day Wilderness", wild[0][1], 10, (0.75, 1.0, 0.75), gap=6, spacing=1200)
-        print(f"labels placed: {self.labels}")
+        n = 0
+        for f in load("sites"):                       # campgrounds, trailheads, cabins: the legend's badges
+            lon, lat = f["geometry"]["coordinates"][:2]
+            x, y = self.xy(lon, lat)
+            if 12 < x < self.map - 12 and 12 < y < self.map - 12:
+                self.badge(x, y, 9, f["properties"]["icon"])
+                self.page.insert_text((x + 12, y + 3.5), f["properties"]["name"], fontname="hebo", fontsize=10,
+                                      color=DARK, fill=WHITE, render_mode=2, border_width=0.045)
+                n += 1
+        print(f"labels placed: {self.labels}; sites: {n}")
+
+    def badge(self, x, y, r, key):
+        """A site's badge as the website draws it: white ring, colored disc, white picture (js/legend.js)."""
+        pg, e = self.page, self.legend[key]
+        pg.draw_circle((x, y), r, color=None, fill=WHITE)
+        pg.draw_circle((x, y), r * 0.87, color=None, fill=rgb(e["color"]))
+        u = 2 * r / 14
+        sh = pg.new_shape()
+        for poly in e["icon"]:
+            pts = [(x - r + (a * 0.92 + 2.4) * u, y - r + (b * 0.92 + 2.4) * u) for a, b in poly]
+            sh.draw_polyline(pts + [pts[0]])
+        sh.finish(color=None, fill=WHITE, closePath=True)
+        sh.commit()
 
     # ---- legend strip
     def legend_strip(self):
@@ -590,6 +612,16 @@ class Sheet:
                 pg.insert_textbox(pymupdf.Rect(x + 88, y + 1, x + cw - 16, y + 30), text, fontname="helv",
                                   fontsize=11.5, color=(0, 0, 0))
                 y += 33
+            if ci == 1:                                   # places, two to a row, under the motor routes
+                y += 6
+                pg.draw_rect(pymupdf.Rect(x, y, x + cw - 14, y + 22), color=None, fill=green)
+                pg.insert_text((x + 8, y + 15.5), "PLACES (Forest Service sites)", fontname="hebo", fontsize=11.5, color=WHITE)
+                y += 32
+                for i, k in enumerate(k for k in L if L[k].get("icon")):
+                    bx, by = x + (i % 2) * (cw - 14) / 2, y + (i // 2) * 33
+                    self.badge(bx + 13, by + 13, 12, k)
+                    pg.insert_textbox(pymupdf.Rect(bx + 34, by + 1, bx + (cw - 14) / 2 - 4, by + 30), L[k]["label"],
+                                      fontname="helv", fontsize=11.5, color=(0, 0, 0))
 
         x = 24 + 3 * cw
         pg.draw_rect(pymupdf.Rect(x, y0, x + cw, y0 + 22), color=None, fill=green)
@@ -603,7 +635,7 @@ class Sheet:
                           fontsize=11.5, color=(0, 0, 0))
         pg.insert_text((24, top + LEGEND_H - 12),
                        "Photos: Oregon Statewide Imagery Program 2024. Roads and routes: USFS, USGS, © OpenStreetMap contributors. "
-                       "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. "
+                       "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. Sites: USFS. "
                        f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.",
                        fontname="helv", fontsize=9.5, color=(0.3, 0.3, 0.3))
 

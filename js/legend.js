@@ -26,6 +26,13 @@ window.LEGEND =
   "lotPrivate":      { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "rgba(255,196,0,0.18)", "label": "Private property (lines approximate)" },
   "lotPublic":       { "color": "#1d6fa5", "dash": false, "width": 1.5, "fill": "transparent", "label": "Public land (lot lines)" },
   "creek":           { "color": "#6fd0ff", "dash": false, "width": 2, "label": "Named creek or river" },
-  "lake":            { "color": "#3fa9e0", "dash": false, "width": 1.5, "fill": "rgba(111,208,255,0.3)", "label": "Lake, pond or reservoir" }
+  "lake":            { "color": "#3fa9e0", "dash": false, "width": 1.5, "fill": "rgba(111,208,255,0.3)", "label": "Lake, pond or reservoir" },
+  "siteCamp": { "color": "#c2410c", "label": "Campground", "icon": [[[5,2.2],[8.2,7.6],[5.9,7.6],[5,5.6],[4.1,7.6],[1.8,7.6]]] },
+  "siteTrailhead": { "color": "#166534", "label": "Trailhead", "icon": [[[4.6,2],[5.4,2],[5.4,8],[4.6,8]],[[2.2,2.8],[6.8,2.8],[8.2,4],[6.8,5.2],[2.2,5.2]]] },
+  "siteCabin": { "color": "#7c2d92", "label": "Forest Service rental (overnight)", "icon": [[[5,2],[8.4,4.8],[7.4,4.8],[7.4,7.8],[5.7,7.8],[5.7,5.9],[4.3,5.9],[4.3,7.8],[2.6,7.8],[2.6,4.8],[1.6,4.8]]] },
+  "sitePicnic": { "color": "#a16207", "label": "Picnic or day use area", "icon": [[[1.8,3.4],[8.2,3.4],[8.2,4.3],[1.8,4.3]],[[1.2,5.4],[8.8,5.4],[8.8,6.1],[1.2,6.1]],[[3.6,4.3],[4.4,4.3],[3.2,7.8],[2.4,7.8]],[[5.6,4.3],[6.4,4.3],[7.6,7.8],[6.8,7.8]]] },
+  "siteBoat": { "color": "#1d4ed8", "label": "Boat launch", "icon": [[[1.6,6],[8.4,6],[7.2,7.8],[2.8,7.8]],[[5.2,1.8],[5.2,5.4],[2.4,5.4]],[[5.8,3],[7.8,5.4],[5.8,5.4]]] },
+  "siteSno": { "color": "#0e7490", "label": "Sno-park", "icon": [[[4.55,1.9],[5.45,1.9],[5.45,8.1],[4.55,8.1]],[[7.46,3.06],[7.91,3.84],[2.54,6.94],[2.09,6.16]],[[2.09,3.84],[2.54,3.06],[7.91,6.16],[7.46,6.94]]] },
+  "siteInfo": { "color": "#374151", "label": "Point of interest, lodge or ski area", "icon": [[[4.4,2],[5.6,2],[5.6,3.2],[4.4,3.2]],[[4.4,4],[5.6,4],[5.6,8],[4.4,8]]] }
 }
 ;

@@ -40,30 +40,50 @@ def photo(half, east=0.0, north=0.0):
     """Photo of the square 'half' metres each way from its center, plus one tile all round."""
     k = math.ceil(half / TILE - 1e-6) + 1
 
-    def one(c):
-        x, y = cx + east + c[0] * TILE, cy + north + c[1] * TILE
+    def spot(c):
+        return cx + east + c[0] * TILE, cy + north + c[1] * TILE
+
+    def saved(c):
+        x, y = spot(c)
         # the sheet names its tiles by their top edge
-        path = os.path.join(CACHE, f"osip24_{x:.2f}_{y + TILE:.2f}_{TILE:.2f}_{N}.jpg")
-        if not os.path.exists(path):
-            path = os.path.join(CACHE, f"fit_{x:.1f}_{y:.1f}_{N}.png")
-        if not os.path.exists(path):
-            q = dict(bbox=f"{x},{y},{x + TILE},{y + TILE}", bboxSR=26911, imageSR=26911, size=f"{N},{N}",
-                     format="png", f="image")
-            for t in range(4):
-                try:
-                    data = urllib.request.urlopen(SERVICE + urllib.parse.urlencode(q), timeout=60).read()
-                    Image.open(io.BytesIO(data)).load()
-                    break
-                except Exception:
-                    if t == 3:
-                        raise
-            with open(path, "wb") as f:
-                f.write(data)
-        return c, Image.open(path).convert("RGB").resize((M, M), Image.BOX)
+        for path in (os.path.join(CACHE, f"osip24_{x:.2f}_{y + TILE:.2f}_{TILE:.2f}_{N}.jpg"),
+                     os.path.join(CACHE, f"fit_{x:.1f}_{y:.1f}_{N}.png"), fresh(c)):
+            if os.path.exists(path):
+                return path
+
+    def fresh(c):                          # no sheet photo here: kept at the 2 ft the fit uses
+        x, y = spot(c)
+        return os.path.join(CACHE, f"fit_{x:.1f}_{y:.1f}_{M}.png")
+
+    def block(b):
+        """Four tiles in one request (the same size of request as one sheet tile, so nothing comes back black)."""
+        x, y = spot(b)
+        q = dict(bbox=f"{x},{y},{x + 2 * TILE},{y + 2 * TILE}", bboxSR=26911, imageSR=26911,
+                 size=f"{2 * M},{2 * M}", format="png", f="image")
+        for t in range(4):
+            try:
+                data = urllib.request.urlopen(SERVICE + urllib.parse.urlencode(q), timeout=60).read()
+                big = Image.open(io.BytesIO(data)).convert("RGB")
+                break
+            except Exception:
+                if t == 3:
+                    raise
+        for di in (0, 1):
+            for dj in (0, 1):
+                c = (b[0] + di, b[1] + dj)
+                if not saved(c):
+                    big.crop((di * M, (1 - dj) * M, (di + 1) * M, (2 - dj) * M)).save(fresh(c))
+
+    def one(c):
+        return c, Image.open(saved(c)).convert("RGB").resize((M, M), Image.BOX)
+
+    cells = [(i, j) for i in range(-k, k) for j in range(-k, k)]
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(block, sorted({(i // 2 * 2, j // 2 * 2) for i, j in cells if not saved((i, j))})))
 
     im = Image.new("RGB", (2 * k * M, 2 * k * M))
-    with ThreadPoolExecutor(6) as pool:
-        for (i, j), t in pool.map(one, [(i, j) for i in range(-k, k) for j in range(-k, k)]):
+    with ThreadPoolExecutor(12) as pool:
+        for (i, j), t in pool.map(one, cells):
             im.paste(t, ((i + k) * M, (k - 1 - j) * M))
     return im, k * TILE
 
@@ -291,14 +311,15 @@ def main():
                 it["new"] = d + (steady(d, q, seen) - d) * ease(d)
             items.append(it)
     # another road's pale band must not attract a side road
-    main_pts = np.concatenate([dense(it["new"], 1.0) for it in items if it["main"]])
+    main_pts = np.concatenate([dense(it["new"], 1.0) for it in items if it["main"]] or [np.zeros((0, 2))])
     rows = np.round((edge - main_pts[:, 1]) / G - 0.5).astype(int)
     cols = np.round((main_pts[:, 0] + edge) / G - 0.5).astype(int)
     keep = (rows >= 0) & (rows < score.shape[0]) & (cols >= 0) & (cols < score.shape[1])
     band = np.zeros(score.shape, np.float32)
     band[rows[keep], cols[keep]] = 1
     band = gaussian_filter(band, 3.0 / G)
-    score[band > 0.12 * band.max()] = 0
+    if keep.any():                                          # a square may have no main road at all
+        score[band > 0.12 * band.max()] = 0
 
     for name in FILES:
         feats = roads.roads(fitted=False) if name == "roads" else roads.load(name)
@@ -420,7 +441,7 @@ def main():
         if got is None:
             continue
         add, seen = got
-        if min(nearest(add[-1], o)[0] for o, m in others if m) < 1.5:
+        if min((nearest(add[-1], o)[0] for o, m in others if m), default=9e9) < 1.5:
             add = shorten(add, 3.5)
         line = items[k]["new"][::-1] if side == 0 else items[k]["new"]
         line = np.r_[line, add[1:]]

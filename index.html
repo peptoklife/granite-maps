@@ -3,80 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Backroad Country Maps: Granite, Oregon</title>
-<meta name="description" content="Free topo and satellite maps around Granite, Oregon: roads, motor vehicle routes, hiking trails, wilderness and property lines, with maps to download for offline use.">
+<title>Backroad Country Maps: free maps of the Granite, Oregon backcountry</title>
+<meta name="description" content="Free maps for jeeps, UTVs, ATVs, hikers and hunters around Granite, Oregon: a live map and geotagged PDFs that work offline.">
 <meta name="theme-color" content="#1f3a2b">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
 <link rel="stylesheet" href="css/site.css">
 </head>
-<body class="map-page">
-
+<body>
 <header class="bar">
-  <h1><span class="brand">Backroad Country Maps</span><span class="area">Granite, Oregon</span></h1>
-  <div class="seg" role="group" aria-label="Base map">
-    <button type="button" id="base-topo" aria-pressed="true">Topo</button>
-    <button type="button" id="base-sat" aria-pressed="false">Satellite</button>
-  </div>
-  <a class="bar-link" href="downloads.html">Downloads</a>
+  <h1><a href="./"><span class="brand">Backroad Country Maps</span><span class="area">Granite, Oregon</span></a></h1>
+  <a class="bar-link" href="map.html">Open the map</a>
 </header>
+<main class="doc">
+  <h2>One free map for the backcountry</h2>
+  <p class="lede">Roads, motor routes, hiking trails, wilderness, public land, creeks and property lines around Granite, Oregon, on topo or satellite. For jeeps, UTVs, ATVs, hikers and hunters. No ads, no charge, no sign-up.</p>
 
-<main id="map" aria-label="Map of the Granite, Oregon area"></main>
+  <p class="start">
+    <a class="btn" href="map.html">Open the live map</a>
+    <a class="btn" href="downloads.html">Maps to download</a>
+  </p>
 
-<div class="actions">
-  <button type="button" id="locate" class="pill">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
-    <span id="locate-text">Show my location</span>
-  </button>
-  <button type="button" id="panel-open" class="pill" aria-expanded="false" aria-controls="panel" aria-label="Layers and legend">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-    <span>Layers</span>
-  </button>
-  <button type="button" id="find-open" class="pill" aria-expanded="false" aria-controls="find" aria-label="Search the map">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <span class="wide-only">Search</span>
-  </button>
-</div>
+  <h3>Two ways to use it</h3>
+  <ul class="files">
+    <li class="file">
+      <h4>The live map (needs signal)</h4>
+      <p>Opens in any phone, tablet or computer browser. Nothing to install. Shows where you are, lets you switch layers on and off, search for a road, creek or place, and press and hold any spot for its GPS coordinates and the land it is on.</p>
+    </li>
+    <li class="file">
+      <h4>Maps to download (work with no signal)</h4>
+      <p>Most of this country has no cell coverage. Each download is a geotagged PDF: a map app can show your position on it using only your phone's GPS. Download on Wi-Fi before you leave, because the files are large.</p>
+    </li>
+  </ul>
 
-<div id="find" class="find" role="search" hidden>
-  <div class="find-row">
-    <label class="sr-only" for="find-box">Search for a town, road, creek, peak or GPS coordinates</label>
-    <input id="find-box" type="search" placeholder="Town, road, creek, peak, or 44.81, -118.42" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-    <button type="button" id="find-close" class="icon-btn" aria-label="Close search">✕</button>
-  </div>
-  <p id="find-note" class="find-note" role="status" aria-live="polite">Type a name or a road number, or paste GPS coordinates.</p>
-  <ul id="find-list" class="find-list"></ul>
-</div>
+  <h3>Apps that open the downloaded maps</h3>
+  <p>You need a map app that reads geotagged (geospatial) PDFs. A normal PDF reader shows the map but not your position.</p>
+  <ul class="files">
+    <li class="file">
+      <h4>Avenza Maps: iPhone, iPad and Android phones and tablets</h4>
+      <p>Free to install. Its free plan holds only a few of your own maps at a time, so check the current limit in the app.</p>
+      <p class="start">
+        <a class="btn" href="https://apps.apple.com/us/app/avenza-maps-offline-mapping/id388424049" rel="noopener">iPhone and iPad (App Store)</a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=com.Avenza" rel="noopener">Android (Google Play)</a>
+      </p>
+      <p>To add a map: download the PDF to your phone or tablet, then use the import option in Avenza and pick the file from your device.</p>
+    </li>
+    <li class="file">
+      <h4>On a computer</h4>
+      <p>Any PDF reader opens the maps for viewing and printing. Every road number and name is real text, so the reader's search finds it.</p>
+    </li>
+  </ul>
+  <p>These maps have not been field tested in every app yet. Before you rely on one, stand somewhere you know and check that the app shows you in the right place.</p>
 
-<p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+  <h3>Where the maps come from</h3>
+  <p>Every map here was compiled from publicly available data. The maps are free to download, use, share and print, as long as the credits stay on them. Sources: US Forest Service, US Geological Survey, Bureau of Land Management, Oregon Department of Fish and Wildlife, Oregon Explorer (Oregon Statewide Imagery Program 2024), Grant and Baker counties, and © OpenStreetMap contributors, whose data is available under the Open Database License (<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>
 
-<aside id="panel" class="panel" aria-label="Layers and legend" hidden>
-  <div class="panel-head">
-    <h2>Layers and legend</h2>
-    <button type="button" id="panel-close" class="icon-btn" aria-label="Close">✕</button>
-  </div>
-  <div class="panel-body">
-    <p class="hint">Switch a layer on or off. The line samples under each one are the legend. Tap, right-click or press and hold any spot: it says what is there (road, private property, forest, wilderness), gives its GPS coordinates to copy, and lists the maps to download. Search finds a town, road, creek, peak or pasted coordinates. Or press Enter with the map selected to see what is at its center.</p>
-    <div id="layer-list"></div>
-
-    <h3>Please read</h3>
-    <ul class="notes">
-      <li><strong>Property lines are approximate.</strong> They are not a survey.</li>
-      <li><strong>The Forest Service motor vehicle use maps are the legal authority.</strong> The route data here has no routes for the Whitman or Malheur sides, so a missing route there does not mean open or closed. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.</li>
-      <li><strong>This site needs signal.</strong> For offline use, get a map from <a href="downloads.html">Downloads</a> before you go.</li>
-      <li><strong>Your markers stay on your device.</strong> Press and hold (or right-click) a spot and choose “Drop a marker here”. Markers are saved in this browser only: they are not sent anywhere and are not on your other devices.</li>
-      <li><strong>Your location stays on your device.</strong> This site does not store it or send it. Map pictures load from USGS and State of Oregon servers, which can see which area of the map is being viewed.</li>
+  <div class="callout">
+    <strong>Please read before you go</strong>
+    <ul>
+      <li><strong>A line on the map is not permission.</strong> It shows that a road or trail exists or existed. Roads may be gated, private, washed out, grown over or closed for the season.</li>
+      <li><strong>Access can change.</strong> What is shown as open or closed comes from the latest public data we had when the map was made. For what is legal today, ask whoever manages the land. On national forest land the Forest Service motor vehicle use maps are the legal authority. On BLM, state, county or private land, ask that agency or the owner. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.</li>
+      <li><strong>Missing does not mean open or closed.</strong> The public motor route data has no routes for the Whitman or Malheur sides, so this map cannot show legal motor access there. Do not read an unmarked road as open, or as closed.</li>
+      <li><strong>Property lines are approximate.</strong> They are not a survey and can sit tens of feet off. Do not use them to settle a boundary. Respect private land and posted signs.</li>
+      <li><strong>Wilderness is closed to motor vehicles and bicycles.</strong></li>
+      <li><strong>Hunting:</strong> anything shown for hunting is for reference only. Oregon Department of Fish and Wildlife regulations decide.</li>
+      <li><strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.</li>
+      <li><strong>Fire, snow and weather are not shown.</strong> Check closures, fire restrictions and road conditions before you leave.</li>
+      <li><strong>Do not rely on one map or one battery.</strong> Carry a paper map, tell someone your plan, and expect no cell signal.</li>
+      <li><strong>No warranty.</strong> The maps can be wrong or out of date. You use them at your own risk.</li>
     </ul>
-
-    <h3>Credits</h3>
-    <p class="credits">USFS, USGS, BLM, ODFW, Oregon Explorer / OSIP 2024, Grant and Baker counties, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
   </div>
-</aside>
 
-<noscript><p class="noscript">This map needs JavaScript. The <a href="downloads.html">downloads page</a> works without it.</p></noscript>
-
-<script src="vendor/maplibre-gl/maplibre-gl.js"></script>
-<script src="js/legend.js"></script>
-<script src="js/map.js"></script>
+  <h3>Your privacy</h3>
+  <p>Your location stays on your device. This site has no accounts, no ads and no tracking. Markers you drop are saved only in your own browser. Map pictures load from USGS and State of Oregon servers, which can see which area is being viewed.</p>
+</main>
 </body>
 </html>

@@ -32,7 +32,7 @@ def main():
         pts = [[round(p["lon"], 6), round(p["lat"], 6)] for p in e.get("geometry", [])]
         if len(pts) < 2:
             continue
-        if areas.IDAHO and t.get("highway") in ("residential", "living_street", "service") and areas.in_metro(pts[0]):
+        if (areas.IDAHO or areas.MONTANA) and t.get("highway") in ("residential", "living_street", "service") and areas.in_metro(pts[0]):
             continue  # town streets in the Boise metro box are left to the base map (areas.METRO)
         if "waterway" in t:
             kind = "water"

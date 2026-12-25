@@ -211,11 +211,15 @@ def main():
     if areas.IDAHO:
         blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
                 for trail, p, g in idaho_routes() if not trail]
+    if areas.MONTANA:
+        import montana
+        blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
+                for trail, p, g in montana.routes() if not trail]
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
     osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
            for e in overpass(osm_q)
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
-           if not (areas.IDAHO and e.get("tags", {}).get("highway") in ("residential", "service")
+           if not ((areas.IDAHO or areas.MONTANA) and e.get("tags", {}).get("highway") in ("residential", "service")
                    and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
 
     out = []

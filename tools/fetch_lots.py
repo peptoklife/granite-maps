@@ -72,6 +72,23 @@ def middle(ring):
     return (a + b) / 2, y
 
 
+def montana_lots(montana, data, have, on_public, added):
+    count = 0
+    for ft in montana.everything(montana.PARCELS, "OBJECTID", montana.PARCEL_WHERE, 200, geometryPrecision=6):
+        count += 1
+        key = ("montana", "", str(ft["attributes"]["OBJECTID"]))
+        rings = [[[round(x, 6), round(y, 6)] for x, y in r] for r in (ft.get("geometry") or {}).get("rings") or [] if len(r) > 3]
+        xs, ys = [p[0] for r in rings for p in r], [p[1] for r in rings for p in r]
+        if not rings or max(xs) < areas.BOX[0] or min(xs) > areas.BOX[2] or max(ys) < areas.BOX[1] or min(ys) > areas.BOX[3]:
+            continue                          # the service also sends some that lie just past the edge: the next area has those
+        if key not in have:
+            big = max(rings, key=len)
+            added[key] = {"type": "Feature", "properties": {"lot": key[2], "map": "", "county": "montana",
+                                                            "private": not on_public(middle([tuple(p) for p in big]))},
+                          "geometry": {"type": "Polygon", "coordinates": rings}}
+    print(f"montana: {count} parcels of 10 acres or more in the area")
+
+
 def main():
     path = os.path.join(areas.DATA, "tax_lots.geojson")
     data = {"type": "FeatureCollection", "features": []}
@@ -80,6 +97,9 @@ def main():
             data = json.load(f)
     have = {(p["county"], p["map"], p["lot"]) for p in (ft["properties"] for ft in data["features"])}
     on_public, added = public_land(), {}
+    if areas.MONTANA:                         # the State Library's parcels, asked for like Idaho's: shape only, 10 acres or more
+        import montana
+        montana_lots(montana, data, have, on_public, added)
     for county, (url, sheet) in COUNTIES.items():
         if not (areas.IDAHO if county == "idaho" else areas.OREGON):
             continue                          # Idaho areas ask the state layer; Oregon areas ask the counties; Nevada: see nevada.py

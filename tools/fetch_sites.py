@@ -60,6 +60,8 @@ def main():
             name = re.sub(r"\s*\b(Rental )?Cabins?\b", "", name, flags=re.I).strip() + (" Rental" if icon == "siteCabin" else "")
         if p.get("site_subtype") == "CAMPING AREA" and str(p.get("development_scale")) == "0":
             icon = None       # hundreds of informal roadside spots with no facilities (Bitterroot, Beaverhead): not campgrounds
+        if areas.MONTANA and p.get("site_subtype") == "CAMPING AREA" and "campground" not in name.lower():
+            icon = None              # here the Forest Service lists every numbered spot beside a road as a camping area
         if not icon or not g or not name or (p.get("development_status") or "EXISTING") != "EXISTING":
             skipped[p.get("site_subtype")] = skipped.get(p.get("site_subtype"), 0) + 1
             continue
@@ -97,6 +99,27 @@ def main():
             out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
     if areas.NEVADA:
         nevada.sites(out, seen, skipped)
+    if areas.MONTANA:            # BLM's national recreation points
+        import montana
+        q = dict(where="WEB_DISPLAY='YES' AND ADMIN_ST='MT'", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
+                 outSR=4326, outFields="FET_SUBTYPE,FET_NAME,WEB_LINK", geometryPrecision=6, f="geojson")
+        with urllib.request.urlopen(montana.SITES + "?" + urllib.parse.urlencode(q), timeout=120) as r:
+            d = json.load(r)
+        if d.get("exceededTransferLimit") or "features" not in d:
+            raise SystemExit("BLM did not send every Montana site")
+        for f in d["features"]:
+            p, g = f["properties"], f.get("geometry")
+            sub, name = p.get("FET_SUBTYPE") or "", montana.site_name(" ".join((p.get("FET_NAME") or "").split()))
+            icon = next((i for word, i in montana.SITE_KIND + BLM_KIND if word.lower() in sub.lower()), None)
+            if not icon or not g or not name or (name.lower(), icon) in seen:
+                skipped[sub] = skipped.get(sub, 0) + 1
+                continue
+            seen.add((name.lower(), icon))
+            url = p.get("WEB_LINK") or ""
+            props = {"name": name.title().replace("'S", "'s").replace("Ohv", "OHV") if name.isupper() else name, "icon": icon,
+                     "url": url if url.startswith("https://www.blm.gov/") else "",
+                     "note": "BLM site (%s). From BLM records. Seasons, fees and closures change: check before you go." % sub.split(" - ")[0].lower()}
+            out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
     with open(os.path.join(areas.DATA, "sites.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

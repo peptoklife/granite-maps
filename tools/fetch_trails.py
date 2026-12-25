@@ -41,7 +41,7 @@ def main():
     # Granite's wilderness and its Forest Service trails were gathered earlier and stay as they are:
     # for Granite this tool only adds trails that file lacks.
     found = roads.load("wilderness") if granite else fetch_roads.arcgis(WILD, 2.0)
-    if areas.IDAHO or areas.NEVADA:
+    if areas.IDAHO or areas.NEVADA or areas.MONTANA:
         found = found + fetch_roads.arcgis(BLM_WILD, 2.0)
     for f in found:
         g, name = f.get("geometry"), (f["properties"].get("wildernessname") or f["properties"].get("name")
@@ -62,7 +62,7 @@ def main():
         return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and inside(p, b[4]) for b in rings)
 
     out = roads.load("trails") if granite else []
-    cell, motor_cell, count = {}, {}, {}
+    cell, motor_cell, note_cell, count = {}, {}, {}, {}
 
     def cells(line):
         return [(round(x * 2000), round(y * 2800)) for x, y in line]          # about 40 m squares
@@ -76,6 +76,8 @@ def main():
             line = [[round(c[0], 6), round(c[1], 6)] for c in line]
             if motor:
                 motor_cell.update((k, more.get("use") or 1) for k in cells(line))
+                if more.get("note"):
+                    note_cell.update((k, more["note"]) for k in cells(line))
             if len(line) > 1 and share(line, cell) <= 0.6:
                 out.append({"type": "Feature", "properties": {"name": name, "wilderness": bool(in_wild(line[len(line) // 2])),
                                                               "source": source, "motor": motor,
@@ -99,6 +101,8 @@ def main():
     done()
     for f in fetch_roads.arcgis(TRAILS, 0.25):          # USGS: Forest Service, BLM and state trails
         p = f["properties"]
+        if p.get("trailtype") == "Snow Trail":
+            continue                                    # over snow only: fetch_extra.py puts these in the snowmobile layer
         add(parts(f["geometry"]), tidy(p.get("name"), p.get("trailnumber") if p.get("name") else ""), "USGS")
     done()
     for f in (fetch_roads.arcgis(BLM, 0.25) if areas.OREGON else []):      # BLM's inventory, which also holds forest trails
@@ -110,13 +114,18 @@ def main():
             if trail:
                 add(parts(g), p["name"], "BLM", p["motor"] and not p["closed"], use=p["use"],
                     note=p["note"] or ("BLM: closed to motor vehicles" if p["closed"] and p["motor"] else ""))
+    if areas.MONTANA:
+        import montana
+        for trail, p, g in montana.routes():
+            if trail:
+                add(parts(g), p["name"], "BLM", p["motor"], use=p["use"], note=p["note"])
     done()
     w, s, e, n = areas.BOX                              # OpenStreetMap paths, where the agencies publish nothing
     q = ('[out:json][timeout:180];way["highway"~"^(path|footway|bridleway)$"]["access"!~"^(private|no)$"]'
          f"({s},{w},{n},{e});out tags geom;")
     for el in fetch_roads.overpass(q):
         tags, pts = el.get("tags", {}), [(p["lon"], p["lat"]) for p in el.get("geometry", [])]
-        if (areas.IDAHO or areas.NEVADA) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
+        if (areas.IDAHO or areas.NEVADA or areas.MONTANA) and pts and ((tags.get("highway") == "footway" and tags.get("footway")) or
                                     (areas.in_metro(pts[0]) and not tags.get("name"))):
             continue          # sidewalks and crossings; in the Boise metro box a path must have a name to be a trail
         add([pts], tags.get("name", ""), "OpenStreetMap")
@@ -126,6 +135,11 @@ def main():
             uses = [motor_cell[k] for k in cells(f["geometry"]["coordinates"]) if isinstance(motor_cell.get(k), str)]
             if uses:                                    # BLM Idaho's kind of motor trail comes along with it
                 f["properties"]["use"] = max(set(uses), key=uses.count)
+            said = [note_cell[k] for k in cells(f["geometry"]["coordinates"]) if k in note_cell]
+            if said and not f["properties"].get("note") and share(f["geometry"]["coordinates"], note_cell) > 0.6:
+                f["properties"]["note"] = max(set(said), key=said.count)      # and so does its limit, such as winter closing dates
+                if any("otorcycles only" in n for n in said):                 # where kinds are mixed along it, the narrower one
+                    f["properties"]["use"] = "Motorcycle single track"
     print("added:", count, "| motor trails:", sum(bool(f["properties"].get("motor")) for f in out),
           "| in wilderness:", sum(bool(f["properties"].get("wilderness")) for f in out))
     save("trails", out)

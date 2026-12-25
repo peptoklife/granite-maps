@@ -309,6 +309,7 @@
     fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         AREAS = d;
+        if (!find.hidden) search();            // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
           var some = SOURCES[g.id].some(function (n) { return d.some(function (a) { return a.files.indexOf(n) >= 0; }); });
@@ -1274,7 +1275,17 @@
   function search() {
     var text = findBox.value.trim();
     findList.textContent = '';
-    if (!text) { findNote.textContent = HELP; return; }
+    if (!text) {                          // nothing typed yet: the areas, one tap away
+      findNote.textContent = AREAS && AREAS.length ? HELP + ' Or go straight to an area:' : HELP;
+      (AREAS || []).forEach(function (a) {
+        if (a.beside) return;
+        entry(a.name, 'Go to this area', function () {
+          showFind(false);
+          map.fitBounds([[a.box[0], a.box[1]], [a.box[2], a.box[3]]], { padding: 10, maxZoom: 11 });
+        });
+      });
+      return;
+    }
     var c = readCoords(text), n = 0;
     if (c && inArea(c)) {
       entry(c.lat.toFixed(6) + ', ' + c.lng.toFixed(6), 'GPS coordinates: go there', function () { goCoords(c); });
@@ -1303,6 +1314,7 @@
         .then(function (lists) { places = [].concat.apply([], lists); search(); })
         .catch(function () { placesAsked = false; findNote.textContent = 'The list of names did not load. Coordinates still work. Close and reopen to try again.'; });
     }
+    search();
     findBox.focus();
     findBox.select();
   }

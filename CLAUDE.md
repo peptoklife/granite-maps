@@ -68,6 +68,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   is drawn the way the line is drawn on the map, and no line may appear that has no sample.
 - A route is drawn once. A trail that the MVUM shows as a motor route is left out of the hiking trails
   (`tools/build_layers.py`), or the green line hides the motor color.
+- Public land is shaded by who manages it (national forest, BLM, state, other federal), with its own switch.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS
@@ -127,6 +128,10 @@ from town (property lines less).
   ODFW_Admin/WildlifeManagementUnits, ORHAM/ODFW_Eastern_Oregon_Deer_Hunt_Areas,
   ORHAM/Travel_Management_Areas, ORHAM/Access_and_Habitat_Areas. Granite is in the Desolation
   unit (#50), deer area EH-01.
+- Tax lots: `tools/fetch_lots.py` adds every lot the two counties publish for the layer area (3,154 on
+  24 Dec 2026) without touching lots already in the file. The state ORMAP map service refuses direct
+  requests (it answers only its own website), so the county services are the source; ORMAP's plat-map
+  PDFs are the reference to check a lot against.
 - Tax lots: Grant and Baker county public services. Neither states use terms on its service
   page (checked 24 Dec 2026); recheck before adding more counties. Never publish owner names.
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).

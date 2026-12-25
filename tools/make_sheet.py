@@ -34,12 +34,15 @@ TOWN = (-118.4175, 44.8097)  # town of Granite, Oregon (the grid anchor)
 OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/"
         "ImageServer/exportImage")
 DPI = 400          # print resolution of the photo on the page
-LEGEND_H = 400     # height of the legend strip under the map, in points
+LEGEND_H = 500     # height of the legend strip under the map, in points
 TO_UTM = grid.to_utm          # lines land on the photo as they do on the website
 TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
 
 DARK = (0.13, 0.10, 0.08)
 WHITE = (1, 1, 1)
+
+
+LAND_KINDS = ("National forest", "BLM land", "State land", "State park", "State wildlife area")
 
 
 def rgb(hex_color):
@@ -402,6 +405,25 @@ class Sheet:
         self.stroke(lot_lines, WHITE, 1.0, casing=False)
         self.stroke(lot_lines, L["lotPrivate"], 0.45, casing=False)
 
+        # public land: national forest, BLM, state and other federal, one light color each
+        for key, kinds, opacity in (("landForest", ("National forest",), 0.16), ("landBLM", ("BLM land",), 0.24),
+                                    ("landState", ("State land", "State park", "State wildlife area"), 0.24),
+                                    ("landOther", None, 0.24)):
+            sh, n = self.page.new_shape(), 0
+            for f in load("land"):
+                kind = f["properties"].get("kind")
+                if (kind in kinds) if kinds else kind not in LAND_KINDS:
+                    g = f["geometry"]
+                    for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
+                        if self.near(poly[0]):
+                            ring = clip_polygon([self.xy(c[0], c[1]) for c in poly[0]], self.rect)
+                            if len(ring) > 2:
+                                sh.draw_polyline(ring + [ring[0]])
+                                n += 1
+            if n:
+                sh.finish(color=None, fill=L[key], fill_opacity=opacity, closePath=True, even_odd=False)
+                sh.commit()
+
         # wilderness: shaded so it reads at a glance, the photo still showing through
         sh, n = self.page.new_shape(), 0
         for f in build_layers.separate(load("wilderness")):
@@ -522,7 +544,8 @@ class Sheet:
             ("ROADS", ["roadMain", "roadOpen", "roadClosed", "roadUnclear", "roadOther", "number"]),
             ("MOTOR VEHICLE ROUTES (MVUM, Umatilla side only)",
              ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
-            ("TRAILS AND LAND", ["trailWilderness", "trailOther", "wilderness", "lotPrivate", "lotPublic", "creek", "lake"]),
+            ("TRAILS AND LAND", ["trailWilderness", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
+                                 "lotPrivate", "lotPublic", "creek", "lake"]),
         ]
         extra = {
             "number": ("Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
@@ -554,6 +577,8 @@ class Sheet:
                             pg.draw_rect(box, color=None, fill=rgb(L["creek"]["color"]), fill_opacity=0.3)
                         if k == "wilderness":
                             pg.draw_rect(box, color=None, fill=color, fill_opacity=0.28)
+                        if k.startswith("land"):
+                            pg.draw_rect(box, color=None, fill=color, fill_opacity=0.16 if k == "landForest" else 0.24)
                         pg.draw_rect(box, color=color, width=1.6, dashes="[12 4 3 4] 0" if k == "wilderness" else None)
                     else:
                         wd = 4.0 if k == "roadMain" else 1.6 if k == "creek" else 2.8 if k.startswith("trail") else 3.4 if k.startswith("mvum") else 2.2

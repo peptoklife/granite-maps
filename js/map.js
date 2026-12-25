@@ -59,6 +59,9 @@
       note: 'Umatilla National Forest side only. Dashed means seasonal: tap the route for dates.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Hiking trails', on: true, samples: [S('trailWilderness'), S('trailOther')] },
+    { id: 'land', label: 'Public land', on: true,
+      note: 'Who manages the land, from BLM records. Boundaries are approximate. No shading means private or not recorded.',
+      samples: [S('landForest'), S('landBLM'), S('landState'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
     { id: 'lots', label: 'Property lines', on: true,
@@ -136,7 +139,7 @@
   GROUPS.forEach(function (g) { groupLayers[g.id] = []; });   // one list per switch, so a new layer cannot be forgotten
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
-    wilderness: ['wilderness'], water: ['creeks', 'lakes'], lots: ['tax_lots'] };
+    land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], lots: ['tax_lots'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -189,6 +192,17 @@
         layout: label({ 'text-field': ['get', 'name'], 'text-font': FONT, 'symbol-spacing': 420 }), paint: blue });
       add('water', { id: 'lakes-label', type: 'symbol', source: 'lakes', minzoom: 10.5, filter: ['has', 'name'],
         layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12 }, paint: blue });
+    },
+    land: function () {
+      // forest, BLM, state, anything else federal: one color each, light enough for the photo to show
+      var by = function (forest, blm, state, other) {
+        return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
+          'State land', state, 'State park', state, 'State wildlife area', state, other];
+      };
+      add('land', { id: 'pub-fill', type: 'fill', source: 'land',
+        paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landOther),
+          'fill-opacity': by(0.16, 0.24, 0.24, 0.24),
+          'fill-antialias': false } });      // the records come in square-mile pieces: no outlines, or they draw a grid
     },
     wilderness: function () {
       src('wilderness');
@@ -262,7 +276,7 @@
     }
   };
   // Drawing order, bottom to top.
-  var ORDER = ['lots', 'wilderness', 'water', 'roads', 'mvum', 'trails'];
+  var ORDER = ['land', 'lots', 'wilderness', 'water', 'roads', 'mvum', 'trails'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -292,7 +306,7 @@
     ready = true;
     applyBase();
     if (satErrors >= 6) useBackupImagery();
-    // Who manages the public land. Not drawn: it only answers a tap.
+    // Who manages the public land. This copy is not drawn: it answers a tap even when the shading is off.
     map.addSource('land', { type: 'geojson', data: 'layers/land.json', tolerance: 2 });
     map.addLayer({ id: 'land-fill', type: 'fill', source: 'land', paint: { 'fill-opacity': 0 } });
     ORDER.forEach(function (id) {

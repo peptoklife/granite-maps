@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Add county tax lots (lines only) for the whole area the other layers reach, to data/tax_lots.geojson.
+Lots already in the file are left exactly as they are, so the fitted town lots do not change.
+Grant and Baker counties publish these in the state's ORMAP layout. No owner names are asked for or kept.
+A lot counts as private when its middle is not on land the BLM ownership records list as public
+(data/land.geojson, from fetch_land.py). Standard library only.
+
+    python3 tools/fetch_lots.py      then  fit_lots.py and build_layers.py
+"""
+import json
+import os
+import urllib.parse
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BOX = "-118.8321,44.5136,-118.0041,45.1030"
+COUNTIES = {
+    "grant": "https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Grant01/FeatureServer/0",
+    "baker": "https://services3.arcgis.com/QNL6ESLaMOiSE2DQ/arcgis/rest/services/Baker_County_Oregon_Taxlot_Shapefile/FeatureServer/0",
+}
+
+
+def ask(url, **q):
+    req = urllib.request.Request(url + "/query", data=urllib.parse.urlencode(dict(q, f="json")).encode())
+    with urllib.request.urlopen(req, timeout=120) as r:
+        d = json.load(r)
+    if "error" in d:
+        raise SystemExit(f"{url}: {d['error']}")
+    return d
+
+
+def inside(p, ring):
+    c = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:]):
+        if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1:
+            c = not c
+    return c
+
+
+def public_land():
+    with open(os.path.join(ROOT, "data", "land.geojson")) as f:
+        polys = []
+        for ft in json.load(f)["features"]:
+            g = ft["geometry"]
+            for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
+                rings = [[(c[0], c[1]) for c in r] for r in poly]
+                xs, ys = zip(*rings[0])
+                polys.append((min(xs), min(ys), max(xs), max(ys), rings))
+
+    def on_public(p):
+        return any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] and
+                   sum(inside(p, r) for r in b[4]) % 2 == 1 for b in polys)
+    return on_public
+
+
+def middle(ring):
+    """A point inside the ring: the middle of the widest crossing at the ring's mid height."""
+    ys = [p[1] for p in ring]
+    y = (min(ys) + max(ys)) / 2 + 1e-9
+    xs = sorted(x1 + (x2 - x1) * (y - y1) / (y2 - y1) for (x1, y1), (x2, y2) in zip(ring, ring[1:]) if (y1 > y) != (y2 > y))
+    a, b = max(zip(xs[::2], xs[1::2]), key=lambda s: s[1] - s[0], default=(ring[0][0], ring[0][0]))
+    return (a + b) / 2, y
+
+
+def main():
+    path = os.path.join(ROOT, "data", "tax_lots.geojson")
+    with open(path) as f:
+        data = json.load(f)
+    have = {(p["county"], p["map"], p["lot"]) for p in (ft["properties"] for ft in data["features"])}
+    on_public, added = public_land(), {}
+    for county, url in COUNTIES.items():
+        ids = ask(url, where="1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
+                  returnIdsOnly="true").get("objectIds") or []
+        for k in range(0, len(ids), 100):
+            got = ask(url, objectIds=",".join(map(str, ids[k:k + 100])), outFields="Taxlot,MapNumber",
+                      outSR=4326, returnGeometry="true", geometryPrecision=6)
+            for ft in got["features"]:
+                a, rings = ft["attributes"], (ft.get("geometry") or {}).get("rings")
+                key = (county, a.get("MapNumber"), a.get("Taxlot"))
+                if not rings or None in key or key in have or key in added:
+                    continue
+                rings = [[[round(x, 6), round(y, 6)] for x, y in r] for r in rings if len(r) > 3]
+                if not rings:
+                    continue
+                big = max(rings, key=len)
+                added[key] = {"type": "Feature",
+                              "properties": {"lot": key[2], "map": key[1], "county": county,
+                                             "private": not on_public(middle([tuple(p) for p in big]))},
+                              "geometry": {"type": "Polygon", "coordinates": rings}}
+        print(f"{county}: {len(ids)} lots in the area")
+    data["features"] += added.values()
+    with open(path, "w") as f:
+        json.dump(data, f, separators=(",", ":"))
+    private = sum(ft["properties"]["private"] for ft in added.values())
+    print(f"added {len(added)} lots ({private} private); the file now holds {len(data['features'])}")
+
+
+if __name__ == "__main__":
+    main()

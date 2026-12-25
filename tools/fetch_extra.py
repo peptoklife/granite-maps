@@ -14,6 +14,7 @@ import urllib.parse
 import urllib.request
 
 import areas
+import nevada
 
 ODFW = "https://nrimp.dfw.state.or.us/arcgis/rest/services/"
 UNITS = ODFW + "ODFW_Admin/WildlifeManagementUnits/MapServer/0"
@@ -98,6 +99,8 @@ def main():
                            "name": "Unit %s: motorized hunting rule, %s" % (f["properties"].get("NAME"), ID_MOTOR_DATES)}, f["geometry"])
                   for f in ask(ID_MOTOR, fields="NAME", offset_deg=0.0002)
                   if f.get("geometry") and f["properties"].get("NAME") in ID_MOTOR_UNITS]
+    if areas.NEVADA:
+        units += nevada.hunt_units(ask, feature)
     save("hunt_units", units)
 
     for f in (ask(TRAVEL, where="Display=1", fields="AREA_NUM,CLOSURE_NAME,HUNT_UNIT", offset_deg=0.00005) if areas.OREGON else []):

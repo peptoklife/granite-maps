@@ -81,8 +81,8 @@ def main():
     have = {(p["county"], p["map"], p["lot"]) for p in (ft["properties"] for ft in data["features"])}
     on_public, added = public_land(), {}
     for county, (url, sheet) in COUNTIES.items():
-        if (county == "idaho") != areas.IDAHO and not (areas.IDAHO and areas.OREGON):
-            continue                          # Idaho areas ask the state layer; Oregon areas ask the counties
+        if not (areas.IDAHO if county == "idaho" else areas.OREGON):
+            continue                          # Idaho areas ask the state layer; Oregon areas ask the counties; Nevada: see nevada.py
         idaho = county == "idaho"
         ids = ask(url, where="Shape__Area>=40000" if idaho else "1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
                   returnIdsOnly="true").get("objectIds") or []

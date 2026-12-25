@@ -12,6 +12,7 @@ import json
 import os
 
 import areas
+import nevada
 import urllib.parse
 import urllib.request
 
@@ -20,7 +21,8 @@ URL = "https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/M
 BOX = areas.BOX_TEXT
 KIND = {"USFS": "National forest", "BLM": "BLM land", "BR": "Bureau of Reclamation land",
         "STW": "State wildlife area", "STP": "State park", "ST": "State land", "STF": "State forest",
-        "NPS": "National Park Service land", "FWS": "National wildlife refuge", "LG": "Local government land"}
+        "NPS": "National Park Service land", "FWS": "National wildlife refuge", "LG": "Local government land",
+        **({"BIA": "Tribal land"} if areas.NEVADA else {})}
 FOREST = {"WALLOWA-WHITMAN NF": "Wallowa-Whitman National Forest", "UMATILLA NF": "Umatilla National Forest",
           "UMATILLA NATIONAL FOREST": "Umatilla National Forest", "MALHEUR NF": "Malheur National Forest",
           "WHITMAN NF": "Wallowa-Whitman National Forest"}
@@ -31,7 +33,8 @@ ID_URL = "https://gis.blm.gov/idarcgis/rest/services/lands/BLM_ID_Surface_Manage
 ID_KIND = {"USFS": "National forest", "BLM": "BLM land", "BOR": "Bureau of Reclamation land",
            "STATE": "State land", "STATEFG": "State wildlife area", "STATEPR": "State park",
            "NWR": "National wildlife refuge", "NPS": "National Park Service land", "MIL": "Military land",
-           "COE": "Army Corps of Engineers land", "PRIVATE": "Private land"}
+           "COE": "Army Corps of Engineers land", "PRIVATE": "Private land",
+           **({"IR": "Tribal land"} if areas.NEVADA else {})}          # Duck Valley lies on both sides of the line
 FORESTS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0/query?"
 
 
@@ -155,6 +158,8 @@ def main():
         if len(got) < 1000:
             break
         at += 1000
+    if areas.NEVADA:
+        nevada.land(out, seen)                   # last: it cuts the others off at the state line
     with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

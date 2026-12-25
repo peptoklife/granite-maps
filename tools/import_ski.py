@@ -40,6 +40,8 @@ ARROWS = [("""    return canvas(40, 40, function (g) {
 ARROWS_3D = [("12, on ? 0.46 : 0.38, 13, on ? 0.56 : 0.44, 16, on ? 0.95 : 0.78", "12, 0.27, 13, 0.38, 14, 0.54, 16, 0.74", 1),
              ("12, on ? 0.55 : 0.45, 13, on ? 0.66 : 0.52, 16, on ? 1.1 : 0.92", "12, 0.32, 13, 0.44, 14, 0.6, 16, 0.8", 1)]
 KEY_ARROWS = "\n.sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}\n"
+# The way back to the main map is small print: a finger gets the title under it too (44 px and more).
+BACK_LINK = ".x3d h1{position:relative}.x3d h1 a::after{content:\"\";position:absolute;inset:-6px -16px -6px -12px}\n"
 
 
 def swap(text, *pairs):
@@ -84,7 +86,7 @@ def main():
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1)), app, "js/extras.js")
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D), app, "js/explore.js")
     write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS), app, "js/map.js")
-    write(read(app, "css/site.css") + KEY_ARROWS, app, "css/site.css")
+    write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
     write("/* Starts the part of a ski map that works with no signal. The page says which one. */\n"
           "(function () {\n  'use strict';\n  if (!('serviceWorker' in navigator)) return;\n"

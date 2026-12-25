@@ -65,7 +65,7 @@ def seasonal(props):
 def season_text(props):
     dates = sorted({d for d in (props.get(k) for k in ("car", "motorcycle", "atv"))
                     if d and d != "01/01-12/31"})
-    return ", ".join(d.replace("-", " to ") for d in dates)
+    return ", ".join(d.replace("-", " to ").replace(",", " and ") for d in dates)      # two seasons on one route
 
 
 def line(coords, tol=2.5, digits=5):

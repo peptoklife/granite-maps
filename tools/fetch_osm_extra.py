@@ -99,6 +99,8 @@ def main():
     if areas.IDAHO:                          # city gates, like city driveways, are left to the base map
         m = areas.METRO
         gates = [g for g in gates if not (m[0] <= g["geometry"]["coordinates"][0] <= m[2] and m[1] <= g["geometry"]["coordinates"][1] <= m[3])]
+    if areas.MONTANA:
+        gates = [g for g in gates if not areas.in_metro(g["geometry"]["coordinates"])]
     save("gates", gates)
 
 

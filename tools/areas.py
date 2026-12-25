@@ -24,6 +24,13 @@ AREAS = {     # west, south, east, north
     "silvercity": {"name": "Silver City, Jordan Valley and the Owyhee Mountains", "box": (-117.40, 42.745, -116.60, 43.325), "states": ("ID", "OR")},
     "murphy": {"name": "Murphy, Grand View and the Owyhee Front", "box": (-116.60, 42.745, -115.80, 43.325), "states": ("ID",)},
     "bruneau": {"name": "Mountain Home, Bruneau and Glenns Ferry", "box": (-115.80, 42.745, -115.00, 43.325), "states": ("ID",)},
+    # Western Montana, on the same grid. "MT" picks Montana's sources (tools/montana.py).
+    "bitterroot": {"name": "Hamilton, Stevensville and the Sapphire Mountains", "box": (-114.20, 46.225, -113.40, 46.805), "states": ("MT",)},
+    "missoula": {"name": "Missoula, the Rattlesnake and Seeley Lake", "box": (-114.20, 46.805, -113.40, 47.385), "states": ("MT",)},
+    "philipsburg": {"name": "Philipsburg, Drummond and the Flint Creek Range", "box": (-113.40, 46.225, -112.60, 46.805), "states": ("MT",)},
+    "anaconda": {"name": "Anaconda, Georgetown Lake and the Pintlers", "box": (-113.40, 45.645, -112.60, 46.225), "states": ("MT",)},
+    "butte": {"name": "Butte, Whitehall and Pipestone", "box": (-112.60, 45.645, -111.80, 46.225), "states": ("MT",)},
+    "pioneer": {"name": "Pioneer Mountains, Dillon and Wise River", "box": (-113.40, 45.065, -112.60, 45.645), "states": ("MT",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -34,10 +41,14 @@ if AREA not in AREAS:
 BOX = AREAS[AREA]["box"]
 STATES = AREAS[AREA].get("states", ("OR",))
 IDAHO, OREGON = "ID" in STATES, "OR" in STATES
+MONTANA = "MT" in STATES
+MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 
 
 def in_metro(p):
-    return METRO[0] < p[0] < METRO[2] and METRO[1] < p[1] < METRO[3]
+    return any(m[0] < p[0] < m[2] and m[1] < p[1] < m[3] for m in (METRO, MISSOULA))
+
+
 BOX_TEXT = ",".join(str(v) for v in BOX)
 DATA = os.path.join(ROOT, "data") if AREA == "granite" else os.path.join(ROOT, "data", AREA)
 LAYERS = os.path.join(ROOT, "layers", AREA)

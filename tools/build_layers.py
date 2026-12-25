@@ -7,6 +7,7 @@ attributes, and writes compact JSON. Standard library only.
     python3 tools/build_layers.py
 """
 import json
+import math
 import os
 
 import roads
@@ -38,13 +39,34 @@ def season_text(props):
     return ", ".join(d.replace("-", " to ") for d in dates)
 
 
-def line(coords):
-    out = []
+def line(coords, tol=2.5):
+    """Round to about 1 metre and drop points within 2.5 metres of a straight line."""
+    pts = []
     for c in coords:
         p = [round(c[0], 5), round(c[1], 5)]
-        if not out or out[-1] != p:
-            out.append(p)
-    return out
+        if not pts or pts[-1] != p:
+            pts.append(p)
+    if len(pts) < 5:                      # short lines and simple lots stay exact
+        return pts
+    keep, stack = {0, len(pts) - 1}, [(0, len(pts) - 1)]
+    if pts[0] == pts[-1]:                 # a closed ring: split it so it cannot collapse
+        m = len(pts) // 2
+        keep.add(m)
+        stack = [(0, m), (m, len(pts) - 1)]
+    while stack:
+        i, j = stack.pop()
+        x0, y0 = pts[i][0] * 78990, pts[i][1] * 111132
+        dx, dy = pts[j][0] * 78990 - x0, pts[j][1] * 111132 - y0
+        n, best, at = math.hypot(dx, dy), tol, None
+        for k in range(i + 1, j):
+            x, y = pts[k][0] * 78990 - x0, pts[k][1] * 111132 - y0
+            d = abs(dx * y - dy * x) / n if n else math.hypot(x, y)
+            if d > best:
+                best, at = d, k
+        if at:
+            keep.add(at)
+            stack += [(i, at), (at, j)]
+    return [pts[k] for k in sorted(keep)]
 
 
 def geom(g):

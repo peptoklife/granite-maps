@@ -23,8 +23,8 @@ def mains():
     return [f for f in load("osm_names") if f["properties"]["kind"] == "main"]
 
 
-def roads():
-    """The road layer without the unnumbered scraps that only repeat a street or main road."""
+def roads(more=True):
+    """The road layer, plus roads found by fetch_roads.py, without the unnumbered scraps that only repeat a street or main road."""
     k = 111320 * math.cos(math.radians(44.8))
     cell, index = 25.0, set()
     for f in load("osm_names"):
@@ -52,4 +52,4 @@ def roads():
             if sum(map(near, pts)) >= 0.6 * len(pts):
                 continue
         out.append(f)
-    return out
+    return out + (load("roads_more") if more else [])

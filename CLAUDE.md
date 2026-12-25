@@ -19,6 +19,11 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
   linked from `downloads.html`; ask the owner before publishing any other existing file.
 - Work-log entries here are public too: write "the owner", never a personal name.
 
+## Making a map sheet
+Use the skill for its size: `map-3x3`, `map-6x6` or `map-12x12` (in `.claude/skills/`). They share
+the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finished sheet.
+`tools/fetch_roads.py` fills in roads from the Forest Service, USGS and OpenStreetMap.
+
 ## How the site is built
 - Static files only: no build step, no database, no keys, no server code.
 - `index.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.

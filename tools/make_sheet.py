@@ -212,7 +212,8 @@ class Sheet:
 
     def near(self, coords):
         b = self.box
-        return any(b[0] <= c[0] <= b[2] and b[1] <= c[1] <= b[3] for c in coords)
+        xs, ys = [c[0] for c in coords], [c[1] for c in coords]      # boxes overlap; clipping does the rest
+        return min(xs) <= b[2] and max(xs) >= b[0] and min(ys) <= b[3] and max(ys) >= b[1]
 
     def project(self, feats):
         """-> list of (properties, [clipped polylines in page points])"""
@@ -355,8 +356,8 @@ class Sheet:
             sh.finish(color=None, fill=(1.0, 0.77, 0.0), fill_opacity=0.10, closePath=True)
             sh.commit()
         lot_lines = self.project(lots)
-        self.stroke(lot_lines, WHITE, 1.5, casing=False)
-        self.stroke(lot_lines, L["lotPrivate"], 0.8, casing=False)
+        self.stroke(lot_lines, WHITE, 0.6, casing=False)
+        self.stroke(lot_lines, L["lotPrivate"], 0.3, casing=False)
 
         wild = self.project(load("wilderness"))
         self.stroke(wild, L["wilderness"], 3.0, dash="[12 4 3 4] 0")
@@ -364,7 +365,7 @@ class Sheet:
         creeks = self.project(load("creeks"))
         self.stroke(creeks, L["creek"], 1.3, casing=False)
 
-        names = self.project(load("osm_names"))
+        names = self.project(road_data.names())
         main = [x for x in names if x[0]["kind"] == "main"]
         streets = self.project(road_data.streets())
         self.stroke(streets, L["roadOther"], 1.7)

@@ -35,10 +35,12 @@ doc = pymupdf.open(a.pdf)
 page = doc[0]
 utm = Transformer.from_crs(4269, 26911, always_xy=True)
 s = doc.xref_get_key(page.xref, "VP")[1]
+vp = s
 for _ in range(4):
     if "GPTS" in s:
         break
     s = " ".join(doc.xref_object(int(r)) for r in re.findall(r"(\d+) 0 R", s))
+    vp += " " + s
 m = re.search(r"GPTS\s*\[([^\]]+)\]", s)
 check(bool(m), "geotagged")
 if m:
@@ -47,7 +49,15 @@ if m:
     cx, cy = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
     tx, ty = utm.transform(*TOWN)
     side = a.miles * 1609.344
-    check(abs(math.dist(pts[0], pts[1]) - side) < 2, f"covers {a.miles:g} miles a side")
+    want = [(cx - side / 2, cy - side / 2), (cx - side / 2, cy + side / 2),
+            (cx + side / 2, cy + side / 2), (cx + side / 2, cy - side / 2)]
+    check(max(math.dist(p, q) for p, q in zip(pts, want)) < 2, f"all four corners right, {a.miles:g} miles a side")
+    bb = re.search(r"BBox\s*\[([^\]]+)\]", vp)
+    bb = [float(v) for v in bb.group(1).split()] if bb else []
+    top = page.rect.height
+    check(len(bb) == 4 and max(abs(x - y) for x, y in zip(bb, (0, LEGEND_H, page.rect.width, top))) < 1,
+          "location applies to the map and not the legend")
+    check(re.search(r"LPTS\s*\[\s*0 0 0 1 1 1 1 0\s*\]", s) and "26911" in s, "corner order and map grid (UTM 11N)")
     off = [((c - t) / side + 0.5) % 1 - 0.5 for c, t in ((cx, tx), (cy, ty))]
     check(max(map(abs, off)) * side < 3, "center sits on the town grid")
     # Private coordinates exist only on the owner's computer; nothing about them is printed.
@@ -64,10 +74,14 @@ check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if mi
 for need in ("not a survey", "541-523-4476", "carry the official", "Oregon Statewide Imagery"):
     check(need in " ".join(text.split()), f"says: {need}")
 px = round(a.miles * 5280 / a.ft)
-images = page.get_images(full=True)
-got = math.sqrt(sum(i[2] * i[3] for i in images))
-check(abs(got - px) / px < 0.02, f"photo is {got:.0f} px a side, {a.ft:g} ft detail wants {px}")
-check(max(max(i[2], i[3]) for i in images) <= 700, "photo is cut into small tiles (no flicker)")
+side_pt = page.rect.width
+shown = page.get_image_info()
+area = sum((i["bbox"][2] - i["bbox"][0]) * (i["bbox"][3] - i["bbox"][1]) for i in shown)
+check(shown and 0.99 < area / side_pt ** 2 < 1.03, "photo covers the whole map")
+fine = [min(i["width"] / (i["bbox"][2] - i["bbox"][0]), i["height"] / (i["bbox"][3] - i["bbox"][1])) * side_pt
+        for i in shown] or [0]
+check(min(fine) > px * 0.98, f"every photo tile is at least {a.ft:g} ft detail where it is shown")
+check(shown and max(max(i["width"], i["height"]) for i in shown) <= 700, "photo is cut into small tiles (no flicker)")
 lab = [w for w in page.get_text("words") if w[3] < page.rect.height - LEGEND_H]
 check(len(lab) > 30, f"{len(lab)} label words on the map")
 mb = os.path.getsize(a.pdf) / 1e6

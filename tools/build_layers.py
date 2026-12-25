@@ -39,11 +39,11 @@ def season_text(props):
     return ", ".join(d.replace("-", " to ") for d in dates)
 
 
-def line(coords, tol=2.5):
+def line(coords, tol=2.5, digits=5):
     """Round to about 1 metre and drop points within 2.5 metres of a straight line."""
     pts = []
     for c in coords:
-        p = [round(c[0], 5), round(c[1], 5)]
+        p = [round(c[0], digits), round(c[1], digits)]
         if not pts or pts[-1] != p:
             pts.append(p)
     if len(pts) < 5:                      # short lines and simple lots stay exact
@@ -57,10 +57,11 @@ def line(coords, tol=2.5):
         i, j = stack.pop()
         x0, y0 = pts[i][0] * 78990, pts[i][1] * 111132
         dx, dy = pts[j][0] * 78990 - x0, pts[j][1] * 111132 - y0
-        n, best, at = math.hypot(dx, dy), tol, None
+        n, best, at = dx * dx + dy * dy, tol, None
         for k in range(i + 1, j):
             x, y = pts[k][0] * 78990 - x0, pts[k][1] * 111132 - y0
-            d = abs(dx * y - dy * x) / n if n else math.hypot(x, y)
+            t = min(1, max(0, (x * dx + y * dy) / n)) if n else 0      # distance to the piece itself, so a spur is kept
+            d = math.hypot(x - t * dx, y - t * dy)
             if d > best:
                 best, at = d, k
         if at:
@@ -69,7 +70,17 @@ def line(coords, tol=2.5):
     return [pts[k] for k in sorted(keep)]
 
 
-def geom(g):
+def rings(poly):
+    """Outer edge first; if it would collapse, keep it as it was so a hole never takes its place."""
+    if not poly:
+        return []
+    out = line(poly[0])
+    return [out if len(out) > 3 else poly[0]] + [r for r in (line(x) for x in poly[1:]) if len(r) > 3]
+
+
+def geom(g, fine=False):
+    if fine:                              # property lines: keep every corner, to about 4 inches
+        return {"type": "Polygon", "coordinates": [line(r, 0.3, 6) for r in g["coordinates"]]}
     t, c = g["type"], g["coordinates"]
     if t == "LineString":
         c = line(c)
@@ -78,10 +89,10 @@ def geom(g):
         c = [l for l in (line(x) for x in c) if len(l) > 1]
         return {"type": t, "coordinates": c} if c else None
     if t == "Polygon":
-        c = [r for r in (line(x) for x in c) if len(r) > 3]
+        c = rings(c)
         return {"type": t, "coordinates": c} if c else None
     if t == "MultiPolygon":
-        c = [[r for r in (line(x) for x in poly) if len(r) > 3] for poly in c]
+        c = [rings(poly) for poly in c]
         c = [p for p in c if p]
         return {"type": t, "coordinates": c} if c else None
     return g
@@ -103,7 +114,7 @@ def main():
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
-            g = geom(ft["geometry"])
+            g = geom(ft["geometry"], name == "tax_lots")
             if not g:
                 continue
             p = ft.get("properties") or {}

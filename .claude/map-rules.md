@@ -19,8 +19,11 @@ This file is public: never write a personal name or a private place in it.
 
 ## How it must look
 4. The satellite photo is the guide. Where a line and the photo disagree, check the photo.
-5. Property lines only: no lot numbers, no owner names. In a town, run `tools/fit_lots.py` so
-   streets run down the gaps between lots, then look at the result against the photo.
+5. Property lines only: no lot numbers, no owner names. Keep the lines thin. In a town, run
+   `tools/fit_streets.py`, then `tools/fit_lots.py`. Then check the lines against fences in several
+   yards in every part of town. Fences beat road centers when they disagree. Fence measurements go in
+   `private/lot_ties.json` only: never commit where anyone's yard was measured, and never let a
+   single property stand out in public files, code or notes.
 6. Streets are drawn whole. No partial stubs that start or stop for no reason.
 7. Street names sit centered on their streets. Other names sit beside the line. No name covers
    another name, and no boxes over roads.

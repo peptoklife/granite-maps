@@ -135,7 +135,7 @@
         paint: { 'fill-color': '#ffc400', 'fill-opacity': ['case', ['==', ['get', 'private'], true], 0.07, 0] } });
       add('lots', { id: 'lots-line', type: 'line', source: 'tax_lots', minzoom: 12,
         paint: { 'line-color': L.lotPrivate, 'line-opacity': 0.75,
-          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 15, 0.8, 18, 1.4] } });
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.3, 15, 0.6, 18, 1] } });
     },
     wilderness: function () {
       src('wilderness');
@@ -246,14 +246,28 @@
   });
 
   // ---- Base map switch -------------------------------------------------------
-  var satErrors = 0, satFallback = false;
+  var satErrors = 0, satFallback = false, backupErrors = 0;
   // The map library hides "not found" answers, so ask for one small picture of the town first.
   var satChecked = false;
   function checkImagery() {
     if (satChecked || satFallback) return;
     satChecked = true;
-    var probe = new Image();
-    probe.onerror = function () { useBackupImagery(); };
+    probeImagery(1);
+  }
+  function probeImagery(triesLeft) {
+    var probe = new Image(), settled = false;
+    function done(ok) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (ok) return;
+      if (navigator.onLine === false) { satChecked = false; return; }   // no signal says nothing about the server
+      if (triesLeft > 0) probeImagery(triesLeft - 1); else useBackupImagery();
+    }
+    var timer = setTimeout(function () { done(false); }, 15000);
+    probe.crossOrigin = 'anonymous';
+    probe.onload = function () { done(true); };
+    probe.onerror = function () { done(false); };
     probe.src = OSIP.replace('{bbox-epsg-3857}', '-13182000,5592600,-13181500,5593100').replace('512,512', '64,64');
   }
   function applyBase() {
@@ -291,7 +305,8 @@
     var id = e && e.sourceId;
     if (id === 'sat') {
       // If the Oregon imagery server keeps failing, fall back to USGS imagery.
-      if (!satFallback && ++satErrors >= 6 && ready) useBackupImagery();
+      if (!satFallback) { if (++satErrors >= 6 && ready) useBackupImagery(); }
+      else if (++backupErrors === 6) showToast('Satellite pictures are not loading. Try Topo, or check your signal.', true);
       return;
     }
     GROUPS.forEach(function (g) {
@@ -318,6 +333,12 @@
     locateBtn.classList.toggle('busy', !!busy);
     locateBtn.setAttribute('aria-pressed', String(following));
   }
+  // Panning away and stopping send the same event. Only the control's own state (MapLibre is pinned) tells them apart.
+  function trackingOff() { return geo._watchState === 'OFF'; }
+  function stopTracking() {
+    for (var i = 0; i < 3 && !trackingOff(); i++) geo.trigger();
+    locateOff();
+  }
   function locateOff() {
     clearTimeout(locateTimer);
     hasFix = false; following = false;
@@ -329,9 +350,8 @@
       return;
     }
     // trigger() switches between off, following, and re-centering; the events below report which.
-    var wasFollowing = following;
     if (!geo.trigger()) showToast('Location is not ready yet. Wait a moment and tap again.', true);
-    else if (wasFollowing && !following) locateOff();   // a full stop: the next start needs a fresh fix
+    else if (trackingOff()) locateOff();   // a full stop: the next start needs a fresh fix
   });
   geo.on('trackuserlocationstart', function () {
     following = true;
@@ -357,8 +377,7 @@
     locateState('Show my location', false);
   });
   geo.on('outofmaxbounds', function () {
-    clearTimeout(locateTimer);
-    locateState('Show my location', false);
+    setTimeout(stopTracking, 0);   // after the control has finished handling this position
     showToast('You are outside the area this map covers.');
   });
   geo.on('error', function (err) {

@@ -14,13 +14,27 @@ def load(name):
         return json.load(f)["features"]
 
 
-def streets():
-    return [f for f in load("osm_names")
+def line_id(f):
+    c = f["geometry"]["coordinates"]
+    return "%.6f,%.6f,%.6f,%.6f,%d" % (*c[0][:2], *c[-1][:2], len(c))
+
+
+def names(fitted=True):
+    """Named lines from OpenStreetMap, with the town's streets moved onto the photo (fit_streets.py)."""
+    feats = load("osm_names")
+    if fitted and os.path.exists(os.path.join(ROOT, "data", "streets_fitted.geojson")):
+        new = {f["properties"]["of"]: f["geometry"] for f in load("streets_fitted")}
+        feats = [{**f, "geometry": new.get(line_id(f), f["geometry"])} for f in feats]
+    return feats
+
+
+def streets(fitted=True):
+    return [f for f in names(fitted)
             if f["properties"]["kind"] == "street" and STREET.search(f["properties"].get("name") or "")]
 
 
-def mains():
-    return [f for f in load("osm_names") if f["properties"]["kind"] == "main"]
+def mains(fitted=True):
+    return [f for f in names(fitted) if f["properties"]["kind"] == "main"]
 
 
 def roads(more=True):

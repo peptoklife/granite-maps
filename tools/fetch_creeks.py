@@ -43,10 +43,11 @@ def simplify(pts, tol=0.00002):
         a, b = stack.pop()
         (x0, y0), (x1, y1) = pts[a], pts[b]
         dx, dy = x1 - x0, y1 - y0
-        n, best, at = math.hypot(dx, dy), tol, None
+        n, best, at = dx * dx + dy * dy, tol, None
         for i in range(a + 1, b):
             x, y = pts[i][0] - x0, pts[i][1] - y0
-            d = abs(dx * y - dy * x) / n if n else math.hypot(x, y)
+            t = min(1, max(0, (x * dx + y * dy) / n)) if n else 0
+            d = math.hypot(x - t * dx, y - t * dy)
             if d > best:
                 best, at = d, i
         if at:

@@ -106,8 +106,9 @@ def main():
     fs = []
     for f in arcgis(FS, 0.14):
         p = f["properties"]
+        # A maintenance level says how a road is kept up, not that the public may drive it.
         level = str(p.get("oper_maint_level") or "")[:1]
-        fs.append(("unclear" if level == "2" else "open" if level in "345" and level else "other",
+        fs.append(("closed" if level == "1" else "unclear" if level == "2" else "other",
                    p.get("id") or "", f["geometry"]))
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
     osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})

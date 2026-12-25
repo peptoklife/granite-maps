@@ -30,8 +30,8 @@ the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finis
 - `js/legend.js` is the ONE legend: colors and wording for the site and every PDF sheet.
   `tools/make_sheet.py` makes the sheets from it. The owner is approving the Granite 3x3 mile
   satellite sheet as the template: make no other sheet until they have.
-- The satellite photo is the guide. `tools/fit_lots.py` moves the county lot lines in town so the
-  streets run down the gaps between lots, and writes `data/tax_lots_fitted.geojson`, which the
+- The satellite photo is the guide. `tools/fit_streets.py` moves town streets onto the road in the
+  photo; `tools/fit_lots.py` then fits the county lot lines to those streets and to fences, and writes `data/tax_lots_fitted.geojson`, which the
   site and sheets use. `data/tax_lots.geojson` stays as the county made it. Street names sit
   centered on their streets.
 - MapLibre GL JS is vendored at a pinned version (4.7.1) in `vendor/maplibre-gl/`. Label font

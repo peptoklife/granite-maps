@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Granite, Oregon maps</title>
+<meta name="description" content="Free topo and satellite maps around Granite, Oregon: roads, motor vehicle routes, hiking trails, wilderness and property lines, with maps to download for offline use.">
+<meta name="theme-color" content="#1f3a2b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="map-page">
+
+<header class="bar">
+  <h1>Granite, Oregon</h1>
+  <div class="seg" role="group" aria-label="Base map">
+    <button type="button" id="base-topo" aria-pressed="true">Topo</button>
+    <button type="button" id="base-sat" aria-pressed="false">Satellite</button>
+  </div>
+  <a class="bar-link" href="downloads.html">Downloads</a>
+</header>
+
+<main id="map" aria-label="Map of the Granite, Oregon area"></main>
+
+<div class="actions">
+  <button type="button" id="locate" class="pill">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
+    <span id="locate-text">Show my location</span>
+  </button>
+  <button type="button" id="panel-open" class="pill" aria-expanded="false" aria-controls="panel" aria-label="Layers and legend">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+    <span>Layers</span>
+  </button>
+</div>
+
+<p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
+
+<aside id="panel" class="panel" aria-label="Layers and legend" hidden>
+  <div class="panel-head">
+    <h2>Layers and legend</h2>
+    <button type="button" id="panel-close" class="icon-btn" aria-label="Close">✕</button>
+  </div>
+  <div class="panel-body">
+    <p class="hint">Switch a layer on or off. The line samples under each one are the legend. Tap a line or lot on the map for details.</p>
+    <div id="layer-list"></div>
+
+    <h3>Please read</h3>
+    <ul class="notes">
+      <li><strong>Property lines are approximate.</strong> They are not a survey.</li>
+      <li><strong>The Forest Service motor vehicle use maps are the legal authority.</strong> The route data here has no routes for the Whitman or Malheur sides, so a missing route there does not mean open or closed. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.</li>
+      <li><strong>This site needs signal.</strong> For offline use, get a map from <a href="downloads.html">Downloads</a> before you go.</li>
+      <li><strong>Your location stays on your device.</strong> It is not sent anywhere or stored.</li>
+    </ul>
+
+    <h3>Credits</h3>
+    <p class="credits">USFS, USGS, BLM, ODFW, Oregon Explorer / OSIP 2024, Grant and Baker counties, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
+  </div>
+</aside>
+
+<noscript><p class="noscript">This map needs JavaScript. The <a href="downloads.html">downloads page</a> works without it.</p></noscript>
+
+<script src="vendor/maplibre-gl/maplibre-gl.js"></script>
+<script src="js/map.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+# Granite maps: rules for anyone (or any AI) working on this site
+
+A free, public website of maps for about 50 miles in every direction from the town of
+Granite, Oregon. People open it on a phone, see where they are, switch between topo and
+satellite, turn layers on and off, and download maps for offline use. Public service: no ads,
+no charge. This repository is PUBLIC: everything committed here can be read by anyone.
+
+## Privacy (hard rules)
+- The map centers on the TOWN of Granite (the point in `js/map.js`). Never publish the owner's
+  name, any private address or private location, and never label any point as someone's home
+  or cabin. Do not add such a point "just for testing".
+- Never commit `private/`, `maps/` or `PLAN.md`. They exist only on the owner's computer and
+  are in `.gitignore`. Run `git status` before every commit and check nothing from them is staged.
+- Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
+- A visitor's location stays on their device. No analytics, no tracking, no storing or sending
+  of location. `localStorage` holds only the base map and layer switches.
+- New downloadable sheets must be laid out on a grid anchored to the town point, not centered
+  on any private place.
+- Work-log entries here are public too: write "the owner", never a personal name.
+
+## How the site is built
+- Static files only: no build step, no database, no keys, no server code.
+- `index.html` + `js/map.js` + `css/site.css`: the map. `downloads.html`: the offline maps.
+- MapLibre GL JS is vendored at a pinned version (4.7.1) in `vendor/maplibre-gl/`. Label font
+  glyphs are vendored in `vendor/fonts/` (Latin range only).
+- `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
+  files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
+- Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
+  save as static files (GeoJSON, or PMTiles when a layer gets big).
+- Base maps are loaded straight from public servers: USGS National Map topo tiles and Oregon
+  OSIP 2024 one-foot imagery (`exportImage`, small requests only: large ones come back partly
+  black). If OSIP fails, the map falls back to USGS imagery.
+- `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
+  be added there or the browser will block it.
+- The 11 offline PDFs are assets on the GitHub release `maps-v1`, never committed (GitHub
+  blocks files over 100 MB). New sheets go on a new release tag and get linked from
+  `downloads.html` with file size, area covered and type. Every download must be a geotagged
+  PDF or TIFF.
+- Hosting: Vercel, linked to this repo. Every merge to `main` goes live. No custom domain.
+
+## Design rules
+- Phone first. Test at 375 px wide before merging. Touch targets at least 44 px.
+- Uncluttered: icons for food, toilets, campgrounds and so on. Small names set off to the side
+  of a line, never boxes over roads.
+- Hiking-only trails in green, stronger inside wilderness.
+- Property shading very light.
+- Every layer has a switch, and its samples in the panel are the legend. Keep them in step.
+- No live data for now (no live fire, weather or road feeds).
+
+## Warnings the site must always show
+- Property lines are approximate, not a survey.
+- Forest Service motor vehicle use maps are the legal authority. The MVUM data has NO routes
+  for the Whitman or Malheur sides, so a missing route there does not mean open or closed.
+  Whitman Ranger District: 541-523-4476.
+- Hunting layers are for reference; ODFW regulations decide. (When those layers are added.)
+- Old mines are dangerous: stay out. (When that layer is added.)
+- Credits: USFS, USGS, BLM, ODFW, Oregon Explorer / OSIP 2024, Grant and Baker counties,
+  © OpenStreetMap contributors.
+
+## What is done (version 1)
+Topo and satellite base maps, town-centered view, "Show my location", layers and legend panel,
+tap for details, and these layers: roads, MVUM routes with seasons, hiking trails, wilderness,
+property lines. Downloads page with the 11 PDFs. The current layers reach roughly 20 miles
+from town (property lines less).
+
+## Next steps
+1. Remaining layers, one at a time, for the 50 mile box (west -119.42, south 44.08,
+   east -117.42, north 45.54): hunting units and access areas, campgrounds, trailheads,
+   cabins for rent, snowmobile trails, sno-parks, past burns, old mines, BLM land, cell
+   coverage. Also extend roads, trails, MVUM and wilderness to the full box.
+2. New offline sheets, agreed with the owner on 24 Dec 2026. Every area gets both a topo and
+   a satellite version:
+   - Satellite: 3x3 mile sheets at 1 ft detail, 6x6 mile at 2 ft, 12x12 mile at 4 ft.
+   - Topo: 6x6 and 12x12 mile sheets only (topo is line work and stays sharp).
+   - About 95 MB per satellite sheet (an estimate scaled from the first maps, not measured).
+   - Then a tap-a-square download grid on the map.
+   The sheet-making scripts are not in this repo (they stay on the owner's computer), so a
+   cloud session can build the grid and pages but cannot make the PDFs.
+3. Field-test the PDFs in Avenza and NomadTracks: not done yet.
+4. The owner has not picked a site name. The header says "Granite, Oregon" until they do.
+
+## Data sources (checked 24 Dec 2026 unless noted)
+- Satellite: https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP_2024_WM/ImageServer
+- Topo: USGS National Map, https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer
+- Forest Service: https://apps.fs.usda.gov/arcx/rest/services/EDW/ then
+  EDW_InfraRecreationSites_01/MapServer/0, EDW_RecreationOpportunities_01/MapServer/0,
+  EDW_FireOccurrenceAndPerimeter_01/MapServer/10, EDW_TrailNFSPublish_01 (hiking and snow
+  trails), and the MVUM service.
+- Burns: https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/InterAgencyFirePerimeterHistory_All_Years_View/FeatureServer/0
+- BLM land: https://gis.blm.gov/orarcgis/rest/services/Land_Status/BLM_OR_Ownership/MapServer/0 (filter to BLM)
+- Old mines: https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Mineral_Resources_Data_System_MRDS_Compact_Version/FeatureServer
+- Hunting (ODFW): https://nrimp.dfw.state.or.us/arcgis/rest/services/ then
+  ODFW_Admin/WildlifeManagementUnits, ORHAM/ODFW_Eastern_Oregon_Deer_Hunt_Areas,
+  ORHAM/Travel_Management_Areas, ORHAM/Access_and_Habitat_Areas. Granite is in the Desolation
+  unit (#50), deer area EH-01.
+- Tax lots: Grant and Baker county public services. Neither states use terms on its service
+  page (checked 24 Dec 2026); recheck before adding more counties. Never publish owner names.
+- Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
+  Leave a layer out rather than guess.
+
+## Working here
+- Ask the owner one short question at a time, and only for decisions they alone can make.
+- Before going live with a real change, get an outside code review (GPT and Grok via the
+  Second Opinion connector when it is available) and fix what matters.
+- Log each work session. On the owner's own computers follow the global work-log rule. In a
+  cloud session, append one entry to `AI-WORKLOG.md` in this repo, using the format at the top
+  of that file. Remember that file is public.

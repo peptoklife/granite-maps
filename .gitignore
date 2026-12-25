@@ -1,0 +1,8 @@
+private/
+maps/
+PLAN.md
+.DS_Store
+.vercel
+.env*
+node_modules/
+*.tgz

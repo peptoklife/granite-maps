@@ -61,7 +61,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   black). If OSIP fails, the map falls back to USGS imagery.
 - `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
   be added there or the browser will block it.
-- Offline PDFs are assets on the GitHub release `maps-v1` (the four route maps), never committed (GitHub
+- Offline PDFs are assets on the GitHub releases `maps-v1` (the four route maps) and `maps-v2` (Granite 3x3, 6x6
+  and 12x12 satellite sheets, published 25 Dec 2026 with the owner's yes), never committed (GitHub
   blocks files over 100 MB). New sheets go on a new release tag and get linked from
   `downloads.html` with file size, area covered and type. Every download must be a geotagged
   PDF or TIFF.
@@ -165,6 +166,8 @@ from town (property lines less).
   an area lacks; for Granite it never changes the trails already there.
 - After `fetch_roads.py` the lines change, so the photo fit must be run again: `fit_roads.py --miles 3`, then
   `--at` for each of the eight squares around it (east,north in steps of 4828.03 m), then `build_layers.py`.
+  The fit now covers 15 x 15 miles (25 squares, steps -2 to 2). `roads.rejoin()` then joins a cut-off road group
+  to the nearest line within 60 m (never across a creek or lake; over 40 m only along the road's heading).
 - Tax lots: `tools/fetch_lots.py` adds every lot the two counties publish for the layer area (3,154 on
   24 Dec 2026) without touching lots already in the file. The state ORMAP map service refuses direct
   requests (it answers only its own website), so the county services are the source; ORMAP's plat-map

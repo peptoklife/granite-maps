@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 
 import areas
+import fetch_roads
 
 NOTE = "From OpenStreetMap volunteers, not an agency record: it may be out of date. Check before you rely on it."
 KINDS = (   # tag test, icon, what to call one with no name
@@ -36,7 +37,7 @@ def ask(body):
             host = HOSTS[n % len(HOSTS)]
             req = urllib.request.Request(host, urllib.parse.urlencode({"data": q}).encode(),
                                          {"User-Agent": "backroad-country-maps/1.0"})
-            with urllib.request.urlopen(req, timeout=200) as r:
+            with fetch_roads.one_at_a_time(), urllib.request.urlopen(req, timeout=200) as r:
                 d = json.load(r)
             if "error" in d.get("remark", ""):
                 raise RuntimeError(d["remark"])

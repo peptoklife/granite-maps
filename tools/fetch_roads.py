@@ -7,6 +7,7 @@ drive roads, OpenStreetMap tracks. A piece is added only where nothing is drawn 
 
     python3 tools/fetch_roads.py
 """
+import fcntl
 import json
 import math
 import os
@@ -16,6 +17,7 @@ import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 import roads
 
@@ -46,6 +48,16 @@ def get(url, data=None):
     raise SystemExit(f"failed: {err}")
 
 
+@contextmanager
+def one_at_a_time():
+    """Several areas may be fetched at once on one computer: only one of them asks OpenStreetMap at a time."""
+    path = os.path.expanduser("~/.cache/trailcheat")
+    os.makedirs(path, exist_ok=True)
+    with open(os.path.join(path, "overpass.lock"), "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield                                    # closing the file, or the program ending, lets the next one in
+
+
 def overpass(query, tries=12):
     """Ask OpenStreetMap's Overpass server, which is often full: wait and ask again, for up to about 20 minutes."""
     if os.environ.get("OSM") == "skip":      # a first build from agency data alone, while Overpass is down: run again without it
@@ -57,7 +69,8 @@ def overpass(query, tries=12):
             try:
                 req = urllib.request.Request(host, data=urllib.parse.urlencode({"data": query}).encode(),
                                              headers={"User-Agent": "backroad-country-maps/1.0"})
-                d = json.load(urllib.request.urlopen(req, timeout=300))
+                with one_at_a_time():
+                    d = json.load(urllib.request.urlopen(req, timeout=300))
                 if "elements" in d and "remark" not in d:        # a remark means the answer was cut short
                     return d["elements"]
                 err = d.get("remark")

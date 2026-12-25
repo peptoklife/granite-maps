@@ -14,7 +14,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches and
-  the visitor's own markers and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track").
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
@@ -165,6 +165,15 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
   To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
   About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
+- Five tools, added 25 Dec 2026 (the owner picked them): under Tools, and as buttons in every popup (`B.actions` in `js/map.js`: a script adds one with `B.actions.push`).
+  They run off the layer files every area has, so a new area gets them by itself. One bar at the bottom at a time (`B.only(id)`, `B.bars`); the way back, the track and the chosen ride sit in
+  `#top-bars` so the map's own buttons stay free.
+  - `js/ride.js`, "What can I ride today?": MVUM dates by vehicle and day; side-by-side means routes open to all vehicles; BLM trails by `use`; a BLM limit it cannot read is left out, a BLM motor trail with
+    no `use` is dashed. Green is "listed open", never "legal": keep the warnings. A new date or note format in the data must be handled there.
+  - `js/trip.js`: way back (straight line, own GPS watch, kept in `localStorage` as `wayback` and `truck`), share (the visitor's own share sheet or text message, spot after the `#`), climb (whole road or trail
+    joined by name, a measured line, the track, a GPX file; heights averaged over about 300 ft, checked against ski runs with known drops: 2 to 5 percent low).
+  - `js/sun.js`: sun position (matches the astral library within 0.01 degree on four dates), sun times at the pin (hills to 30 km), shade map (hills to 20 km). No trees.
+  - `js/heights.js` reads the 3D view's height tiles on the device, only when climb or sun is opened. Works offline inside a saved area.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch

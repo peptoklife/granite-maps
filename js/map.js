@@ -939,7 +939,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
+  var TAP = ['ski-icon', 'sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'ride-roads', 'ride-trails', 'ride-blm', 'ride-unsure', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line', 'ski-lifts', 'ski-runs',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
@@ -1034,6 +1034,18 @@
   function saveMarks() {
     store.set('markers', JSON.stringify(marks.map(function (m) { return { lat: m.lat, lng: m.lng, name: m.name }; })));
   }
+  // Buttons that other scripts add to every popup (js/trip.js, js/sun.js)
+  function actionButtons(box, about, close) {
+    (window.BCM ? window.BCM.actions : []).forEach(function (a) {
+      if (a.show && !a.show(about())) return;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'copy';
+      b.textContent = a.label;
+      b.addEventListener('click', function () { var c = about(); close(); a.run(c); });
+      box.appendChild(b);
+    });
+  }
   function drawMark(m, open) {
     var text = m.lat.toFixed(6) + ', ' + m.lng.toFixed(6);
     var el = document.createElement('div');
@@ -1059,18 +1071,25 @@
       saveMarks();
     });
     el.appendChild(name); el.appendChild(p); el.appendChild(copyButton(text, p)); el.appendChild(gone);
-    m.pin = new maplibregl.Marker({ color: '#1565c0' }).setLngLat([m.lng, m.lat])
-      .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
+    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: '280px', offset: 30 }).setDOMContent(el);
+    acts.className = 'acts';
+    el.appendChild(acts);
+    pop.on('open', function () {              // filled when opened: the other scripts load after the markers are drawn
+      acts.textContent = '';
+      actionButtons(acts, function () { return { lngLat: new maplibregl.LngLat(m.lng, m.lat), name: m.name }; }, function () { pop.remove(); });
+    });
+    m.pin = new maplibregl.Marker({ color: '#1565c0' }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map);
     m.pin.getElement().setAttribute('aria-label', 'Your marker');
     if (open) m.pin.togglePopup();
   }
   marks.forEach(function (m) { drawMark(m, false); });
-  function addMark(lngLat) {
-    if (marks.length >= 200) { showToast('200 markers is the most this map keeps. Remove one first.', true); return; }
-    var m = { lat: +lngLat.lat.toFixed(6), lng: +lngLat.lng.toFixed(6), name: '' };
+  function addMark(lngLat, name, quiet) {
+    if (marks.length >= 200) { showToast('200 markers is the most this map keeps. Remove one first.', true); return null; }
+    var m = { lat: +lngLat.lat.toFixed(6), lng: +lngLat.lng.toFixed(6), name: name || '' };
     marks.push(m);
     saveMarks();
-    drawMark(m, true);
+    drawMark(m, !quiet);
+    return m;
   }
 
   // One popup for a tap, a right-click or a press and hold: what is here, its GPS coordinates
@@ -1112,7 +1131,7 @@
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
   function coords(lngLat, point) {
-    if (window.BCM && window.BCM.measuring) return;      // the measuring line has the taps
+    if (window.BCM && (window.BCM.measuring || window.BCM.busy)) return;      // the measuring line, or sun and shade, has the taps
     if (standing() && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
@@ -1123,21 +1142,24 @@
     p.className = 'coords';
     p.textContent = text;
     var b = copyButton(text, p);
-    el.appendChild(h); el.appendChild(p); el.appendChild(b);
+    var acts = document.createElement('div');
+    acts.className = 'acts';
+    el.appendChild(h); el.appendChild(p); el.appendChild(acts); acts.appendChild(b);
     var drop = document.createElement('button');
     drop.type = 'button';
-    drop.className = 'copy plain';
-    drop.textContent = 'Drop a marker here';
+    drop.className = 'copy';
+    drop.textContent = 'Drop a marker';
     drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
-    el.appendChild(drop);
+    acts.appendChild(drop);
     if (window.BCM && window.BCM.stand) {
       var look = document.createElement('button');
       look.type = 'button';
       look.className = 'copy';
       look.textContent = 'Stand here and look around';
       look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
-      el.appendChild(look);
+      acts.appendChild(look);
     }
+    actionButtons(acts, function () { return { lngLat: lngLat, name: '', source: el._source, props: el._props || {} }; }, function () { if (spot) spot.remove(); });
     SKI.forEach(function (s) {
       if (el.getAttribute('data-ski') !== s.id && (lngLat.lng < s.box[0] || lngLat.lng > s.box[2] || lngLat.lat < s.box[1] || lngLat.lat > s.box[3])) return;
       var a = document.createElement('a');
@@ -1176,7 +1198,7 @@
     all.textContent = 'All maps';
     box.appendChild(all);
     if (spot) spot.remove();
-    spot = new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
+    spot = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
     el.scrollTop = 0;       // MapLibre focuses the first button, which would scroll the title out of sight
     if (standing()) return;
     // A tall popup: slide the map so all of it shows, clear of the header and the buttons.
@@ -1223,6 +1245,7 @@
     }
     var node = describe(top, land);
     var src = top.layer.source;
+    if (node) { node._source = src; node._props = top.properties; }
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
       // a road, trail or creek: also say whose land it crosses at this spot
       var wild = has('wild-fill');
@@ -1476,6 +1499,15 @@
 
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   window.BCM = {
+    embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
+    src: src, held: function (name) { return held[name] && held[name].features; },
+    letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },
+    // One bar at the bottom at a time. The way back is only put aside, and comes back when the other bar closes.
+    only: function (id) {
+      var bars = this.bars;
+      Object.keys(bars).forEach(function (k) { if (k !== id) bars[k].hide(); });
+      if (!id && bars.way) bars.way.back();
+    },
     map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
     fill: fill, inArea: inArea, closeSpot: function () { if (spot) spot.remove(); },

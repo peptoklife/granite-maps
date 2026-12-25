@@ -135,9 +135,49 @@ button { font: inherit; color: inherit; }
 .tool-links { list-style: none; margin: 0; padding: 0; }
 .tool-links a { display: flex; align-items: center; min-height: 44px; }
 .measure-bar { padding: 12px 14px; }
-.track-bar { z-index: 5; bottom: auto; top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 8px); right: calc(58px + var(--safe-r)); }
-.track-bar p { font-size: 13.5px; font-weight: 500; }
+.top-bars {
+  position: fixed; z-index: 5; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  left: calc(10px + var(--safe-l)); right: calc(58px + var(--safe-r)); top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 8px); max-width: 400px;
+}
+.measure-bar.top-bar { position: static; margin: 0; width: 100%; max-width: none; pointer-events: auto; padding: 10px 12px; }
+#track-bar p { font-size: 13.5px; font-weight: 500; }
+#ride-bar:not(.top-bar) #ride-short { display: none; }
+.standing .top-bars { display: none; }
 .measure-bar p { margin: 0 0 10px; font-weight: 600; }
+/* Way back, share, climb, sun and shade, ride today */
+.measure-bar { max-height: 70vh; max-height: 70dvh; overflow-y: auto; }
+.measure-bar .bar-small { font-size: 13px; font-weight: 400; color: #55605a; line-height: 1.35; }
+.way-row { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.way-row svg { flex: none; }
+.way-row p { margin: 0 0 3px; }
+#way-out { font-size: 18px; }
+.tool-row input[type=date], .ride-day input {
+  min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px;
+}
+.tool-btn { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: var(--brand); color: var(--brand-ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+.tool-row button[aria-pressed=true] { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.climb-chart { display: block; width: 100%; height: auto; margin: 0 0 8px; touch-action: none; cursor: crosshair; }
+.climb-chart text { font-size: 11.5px; fill: #55605a; }
+.climb-chart .grid { stroke: #dfe5dc; stroke-width: 1; }
+.climb-chart .ground { fill: #2a78d6; fill-opacity: 0.14; }
+.climb-chart .top { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linejoin: round; }
+.climb-chart .cursor { stroke: #22302a; stroke-width: 1; }
+.climb-chart circle { fill: #2a78d6; stroke: #fff; stroke-width: 2; }
+.climb-dot { width: 16px; height: 16px; border-radius: 50%; background: #2a78d6; border: 3px solid #fff; box-shadow: 0 0 0 1.5px #22302a; }
+.sun-time { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-weight: 600; }
+.sun-time span { flex: none; min-width: 76px; font-variant-numeric: tabular-nums; }
+.sun-time input { flex: 1; min-width: 0; height: 44px; accent-color: #e08a00; }
+.measure-bar .sun-note { margin: 10px 0 0; }
+.ride-kinds { display: grid; grid-template-columns: 1fr 1fr; }
+.ride-day { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-weight: 600; }
+.ride-key { list-style: none; margin: 0 0 8px; padding: 0; font-size: 14px; }
+.ride-key li { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+.ride-key li[hidden] { display: none; }
+.ride-key i { flex: none; width: 40px; height: 6px; border-radius: 3px; background: #00a651; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.2px #9aa59d; }
+.ride-key .k-unsure { background: repeating-linear-gradient(90deg, #e8b500 0 9px, #2b2118 9px 14px); box-shadow: 0 0 0 1.5px #2b2118; }
+/* The buttons in a popup, two to a row */
+.pop .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 4px; }
+.pop .acts:empty { display: none; }
 .share-link { font-size: 12px; overflow-wrap: anywhere; margin: 8px 0 4px; color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -180,6 +220,8 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--ink, #22302a); background: #fff; color: inherit; font: inherit; font-weight: 600;
 }
 .pop a.ski { display: flex; width: fit-content; align-items: center; margin: 8px 0; text-decoration: none; background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+
+.pop .acts .copy { margin: 0; min-width: 0; padding: 4px 8px; font-size: 13px; line-height: 1.2; }
 
 /* ---- Layers and legend panel: bottom sheet on phones, side panel on wide screens ---- */
 .panel {

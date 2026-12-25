@@ -60,6 +60,14 @@
     <button type="button" id="tools-close" class="icon-btn" aria-label="Close tools">✕</button>
   </div>
   <div class="tools-body">
+    <h3>Out there</h3>
+    <div class="tool-row">
+      <button type="button" id="tool-ride">What can I ride today?</button>
+      <button type="button" id="tool-truck">Mark my truck or camp</button>
+      <button type="button" id="tool-back">Way back</button>
+      <button type="button" id="tool-share">Share where I am</button>
+      <button type="button" id="tool-sun">Sun and shade</button>
+    </div>
     <h3>Set the layers for</h3>
     <div class="tool-row">
       <button type="button" id="preset-rider">Riding</button>
@@ -70,10 +78,12 @@
     </div>
     <h3>Track and measure</h3>
     <div class="tool-row"><button type="button" id="tool-track">Record my track</button><button type="button" id="tool-measure">Measure a distance</button></div>
+    <p class="hint">How much does it climb? Tap a road or trail on the map, or measure a line, then “How much it climbs”.</p>
     <h3>GPX files</h3>
     <div class="tool-row">
       <button type="button" id="tool-gpx-out">Save my markers</button>
       <button type="button" id="tool-gpx-in">Show a GPX file</button>
+      <button type="button" id="tool-gpx-climb" hidden>How much it climbs</button>
       <button type="button" id="tool-gpx-clear" hidden>Clear the GPX file</button>
       <input type="file" id="tool-gpx-file" hidden aria-label="GPX file">
     </div>
@@ -90,13 +100,27 @@
   </div>
 </section>
 
-<div id="track-bar" class="measure-bar track-bar" role="region" aria-label="Your track" hidden>
+<div id="top-bars" class="top-bars">
+<div id="track-bar" class="measure-bar top-bar" role="region" aria-label="Your track" hidden>
   <p id="track-out">No track yet.</p>
   <div class="tool-row">
     <button type="button" id="track-stop">Stop</button>
     <button type="button" id="track-save">Save GPX</button>
+    <button type="button" id="track-climb">Climb</button>
     <button type="button" id="track-delete">Delete</button>
   </div>
+</div>
+<div id="way-bar" class="measure-bar top-bar" role="region" aria-label="Way back" hidden>
+  <div class="way-row">
+    <svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fff" stroke="currentColor" stroke-width="1.6"/><path id="way-needle" d="M24 5 35 40 24 33 13 40z" fill="#d7263d" visibility="hidden"/></svg>
+    <div><p id="way-out">Finding you…</p><p id="way-sub" class="bar-small"></p></div>
+  </div>
+  <div class="tool-row">
+    <button type="button" id="way-go" hidden>Carry on</button>
+    <button type="button" id="way-compass" hidden>Point with my phone</button>
+    <button type="button" id="way-stop">Stop</button>
+  </div>
+</div>
 </div>
 
 <div id="measure-bar" class="measure-bar" role="region" aria-label="Measure a distance" hidden>
@@ -104,7 +128,67 @@
   <div class="tool-row">
     <button type="button" id="measure-undo">Undo</button>
     <button type="button" id="measure-clear">Clear</button>
+    <button type="button" id="measure-climb">Climb</button>
     <button type="button" id="measure-done">Done</button>
+  </div>
+</div>
+
+<div id="share-bar" class="measure-bar" role="region" aria-label="Share where I am" hidden>
+  <p id="share-out"></p>
+  <p class="bar-small">Only the person you send it to gets it. With no data signal, a text message can still get through.</p>
+  <div class="tool-row">
+    <a class="tool-btn" id="share-text" href="sms:">Text message</a>
+    <button type="button" id="share-send">Share…</button>
+    <button type="button" id="share-copy">Copy</button>
+    <button type="button" id="share-close">Close</button>
+  </div>
+</div>
+
+<div id="climb-bar" class="measure-bar" role="region" aria-label="How much it climbs" hidden>
+  <p id="climb-out" role="status" aria-live="polite"></p>
+  <svg id="climb-chart" class="climb-chart" viewBox="0 0 420 132" role="img" tabindex="0" aria-label="Height along the route"></svg>
+  <p id="climb-read" class="bar-small"></p>
+  <p class="bar-small">Heights in feet, approximate. Short steep pitches, road cuts and washouts are missed.</p>
+  <div class="tool-row">
+    <button type="button" id="climb-turn">Other direction</button>
+    <button type="button" id="climb-close">Close</button>
+  </div>
+</div>
+
+<div id="sun-bar" class="measure-bar" role="region" aria-label="Sun and shade" hidden>
+  <p id="sun-out"></p>
+  <p id="sun-sub" class="bar-small"></p>
+  <label class="sun-time"><span id="sun-clock"></span><input type="range" id="sun-time" min="0" max="1430" step="10" value="720" aria-label="Time of day"></label>
+  <div class="tool-row">
+    <input type="date" id="sun-day" aria-label="Day">
+    <button type="button" id="sun-now">Now</button>
+    <button type="button" id="sun-close">Close</button>
+  </div>
+  <p id="sun-note" class="bar-small sun-note"></p>
+</div>
+
+<div id="ride-bar" class="measure-bar" role="region" aria-label="What can I ride today" hidden>
+  <p id="ride-out" role="status" aria-live="polite">What are you riding?</p>
+  <div id="ride-pick">
+    <div class="tool-row ride-kinds">
+      <button type="button" data-ride="motorcycle" aria-pressed="false">Dirt bike</button>
+      <button type="button" data-ride="atv" aria-pressed="false">ATV, 50 in or less</button>
+      <button type="button" data-ride="utv" aria-pressed="false">Side-by-side</button>
+      <button type="button" data-ride="car" aria-pressed="false">Jeep or truck</button>
+    </div>
+    <label class="ride-day">Day <input type="date" id="ride-day"></label>
+  </div>
+  <div id="ride-legend" hidden>
+    <ul class="ride-key">
+      <li><i class="k-open"></i>Listed open to it that day</li>
+      <li id="ride-unsure-key"><i class="k-unsure"></i>BLM motor trail, machine not listed</li>
+    </ul>
+    <p class="bar-small" id="ride-short">Records only: signs, closure orders and snow decide.</p>
+    <p class="bar-small" id="ride-words">From Forest Service and BLM records. No green does not mean closed: the Whitman and Malheur forests publish no routes. Fire closures, snow and new orders are not shown. The motor vehicle use map and posted signs decide.</p>
+  </div>
+  <div class="tool-row">
+    <button type="button" id="ride-change" hidden>Change</button>
+    <button type="button" id="ride-close">Close</button>
   </div>
 </div>
 
@@ -130,6 +214,9 @@
       <li><strong>This map needs signal, unless you save an area first.</strong> Tools, then “Save this area for offline”, keeps up to 12 × 12 miles in this browser: the map, its layers and 3D. The saved satellite pictures are softer than the live ones. A browser can clear what it saved: for a trip that matters, also carry a PDF from <a href="downloads.html">Downloads</a>.</li>
       <li><strong>Saved areas stay on your device.</strong> They are kept in this browser only, until you delete them there or the browser clears them. While an area is being saved, its pictures come from USGS and Amazon’s public data server, which can see which area you chose.</li>
       <li><strong>“Stand here and look around” is a guide, not proof.</strong> Tap a spot and choose it to see the hills from there, at their real height, as if from about 16 feet up. Drag to turn; on a phone it can turn with you. Trees and buildings are left out, small rises can be missing, and only summits named on this map get a name. Do not find your way by it alone, or judge from it whether ground is safe.</li>
+      <li><strong>“Way back” points in a straight line.</strong> It is not a route: cliffs, creeks and private land can be in between, and a phone can be off by hundreds of feet under trees or in a canyon. Carry a paper map and a compass.</li>
+      <li><strong>“What can I ride today?” shows records, not today’s conditions.</strong> It goes by the dates and vehicle kinds the Forest Service and BLM publish. The current motor vehicle use map, closure orders and signs decide.</li>
+      <li><strong>“Sun and shade” and “How much it climbs” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>
       <li><strong>Your markers stay on your device.</strong> Press and hold (or right-click) a spot and choose “Drop a marker here”. Markers are saved in this browser only: they are not sent anywhere and are not on your other devices.</li>
       <li><strong>Your location stays on your device.</strong> It is never sent to us. If you tap “Record my track”, the track is saved in this browser only, until you delete it. Map pictures load from USGS and State of Oregon servers, which can see which area of the map is being viewed. In 3D, the heights load from Amazon’s public data server, which can see it too; nothing is asked of it until you switch 3D on.</li>
     </ul>
@@ -149,5 +236,9 @@
 <script src="js/compass.js"></script>
 <script src="js/offline.js"></script>
 <script src="js/stand.js"></script>
+<script src="js/heights.js"></script>
+<script src="js/trip.js"></script>
+<script src="js/sun.js"></script>
+<script src="js/ride.js"></script>
 </body>
 </html>

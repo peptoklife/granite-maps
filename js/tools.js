@@ -15,6 +15,7 @@
     open.setAttribute('aria-expanded', on ? 'true' : 'false');
     if (on) $('tools-close').focus();
   }
+  B.tools = show;
   open.addEventListener('click', function () { show(sheet.hidden); });
   $('tools-close').addEventListener('click', function () { show(false); open.focus(); });
   sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape') { show(false); open.focus(); } });
@@ -50,6 +51,7 @@
     var x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
     return (Math.atan2(y, x) / r + 360) % 360;
   }
+  B.math = { metres: metres, bearing: bearing };
   function draw() {
     var src = map.getSource('measure');
     var data = { type: 'FeatureCollection', features: pts.map(function (p) { return { type: 'Feature', geometry: { type: 'Point', coordinates: p }, properties: {} }; }) };
@@ -63,7 +65,10 @@
     out.textContent = (miles < 0.2 ? Math.round(m * 3.28084) + ' ft' : miles.toFixed(2) + ' mi') + ' (' +
       (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km') + '), straight lines. Last leg heads ' + Math.round(last) + '° true.';
   }
+  B.lines.measure = function () { return pts; };
+  B.bars.measure = { hide: function () { if (measuring) setMeasuring(false); } };
   function setMeasuring(on) {
+    if (on) B.only('measure');
     measuring = on;
     B.measuring = on;            // map.js leaves taps alone while this is set
     bar.hidden = !on;
@@ -89,7 +94,7 @@
   });
   $('measure-undo').addEventListener('click', function () { pts.pop(); draw(); });
   $('measure-clear').addEventListener('click', function () { pts = []; draw(); });
-  $('measure-done').addEventListener('click', function () { setMeasuring(false); open.focus(); });
+  $('measure-done').addEventListener('click', function () { B.only(); open.focus(); });
 
   // ---- GPX out: the visitor's own markers -------------------------------------
   function esc(s) { return String(s == null ? '' : s).replace(/[<>&"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -123,6 +128,7 @@
       return Array.isArray(s) && s.every(function (p) { return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]); });
     });
   } catch (e) { trk.segs = []; }
+  B.lines.track = function () { return trk.segs.filter(function (s) { return s.length > 1; }).map(function (s) { return s.map(function (p) { return [p[0], p[1]]; }); }); };
   function count() { return trk.segs.reduce(function (n, s) { return n + s.length; }, 0); }
   function saveTrack() {
     if (store('track', JSON.stringify(trk.segs))) trk.held = 0;
@@ -213,7 +219,8 @@
   if (count()) drawTrack();
 
   // ---- GPX in: show a track or waypoints from another app, on this device only --
-  var file = $('tool-gpx-file');
+  var file = $('tool-gpx-file'), shownLines = [];
+  B.lines.gpx = function () { return shownLines; };
   $('tool-gpx-in').addEventListener('click', function () { file.click(); });
   file.addEventListener('change', function () {
     var f = file.files && file.files[0];
@@ -256,6 +263,8 @@
           paint: { 'text-color': '#581c87', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
       }
       $('tool-gpx-clear').hidden = false;
+      shownLines = feats.filter(function (f) { return f.geometry.type === 'LineString'; }).map(function (f) { return f.geometry.coordinates; });
+      $('tool-gpx-climb').hidden = !shownLines.length;
       map.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: 60, maxZoom: 15 });
       show(false);
       B.toast('Showing ' + f.name.slice(0, 40) + ' in purple. It stays on this device and is gone when you close the page.');
@@ -266,6 +275,7 @@
   });
   $('tool-gpx-clear').addEventListener('click', function () {
     if (map.getSource('gpx')) map.getSource('gpx').setData({ type: 'FeatureCollection', features: [] });
-    $('tool-gpx-clear').hidden = true;
+    $('tool-gpx-clear').hidden = $('tool-gpx-climb').hidden = true;
+    shownLines = [];
   });
 })();

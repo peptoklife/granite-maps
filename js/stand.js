@@ -358,6 +358,7 @@
   }
 
   function stand(lngLat) {
+    B.only('stand');                       // the bars at the bottom would be in the way
     if (!B.inArea(lngLat)) { B.toast('That spot is outside the area this map covers.', true); return; }
     var c = MC.fromLngLat(lngLat), first = !on;
     if (first) {
@@ -402,6 +403,7 @@
   }
   // Put everything back. 3D itself is the caller's: leave() ends or restores it, and js/map3d.js calls this when 3D goes off.
   function undo() {
+    setTimeout(function () { B.only(); }, 0);
     on = arriving = following = false;
     drag = null;
     clearTimeout(timer);

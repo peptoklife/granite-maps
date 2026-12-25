@@ -135,6 +135,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);
   fit it again if the site grows past that box or when the 2030 model is out.
+- Saving an area for offline (`js/offline.js`, `sw.js`, 25 Dec 2026): Tools, "Save this area for offline", 3, 6 or 12 miles square, on the device only.
+  Saved: USGS topo and imagery to zoom 16, 3D heights, the areas' layer files and the site's own files. Not saved: OSIP (its service states no
+  license and has tile export off; the state's terms were not found: ask the Oregon GEO office before changing this) and NAIP Plus (its server refuses bursts). Limits: 6,500 pictures an area, 5 areas,
+  4 requests at a time, 25 a second. The worker is registered only when someone saves and goes when the last area is deleted. Site files come
+  from the network first; the saved copy is the fallback, renewed at each visit with signal. The copy takes the files named in the HTML
+  (`script`, `link`, `img`): a file that only a script loads must be added to `copySite()`. NEVER delete `sw.js` from the site (browsers would keep
+  the old worker): to switch it off everywhere set `KILL` in it and publish. A new map picture server must be added to `kindOf()` in `sw.js`.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch

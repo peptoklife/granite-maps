@@ -50,6 +50,7 @@
 
   // For the compass button: north up again, and straight down (or tilted again), all without leaving 3D.
   B.view3d = {
+    heights: DEM,        // for js/offline.js, which saves them
     on: function () { return on; },
     northUp: function () { map.easeTo({ bearing: 0, duration: 500 }, QUIET); },
     birdsEye: function () {

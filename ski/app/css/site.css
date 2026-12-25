@@ -105,3 +105,11 @@ ol.way li>span{flex:1;min-width:0}ol.way small{display:block;color:var(--muted);
 .maplibregl-popup-close-button{width:44px;height:44px;font-size:24px}
 #toast{position:fixed;z-index:7;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90%;background:#18222b;color:#fff;padding:10px 16px;border-radius:8px}
 noscript .warn{position:fixed;top:120px;left:16px;right:16px}
+/* European ratings: round marks, red for intermediate, purple lifts (map-maker RATING='eu') */
+[data-rating=eu]{--red:#e3000f;--lift:#800d8f}
+.dot.red,.fill.red{background:#e3000f;fill:#e3000f}.profile.red{fill:#e3000f}.core.red{stroke:#e3000f}.arr.red{fill:#e3000f}
+[data-rating=eu] .dot.blue,[data-rating=eu] .dot.black{border-radius:50%;transform:none}
+.dot.route{border-radius:3px;transform:rotate(45deg) scale(.75);background:#e3000f;border-color:#ffc800}.fill.route,.profile.route{fill:#ffc800}
+.case.route{stroke:#ffc800}.core.route{stroke:#e3000f;stroke-dasharray:7 5}.arr.route{fill:#e3000f}
+@media(max-width:900px){[data-rating=eu] .maplibregl-ctrl-bottom-left{bottom:42px}}
+[data-rating=eu] .core.park,[data-rating=eu] .arr.park{stroke-dasharray:none}[data-rating=eu] .core.park{stroke:var(--park)}[data-rating=eu] .arr.park{fill:var(--park);stroke:#fff}

@@ -2,10 +2,9 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var WORD = { green: 'green', blue: 'blue', black: 'black', expert: 'expert only' };
-  var LEVEL = ['', 'green', 'blue', 'black', 'expert'];
+  var W = window.SkiWords, LEVEL = W.level, far = W.way;
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
-  function far(m) { var ft = m * 3.28084; return ft < 1000 ? Math.max(10, Math.round(ft / 10) * 10) + ' ft' : (ft / 5280).toFixed(1) + ' mi'; }
+  function word(c) { return c === 'expert' ? 'expert only' : c; }
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   window.SkiExtras = function (o) {
@@ -71,7 +70,7 @@
 
     /* ---------- directions */
     var from = $('from'), to = $('to'), level = $('level'), out = $('steps'), pins = [], goals = {}, starts = {}, ticket = 0;
-    var reached = {};
+    var reached = {}, LEVELKEY = W.eu ? 'level-eu' : 'level';          // the same number is a different color elsewhere
     (function () {              // everything that can be reached from some lift or lodge
       var todo = net.lifts.map(function (L) { return L.bottom; });
       while (todo.length) { var u = todo.pop(); if (reached[u]) continue; reached[u] = true; net.edges[u].forEach(function (e) { todo.push(e.to); }); }
@@ -123,9 +122,9 @@
       group(to, 'Lodges and food', pl); group(to, 'Lifts', lb.filter(function (x) { return goals[x[0]]; }));
       group(to, 'Runs', rl.filter(function (x) { return goals[x[0]]; }));
       var has = {}; net.runs.forEach(function (r) { has[r.f.properties.color] = true; });
-      [['1', 'Green only'], ['2', 'Up to blue'], ['3', 'Up to black'], ['4', 'Any run']].forEach(function (x) { if (x[0] === '4' || has[LEVEL[x[0]]]) level.appendChild(new Option(x[1], x[0])); });
-      var keep; try { keep = localStorage.getItem('level'); } catch (e) { /* private mode */ }
-      level.value = keep || '2'; if (!level.value) level.selectedIndex = level.options.length - 1;
+      (W.eu ? [['1', 'Blue only'], ['2', 'Up to red'], ['3', 'Up to black']] : [['1', 'Green only'], ['2', 'Up to blue'], ['3', 'Up to black'], ['4', 'Any run']]).forEach(function (x) { if (x[0] === '4' || has[LEVEL[x[0]]]) level.appendChild(new Option(x[1], x[0])); });
+      var keep; try { keep = localStorage.getItem(LEVELKEY); } catch (e) { /* private mode */ }
+      level.value = keep || (W.eu ? '1' : '2'); if (!level.value) level.selectedIndex = level.options.length - 1;
     })();
 
     function key(source, f) {
@@ -145,7 +144,7 @@
 
     function plan() {
       var mine = ++ticket;
-      try { localStorage.setItem('level', level.value); } catch (e) { /* private mode */ }
+      try { localStorage.setItem(LEVELKEY, level.value); } catch (e) { /* private mode */ }
       if (!from.value || !to.value) { say(to.value ? 'Now choose where you are starting.' : 'Choose a start and where to go.'); return; }
       if (from.value !== 'me') { draw(starts[from.value].map(function (i) { return { i: i, cost: 0 }; })); return; }
       say('Finding you…');
@@ -169,16 +168,16 @@
       }
       if (!r.path.length) { out.appendChild(el('p', 'You are already there.')); return; }
       var skis = 0, lifts = 0, hard = 0;
-      r.steps.forEach(function (x) { if (x.kind === 'run') { skis += x.m; hard = Math.max(hard, R.RANK[x.color]); } if (x.kind === 'lift') lifts++; });
+      r.steps.forEach(function (x) { if (x.kind === 'run') { skis += x.m; hard = Math.max(hard, net.RANK[x.color]); } if (x.kind === 'lift') lifts++; });
       if (hard > max) {
-        out.appendChild(el('p', 'There is no way on ' + (max === 1 ? 'green runs' : LEVEL[max] + ' or easier runs') + ' alone. ' + (harder ? 'This one has' : 'The easiest one has') + ' ' + (hard === 4 ? 'an expert' : 'a ' + LEVEL[hard]) + ' run.', 'warn'));
+        out.appendChild(el('p', 'There is no way on ' + (max === 1 ? LEVEL[1] + ' runs' : LEVEL[max] + ' or easier runs') + ' alone. ' + (harder ? 'This one has' : 'The easiest one has') + ' ' + (hard === 4 ? 'an expert' : 'a ' + LEVEL[hard]) + ' run.', 'warn'));
         if (!harder) {                 // never lead anyone onto a harder run than they asked for without a yes
           var yes = el('button', 'Show the harder way'); yes.type = 'button';
           yes.addEventListener('click', function () { draw(s, mine, true); }); out.appendChild(yes);
           out.appendChild(el('p', 'Or ask a lift operator. Some lifts can take you back down.', 'fine')); return;
         }
       }
-      out.appendChild(el('p', [skis ? far(skis) + ' of skiing' : '', lifts ? lifts + (lifts === 1 ? ' lift' : ' lifts') : '', hard ? 'hardest part: ' + WORD[LEVEL[hard]] : ''].filter(Boolean).join(', '), 'sum'));
+      out.appendChild(el('p', [skis ? far(skis) + ' of skiing' : '', lifts ? lifts + (lifts === 1 ? ' lift' : ' lifts') : '', hard ? 'hardest part: ' + word(LEVEL[hard]) : ''].filter(Boolean).join(', '), 'sum'));
       var ol = el('ol', '', 'way');
       var first = mine && s.filter(function (q) { return q.i === r.start; })[0];
       if (first && first.m > 25) { var l0 = el('li'), t0 = el('span'); l0.appendChild(el('i', '', 'dot walk')); t0.appendChild(el('strong', 'Get to the start of the pink line')); t0.appendChild(el('small', 'about ' + far(first.m) + ' from you')); l0.appendChild(t0); ol.appendChild(l0); }
@@ -186,12 +185,12 @@
         var li = el('li'), p = x.f && x.f.properties, t = el('span');
         if (x.kind === 'lift') {
           var im = el('img'); im.src = '/ski/app/img/' + p.sign + '.svg'; im.alt = ''; im.width = im.height = 28; li.appendChild(im);
-          t.appendChild(el('strong', 'Ride ' + p.name)); t.appendChild(el('small', p.type));
+          t.appendChild(el('strong', 'Ride ' + p.name + (x.down > 5 ? ' down' : ''))); t.appendChild(el('small', p.type));
         } else if (x.kind === 'walk') {
           li.appendChild(el('i', '', 'dot walk')); t.appendChild(el('strong', 'Skate or walk about ' + far(x.m))); if (x.m > 40) t.appendChild(el('small', 'not a marked run: look for the way across'));
         } else {
           li.appendChild(el('i', '', 'dot ' + x.color)); t.appendChild(el('strong', p.name ? 'Ski ' + p.name : 'Ski the joining run'));
-          t.appendChild(el('small', WORD[x.color] + ', ' + far(x.m) + (x.down > 3 ? ', drops ' + (Math.round(x.down * 3.28084 / 10) * 10).toLocaleString('en-US') + ' ft' : ', nearly flat')));
+          t.appendChild(el('small', word(x.color) + ', ' + far(x.m) + (x.down > 3 ? ', drops ' + W.ten(x.down) : ', nearly flat')));
         }
         li.appendChild(t);
         if (x.f) {

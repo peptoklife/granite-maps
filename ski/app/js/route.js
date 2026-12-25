@@ -4,6 +4,8 @@
   var RANK = { green: 1, blue: 2, black: 3, expert: 4 };
   var SPEED = { green: 5, blue: 5.5, black: 4, expert: 2.5 };           // metres a second, only used to compare ways
   var EXTRA = { green: 1, blue: 1.1, black: 1.4, expert: 2 };            // lean to the easier of two similar ways
+  // European ratings. A ski route is not in the list: it is not groomed, so nobody is ever sent there.
+  var EU = { RANK: { blue: 1, red: 2, black: 3 }, SPEED: { blue: 5, red: 5.5, black: 4 }, EXTRA: { blue: 1, red: 1.1, black: 1.4 } };
   var STEP = 20;                                                        // metres between points where a run can be joined
 
   var STEEP = 0.45;                                                     // no short cut off the runs is steeper than about 24 degrees
@@ -19,6 +21,7 @@
   }
 
   function build(data) {
+    var eu = data.runs.rating === 'eu', rank = eu ? EU.RANK : RANK, speed = eu ? EU.SPEED : SPEED, extra = eu ? EU.EXTRA : EXTRA;
     var nodes = [], edges = [], back = [], index = {}, runNodes = [], lifts = [], runs = [], places = [];
     function node(c) {
       var k = c[0].toFixed(6) + ',' + c[1].toFixed(6);
@@ -30,7 +33,7 @@
 
     data.runs.features.forEach(function (f) {
       var p = f.properties, c = f.geometry.coordinates;
-      if (!p.on_resort_map || !RANK[p.color]) return;                   // off the resort's map, or a terrain park: never sent there
+      if (!p.on_resort_map || !rank[p.color]) return;                   // off the resort's map, or a terrain park: never sent there
       var ids = [node(c[0])], flat = p.drop_ft < 16 && p.length_ft < 650;
       for (var i = 1; i < c.length; i++) {
         var a = c[i - 1], b = c[i], n = Math.ceil(metres(a, b) / STEP);
@@ -40,7 +43,7 @@
         }
       }
       for (i = 1; i < ids.length; i++) {
-        var m = metres(nodes[ids[i - 1]], nodes[ids[i]]), e = { m: m, cost: m / SPEED[p.color] * EXTRA[p.color], kind: 'run', f: f };
+        var m = metres(nodes[ids[i - 1]], nodes[ids[i]]), e = { m: m, cost: m / speed[p.color] * extra[p.color], kind: 'run', f: f };
         link(ids[i - 1], ids[i], e);
         if (flat) link(ids[i], ids[i - 1], { m: m, cost: m, kind: 'run', f: f });
       }
@@ -69,6 +72,11 @@
       link(L.bottom, L.top, { m: m, cost: m / liftSpeed(f.properties.type) + 150, kind: 'lift', f: f });
       near(c[0], 90, 8, true).forEach(function (q) { link(q.i, L.bottom, { m: q.m, cost: q.cost, kind: 'walk' }); });
       near(c[c.length - 1], 90, 4, false).forEach(function (q) { link(L.top, q.i, { m: q.m, cost: q.cost, kind: 'walk' }); });
+      if (f.properties.both_ways) {                                     // a gondola that joins two areas, ridden down as well
+        link(L.top, L.bottom, { m: m, cost: m / liftSpeed(f.properties.type) + 150, kind: 'lift', f: f });
+        near(c[c.length - 1], 90, 8, true).forEach(function (q) { link(q.i, L.top, { m: q.m, cost: q.cost, kind: 'walk' }); });
+        near(c[0], 90, 4, false).forEach(function (q) { link(L.bottom, q.i, { m: q.m, cost: q.cost, kind: 'walk' }); });
+      }
       lifts.push(L);
     });
     lifts.forEach(function (a) {
@@ -92,7 +100,7 @@
       });
       places.push(P);
     });
-    return { nodes: nodes, edges: edges, runs: runs, lifts: lifts, places: places, onRun: onRun };
+    return { nodes: nodes, edges: edges, runs: runs, lifts: lifts, places: places, onRun: onRun, RANK: rank, top: eu ? 3 : 4 };
   }
 
   /* where a person can start from: points close by that are not uphill */
@@ -136,7 +144,7 @@
       if (goal[u]) { hit = u; break; }
       net.edges[u].forEach(function (e) {
         if (e.f && avoid && avoid[keyOf(e.f)]) return;
-        if (e.kind === 'run' && RANK[e.f.properties.color] > max) return;
+        if (e.kind === 'run' && net.RANK[e.f.properties.color] > max) return;
         var d = q[0] + e.cost;
         if (dist[e.to] === undefined || d < dist[e.to]) { dist[e.to] = d; prev[e.to] = { from: u, e: e }; push(d, e.to); }
       });
@@ -148,6 +156,7 @@
   }
   function keyOf(f) { var p = f.properties; return p.name ? (p.type ? 'L' : 'R') + p.name : 'R#' + p.osm_id; }
 
+  function liftLine(f, from) { var c = f.geometry.coordinates; return (metres(from, c[0]) <= metres(from, c[c.length - 1]) ? c : c.slice().reverse()).slice(1); }
   function stepsOf(net, path) {
     var out = [];
     path.forEach(function (x) {
@@ -157,8 +166,8 @@
         out.push(last);
       }
       last.m += x.e.m; last.down += a[2] - b[2]; 
-      last.coords = last.coords.concat(x.e.kind === 'lift' ? x.e.f.geometry.coordinates.slice(1) : [b]);
-      if (x.e.kind === 'run' && RANK[x.e.f.properties.color] > (RANK[last.color] || 0)) last.color = x.e.f.properties.color;
+      last.coords = last.coords.concat(x.e.kind === 'lift' ? liftLine(x.e.f, a) : [b]);
+      if (x.e.kind === 'run' && net.RANK[x.e.f.properties.color] > (net.RANK[last.color] || 0)) last.color = x.e.f.properties.color;
     });
     // A few metres of an unnamed joining piece is not worth a line of its own.
     return out.filter(function (s) { s.show = s.kind === 'lift' || s.m >= (s.kind === 'walk' ? 25 : s.f.properties.name ? 25 : 60); return true; });
@@ -166,7 +175,7 @@
 
   /* the asked-for way, or else the easiest way that exists */
   function best(net, starts, goals, max, avoid) {
-    for (var k = max; k <= 4; k++) { var r = find(net, starts, goals, k, avoid); if (r) { r.max = k; return r; } }
+    for (var k = max; k <= net.top; k++) { var r = find(net, starts, goals, k, avoid); if (r) { r.max = k; return r; } }
     return null;
   }
   /* The longest way from a lift top down to a lift, without riding or walking. max: hardest color allowed. */
@@ -180,7 +189,7 @@
       var b = null;
       net.edges[u].forEach(function (e) {
         if (e.kind === 'lift') return;
-        if (e.kind === 'run' && (RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2)) return;
+        if (e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2)) return;
         if (e.kind === 'walk') {
           if (ends[e.to]) { if (!b) b = { m: 0, e: e }; return; }
           if (e.m > 30) return;

@@ -65,6 +65,7 @@ def main():
     shutil.copytree(os.path.join(src, "vendor", "fonts"), os.path.join(app, "fonts"))
     shutil.copytree(os.path.join(src, "img"), os.path.join(app, "img"), ignore=shutil.ignore_patterns("favicon.svg", "icon-*"))
     write(read(src, "js/route.js"), app, "js/route.js")
+    write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1)), app, "js/extras.js")
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2)), app, "js/explore.js")
     write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1)), app, "js/map.js")
@@ -134,6 +135,13 @@ def main():
         new = [{"type": "Feature", "properties": {**{p: f["properties"][p] for p in props if f["properties"].get(p)}, "resort": name},
                 "geometry": {"type": f["geometry"]["type"], "coordinates": [c[:2] for c in f["geometry"]["coordinates"]]}} for f in feats]
         write(json.dumps({"type": "FeatureCollection", "features": [f for f in old if f["properties"]["resort"] != name] + new}), path)
+
+    # Every script and style a ski page asks for must be here: also in the pages brought in before, which share the code
+    for d in sorted(os.listdir(os.path.join(ROOT, "ski"))):
+        if os.path.exists(os.path.join(ROOT, "ski", d, "index.html")):
+            for u in re.findall(r'(?:src|href)="(/ski/app/[^"]+|/vendor/[^"]+)"', read(ROOT, "ski", d, "index.html")):
+                if not os.path.exists(os.path.join(ROOT, u.lstrip("/"))):
+                    raise SystemExit(f"{u} is missing: ski/{d} needs it")
 
     # Nothing private, nothing left pointing at the old addresses
     size = 0

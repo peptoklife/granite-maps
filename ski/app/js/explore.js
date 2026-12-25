@@ -2,16 +2,13 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var WORD = { green: 'Easiest', blue: 'More difficult', black: 'Most difficult', expert: 'Expert only', park: 'Terrain park' };
+  var W = window.SkiWords, WORD = W.rating, far = W.far, clock = W.clock;
   var MONTH = ['December', 'January', 'February', 'March'];
   var FACE = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
   var SLOPE = ['#fff0b8', '#ffb23e', '#e0521b', '#6d0f2b'];
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var CAME = /[#&]v=/.test(location.hash);          // opened from a shared link, before the map writes its own place there
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
-  function num(n) { return n.toLocaleString('en-US'); }
-  function far(ft) { return ft < 1000 ? num(ft) + ' ft' : (ft / 5280).toFixed(ft < 5280 ? 2 : 1) + ' mi'; }
-  function clock(h) { var m = h % 1 ? ':30' : '', k = Math.floor(h); return (k > 12 ? k - 12 : k) + m + (k < 12 ? ' am' : ' pm'); }
 
   /* ---------- trees: one small fir drawn many times. Each number set is east, north, ground, height. */
   function trees(base, about, tall) {
@@ -191,8 +188,10 @@
       if (at && !CAME) look(info[at].way.map(function (id) { return byId[id]; })); else if (!CAME) home(0); else if (map.getPitch() < 5) map.jumpTo({ pitch: 58 });
     }).catch(function (e) { console.error(e); o.toast('The 3D view could not load. The flat map still works.'); });
     function home(ms) {
-      var c = map.cameraForBounds(o.boundsOf(o.data.runs.features.concat(o.data.lifts.features)), { padding: 24 });
-      fly({ center: c.center, zoom: is3d ? c.zoom - 0.08 : c.zoom, pitch: is3d ? 58 : 0, bearing: is3d ? +$('map').dataset.turn || 0 : 0, duration: calm ? 0 : ms }, (is3d ? 45 : 0) + (innerWidth > 900 ? 35 : 0));          // clear of the tools at the bottom
+      var c = map.cameraForBounds(o.boundsOf(o.data.runs.features.concat(o.data.lifts.features)), { padding: 24 }), turn = is3d ? +$('map').dataset.turn || 0 : 0;
+      // Seen at an angle a wide ski area needs more room from side to side.
+      var fit = Math.min(c.zoom, map.cameraForBounds(o.boundsOf(o.data.runs.features.concat(o.data.lifts.features)), { padding: 24, bearing: turn }).zoom + 0.35);
+      fly({ center: c.center, zoom: is3d ? fit - 0.08 : c.zoom, pitch: is3d ? 58 : 0, bearing: turn, duration: calm ? 0 : ms }, (is3d ? 45 : 0) + (innerWidth > 900 ? 35 : 0));          // clear of the tools at the bottom
     }
     $('go-3d').addEventListener('click', function () { if (!hasDem) { o.toast('The 3D view is still loading.'); return; } tilt(!is3d); });
     $('home').addEventListener('click', function () { home(700); });
@@ -202,13 +201,13 @@
       color = kind;
       [['by-rating', 'rating'], ['by-steep', 'steep']].forEach(function (b) { $(b[0]).setAttribute('aria-pressed', String(b[1] === kind)); });
       $('key-rating').hidden = kind !== 'rating'; $('key-steep').hidden = $('mini').hidden = kind !== 'steep';
-      if (map.getLayer('steep')) { map.setLayoutProperty('steep', 'visibility', kind === 'steep' ? 'visible' : 'none'); map.setPaintProperty('runs-case', 'line-color', kind === 'steep' ? '#2a1408' : ['match', ['get', 'color'], 'expert', '#111111', '#ffffff']); }
+      if (map.getLayer('steep')) { map.setLayoutProperty('steep', 'visibility', kind === 'steep' ? 'visible' : 'none'); map.setPaintProperty('runs-case', 'line-color', kind === 'steep' ? '#2a1408' : ['match', ['get', 'color'], 'expert', '#111111', 'route', '#ffd600', '#ffffff']); }
     }
     $('by-rating').addEventListener('click', function () { paint('rating'); });
     $('by-steep').addEventListener('click', function () { if (map.getLayer('steep')) paint('steep'); else o.toast('The steepness colors are still loading.'); });
     // Finer lines than the flat map site: in 3D the runs sit close together.
     var wide = function (k) { return ['interpolate', ['linear'], ['zoom'], 12, 0.95 * k, 14, 1.9 * k, 17, 4.2 * k]; }, round = { 'line-cap': 'round', 'line-join': 'round' };
-    [['runs-case', 1.75], ['runs', 1], ['runs-dash', 1], ['lifts-case', 1.9], ['lifts', 1.15], ['way-edge', 4.6], ['way', 3.7]].forEach(function (x) { map.setPaintProperty(x[0], 'line-width', wide(x[1])); });
+    [['runs-case', 1.75], ['runs', 1], ['runs-dash', 1], ['runs-route', 1], ['lifts-case', 1.9], ['lifts', 1.15], ['way-edge', 4.6], ['way', 3.7]].forEach(function (x) { if (map.getLayer(x[0])) map.setPaintProperty(x[0], 'line-width', wide(x[1])); });
     map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'pick-edge', type: 'line', source: 'pick', layout: round, paint: { 'line-color': '#003b46', 'line-width': wide(4.4) } }, 'runs-case');
     map.addLayer({ id: 'pick', type: 'line', source: 'pick', layout: round, paint: { 'line-color': '#19e3ff', 'line-width': wide(3.5) } }, 'runs-case');
@@ -219,7 +218,7 @@
 
     get('peaks').then(function (g) {
       map.addSource('peaks', { type: 'geojson', data: g });
-      map.addLayer({ id: 'peaks', type: 'symbol', source: 'peaks', layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['number-format', ['get', 'ft'], { locale: 'en-US' }], ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'bottom', 'text-offset': [0, -1.6] }, paint: { 'text-color': '#0d2233', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+      map.addLayer({ id: 'peaks', type: 'symbol', source: 'peaks', layout: { 'text-field': ['concat', ['get', 'name'], '\n', ['number-format', ['get', W.eu ? 'm' : 'ft'], { locale: 'en-US' }], W.eu ? ' m' : ' ft'], 'text-font': ['Noto Sans Regular'], 'text-size': 13, 'text-anchor': 'bottom', 'text-offset': [0, -1.6] }, paint: { 'text-color': '#0d2233', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
     }).catch(function (e) { console.error(e); });
 
     /* ---------- lists */
@@ -247,7 +246,7 @@
       $('count').textContent = L.length + ' of ' + names.length + ' named runs';
       L.forEach(function (n) {
         var r = info[n], side = el('span', '', 'side'); side.appendChild(el('b', r.max + '°')); side.appendChild(el('small', 'steepest'));
-        ul.appendChild(row(el('i', '', 'dot ' + r.c), (stars[n] ? '★ ' : '') + n, num(r.drop) + ' ft drop, ' + far(r.ft) + (r.off ? ". Not on the resort's map" : ''), side, function () { run(n); }));
+        ul.appendChild(row(el('i', '', 'dot ' + r.c), (stars[n] ? '★ ' : '') + n, W.high(r.drop) + ' drop, ' + far(r.ft) + (r.off ? ". Not on the resort's map" : ''), side, function () { run(n); }));
       });
       if (!L.length) ul.appendChild(el('li', want.star ? 'No saved runs yet. Open a run and tap Save run.' : 'No runs match.'));
       document.querySelectorAll('#steeps button').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.dataset.s === want.s)); });
@@ -259,7 +258,7 @@
         b.appendChild(el('i', '', 'sl s' + s)); b.appendChild(el('b', t)); b.appendChild(el('small', k + (k === 1 ? ' run' : ' runs')));
         b.addEventListener('click', function () { want.s = want.s === s ? null : s; list(); }); $('steeps').appendChild(b);
       });
-      ['green', 'blue', 'black', 'expert', 'park'].forEach(function (c) {
+      W.order.forEach(function (c) {
         var k = names.filter(function (n) { return info[n].c === c; }).length; if (!k) return;
         var b = el('button', '', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', WORD[c] + ', ' + k + ' runs'); b.appendChild(el('i', '', 'dot ' + c)); b.appendChild(el('span', String(k)));
         b.addEventListener('click', function () { if (want.c[c]) delete want.c[c]; else want.c[c] = true; b.setAttribute('aria-pressed', String(!!want.c[c])); list(); }); $('chips').appendChild(b);
@@ -273,9 +272,9 @@
     /* ---------- one run */
     var at = null;
     function sunText(s) {
-      if (!s) return 'Mostly in shade from 8 am to 4:30 pm.';
+      if (!s) return 'Mostly in shade from ' + clock(8) + ' to ' + clock(16.5) + '.';
       if (s[0] <= 8 && s[1] >= 16.5) return 'Mostly in the sun all ski day.';
-      return 'Mostly in the sun from ' + (s[0] <= 8 ? 'opening' : 'about ' + clock(s[0])) + (s[1] >= 16.5 ? ' until at least 4:30 pm.' : ' to about ' + clock(s[1]) + '.');
+      return 'Mostly in the sun from ' + (s[0] <= 8 ? 'opening' : 'about ' + clock(s[0])) + (s[1] >= 16.5 ? ' until at least ' + clock(16.5) + '.' : ' to about ' + clock(s[1]) + '.');
     }
     function stat(k, v) { var d = el('div'); d.appendChild(el('dt', k)); d.appendChild(el('dd', v)); return d; }
     function pick(ids) { map.getSource('pick').setData({ type: 'FeatureCollection', features: ids.map(function (i) { return byId[i]; }) }); }
@@ -286,19 +285,20 @@
       var h = el('h2'); h.appendChild(el('i', '', 'dot ' + r.c)); h.appendChild(el('span', n)); box.appendChild(h);
       var harder = r.ids.some(function (id) { return byId[id].properties.harder; });
       box.appendChild(el('p', WORD[r.c] + (r.mixed ? '. Parts of it are easier.' : '') + (harder ? ". The resort's own sources disagree, so the harder rating is shown." : '')));
+      if (r.c === 'route') box.appendChild(el('p', 'Ski route: marked, but not groomed. Expect moguls, deep snow and uneven ground, and do not count on it being patrolled. For experienced skiers only. Check that it is open. Directions never use ski routes.', 'warn'));
       if (r.off) box.appendChild(el('p', "Not on the resort's map. It may not be marked, open or patrolled. Ask ski patrol first.", 'warn'));
       var g = document.createElementNS(NS, 'svg'), q = document.createElementNS(NS, 'path'), hi = Math.max.apply(null, r.h), d = 'M0 74';
       r.h.forEach(function (v, k) { d += 'L' + (k / (r.h.length - 1) * 320).toFixed(1) + ' ' + (70 - v / Math.max(30, hi) * 64).toFixed(1); });
       g.setAttribute('viewBox', '0 0 320 74'); g.setAttribute('class', 'profile big ' + r.c); g.setAttribute('preserveAspectRatio', 'none'); g.setAttribute('aria-hidden', 'true'); q.setAttribute('d', d + 'L320 74Z'); g.appendChild(q); box.appendChild(g);
-      var ends = el('p', '', 'ends2'); ends.appendChild(el('span', 'Top ' + num(r.top) + ' ft')); ends.appendChild(el('span', 'Bottom ' + num(r.low) + ' ft')); box.appendChild(ends);
+      var ends = el('p', '', 'ends2'); ends.appendChild(el('span', 'Top ' + W.high(r.top))); ends.appendChild(el('span', 'Bottom ' + W.high(r.low))); box.appendChild(ends);
       var dl = el('dl', '', 'facts three');
-      [['Drop', num(r.drop) + ' ft'], ['Length', far(r.ft)], ['Average', r.avg + '°'], ['Steepest 100 ft', r.max + '°'], ['Steepest 300 ft', r.long + '°'], ['Faces', r.face ? FACE[r.face].charAt(0).toUpperCase() + FACE[r.face].slice(1) : 'Mixed']].forEach(function (x) { dl.appendChild(stat(x[0], x[1])); }); box.appendChild(dl);
+      [['Drop', W.high(r.drop)], ['Length', far(r.ft)], ['Average', r.avg + '°'], ['Steepest ' + (W.eu ? '30 m' : '100 ft'), r.max + '°'], ['Steepest ' + (W.eu ? '90 m' : '300 ft'), r.long + '°'], ['Faces', r.face ? FACE[r.face].charAt(0).toUpperCase() + FACE[r.face].slice(1) : 'Mixed']].forEach(function (x) { dl.appendChild(stat(x[0], x[1])); }); box.appendChild(dl);
       if (r.ids.length > r.way.length) box.appendChild(el('p', 'This run is mapped in ' + r.ids.length + ' pieces. Drop and length are for the longest way down.', 'fine'));
       box.appendChild(el('h3', 'Sun'));
       var lab = el('label', 'Month '), sel = el('select'), out = el('p'), now = new Date().getMonth(); lab.appendChild(sel);
       MONTH.forEach(function (m, k) { sel.appendChild(new Option(m, k)); }); sel.value = now === 0 ? 1 : now === 1 ? 2 : now >= 2 && now <= 4 ? 3 : 0;
       var say = function () { out.textContent = sunText(r.sun[+sel.value]); }; sel.addEventListener('change', say); say(); box.appendChild(lab); box.appendChild(out);
-      box.appendChild(el('p', 'Around the 20th of the month, on a clear day. Counts hills within about 7 miles, not trees.', 'fine'));
+      box.appendChild(el('p', 'Around the 20th of the month, on a clear day. Counts hills within about ' + (W.eu ? '12 km' : '7 miles') + ', not trees.', 'fine'));
       var acts = el('div', '', 'btns'), f = byId[r.way[0]];
       if (r.c !== 'park' && o.extras.canReach('runs', f)) { var b = el('button', 'Directions here', 'btn main'); b.type = 'button'; b.addEventListener('click', function () { o.extras.goTo('runs', f); }); acts.appendChild(b); }
       var st = el('button', '', 'btn'); st.type = 'button';
@@ -310,7 +310,7 @@
         [['‹ Previous', -1], ['Next ›', 1]].forEach(function (x) { var y = el('button', x[0], 'btn'); y.type = 'button'; y.addEventListener('click', function () { run(L[(i + x[1] + L.length) % L.length]); }); nav.appendChild(y); });
         nav.insertBefore(el('span', (i + 1) + ' of ' + L.length), nav.lastChild); box.appendChild(nav);
       }
-      box.appendChild(el('p', 'Steepness is measured along the line of the run from USGS elevation. It does not know about bumps, ice or trees. It is our own number, not a rating by the resort.', 'fine'));
+      box.appendChild(el('p', 'Steepness is measured along the line of the run from ' + W.heights + ' elevation. It does not know about bumps, ice or trees. It is our own number, not a rating by the resort.', 'fine'));
       pick(r.ids); o.sheet('run', true); $('run').scrollTop = 0; look(r.way.map(function (id) { return byId[id]; }));
       return true;
     }
@@ -335,27 +335,27 @@
     function show(s, f) { if (innerWidth <= 900) o.sheet(null, true); gone(); o.go(byName(s, f)); }
     o.data.lifts.features.forEach(function (f) {
       var p = f.properties, im = el('img'); im.src = '/ski/app/img/' + p.sign + '.svg'; im.alt = ''; im.width = im.height = 30;
-      $('lifts-list').appendChild(row(im, p.name, p.type + '. Bottom ' + num(p.bottom_ft) + ' ft, top ' + num(p.top_ft) + ' ft', null, function () { show('lifts', f); }));
+      $('lifts-list').appendChild(row(im, p.name, p.type + '. Bottom ' + W.high(p.bottom_ft) + ', top ' + W.high(p.top_ft) + (p.both_ways ? '. Ridden both ways' : ''), null, function () { show('lifts', f); }));
     });
     o.data.places.features.forEach(function (f) {
       var p = f.properties, i = el('span', '', 'icons'), what = [];
-      [['food', p.food, 'Food'], ['restroom', p.restrooms, 'restrooms'], ['patrol', p.patrol, 'Ski Patrol']].forEach(function (x) { if (!x[1]) return; var im = el('img'); im.src = '/ski/app/img/' + x[0] + '.svg'; im.alt = ''; im.width = im.height = 26; i.appendChild(im); what.push(x[2]); });
+      [['food', p.food, 'Food'], ['restroom', p.restrooms, 'restrooms'], ['patrol', p.patrol, W.patrol]].forEach(function (x) { if (!x[1]) return; var im = el('img'); im.src = '/ski/app/img/' + x[0] + '.svg'; im.alt = ''; im.width = im.height = 26; i.appendChild(im); what.push(x[2]); });
       var t = what.join(' and '); t = t.charAt(0).toUpperCase() + t.slice(1);
       $('places-list').appendChild(row(i, p.name, t + (p.approximate ? '. This spot is approximate' : ''), null, function () { show('places', f); }));
     });
     setTimeout(function () {
       var net = R.build(o.data), ul = $('ways-list'), seen = {};
-      var LV = ['', 'green', 'blue', 'black', 'expert'], lastDrop = 0;
-      [['Longest found on green runs', R.longestDown(net, 1), 1], ['Longest found up to blue', R.longestDown(net, 2), 2], ['Longest found up to black', R.longestDown(net, 3), 3], ['Biggest drop, blue or easier', R.biggestDrop(net, 2), 2], ['Biggest drop, any run', R.biggestDrop(net, 4), 4]].forEach(function (x) {
+      var LV = W.level, lastDrop = 0;
+      [['Longest found on ' + LV[1] + ' runs', R.longestDown(net, 1), 1], ['Longest found up to ' + LV[2], R.longestDown(net, 2), 2], ['Longest found up to black', R.longestDown(net, 3), 3], ['Biggest drop, ' + LV[2] + ' or easier', R.biggestDrop(net, 2), 2], ['Biggest drop, any run', R.biggestDrop(net, net.top), net.top]].forEach(function (x) {
         var r = x[1]; if (!r) return;
         var m = 0, hard = 0, steps = r.steps.filter(function (s) { return s.kind === 'run' && s.show; }), key = r.path.map(function (p) { return p.to; }).join();
-        r.steps.forEach(function (s) { if (s.kind === 'run') { m += s.m; hard = Math.max(hard, R.RANK[s.color]); } });
+        r.steps.forEach(function (s) { if (s.kind === 'run') { m += s.m; hard = Math.max(hard, net.RANK[s.color]); } });
         if (!m || seen[key]) return; seen[key] = true;
-        var side = el('span', '', 'side'), drop = Math.round((net.nodes[r.path[0].from][2] - net.nodes[r.end][2]) * 3.28084 / 10) * 10, big = /drop/.test(x[0]);
-        if (big && drop <= lastDrop) return;
-        if (big) lastDrop = drop;
-        side.appendChild(el('b', big ? num(drop) + ' ft' : far(Math.round(m * 3.28084)))); side.appendChild(el('small', big ? far(Math.round(m * 3.28084)) : num(drop) + ' ft drop'));
-        var via = steps.map(function (s) { return s.f.properties.name; }).filter(function (n, i, a) { return n && n !== a[i - 1]; });
+        var side = el('span', '', 'side'), drop = net.nodes[r.path[0].from][2] - net.nodes[r.end][2], round = Math.round(drop * 3.28084 / 10) * 10, big = /drop/.test(x[0]);
+        if (big && round <= lastDrop) return;
+        if (big) lastDrop = round;
+        side.appendChild(el('b', big ? W.ten(drop) : far(Math.round(m * 3.28084)))); side.appendChild(el('small', big ? far(Math.round(m * 3.28084)) : W.ten(drop) + ' drop'));
+        var via = steps.map(function (s) { return s.f.properties.name; }).filter(Boolean).filter(function (n, i, a) { return n !== a[i - 1]; });
         ul.appendChild(row(el('i', '', 'dot ' + LV[hard]), x[0], 'From the top of ' + r.lift.f.properties.name + ': ' + via.join(', then '), side, function () {
           gone(); $('clear').click();          // directions asked for earlier must not stay on the map
           var F = r.steps.filter(function (s) { return s.coords.length > 1; }).map(function (s) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: s.coords } }; });

@@ -3,9 +3,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var box = $('map'), base = box.dataset.base;
   var FONT = ['Noto Sans Regular'];
-  var COLOR = { green: '#13a04a', blue: '#1f5fe0', black: '#111111', expert: '#f2c400', park: '#f08a0c', lift: '#d5101f' };
+  var COLOR = { green: '#13a04a', blue: '#1f5fe0', black: '#111111', expert: '#f2c400', park: '#f08a0c', red: '#d5101f', route: '#d5101f', lift: window.SkiWords.lift.line };
+  var W = window.SkiWords;
   var TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/';
-  var CREDIT = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, USGS / USDA NAIP';
+  var CREDIT = box.dataset.credit || '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, USGS / USDA NAIP';
   var toastTimer;
 
   function toast(text, stay) {
@@ -106,11 +107,11 @@
       pitchWithRotate: threeD, maxPitch: threeD ? 70 : 0, touchPitch: threeD, attributionControl: false,
       style: {
         version: 8, glyphs: location.origin + '/ski/app/fonts/{fontstack}/{range}.pbf',
-        sources: { far: { type: 'raster', tiles: [TILES + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 }, photo: own('photo'), topo: own('topo'), ground: src({ type: 'FeatureCollection', features: [] }), runs: src(data.runs), areas: src(data.areas),
+        sources: { far: tiles.far ? Object.assign(own('far'), { bounds: tiles.farBounds }) : { type: 'raster', tiles: [TILES + 'USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: 16 }, photo: own('photo'), topo: own('topo'), ground: src({ type: 'FeatureCollection', features: [] }), runs: src(data.runs), areas: src(data.areas),
           lifts: src(data.lifts), places: src(data.places), ends: src({ type: 'FeatureCollection', features: ends }) },
         layers: [
           { id: 'bg', type: 'background', paint: { 'background-color': '#f2f5f6' } },
-          { id: 'far', type: 'raster', source: 'far', layout: show('photo'), paint: { 'raster-saturation': 0.1, 'raster-brightness-min': 0.48, 'raster-contrast': 0.1 } },
+          { id: 'far', type: 'raster', source: 'far', layout: show('photo'), paint: tiles.far ? {} : { 'raster-saturation': 0.1, 'raster-brightness-min': 0.48, 'raster-contrast': 0.1 } },
           { id: 'photo', type: 'raster', source: 'photo', layout: show('photo') },
           { id: 'topo', type: 'raster', source: 'topo', layout: show('topo') }
         ]
@@ -122,7 +123,7 @@
     geo.on('error', function (e) { toast(e.code === 1 ? 'Location is turned off for this site.' : 'Your location could not be found.'); });
     geo.on('outofmaxbounds', function () { toast('You are outside this map.'); });
     map.addControl(geo, 'top-right');
-    map.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 100 }), 'bottom-left');
+    map.addControl(new maplibregl.ScaleControl({ unit: W.eu ? 'metric' : 'imperial', maxWidth: 100 }), 'bottom-left');
 
     var tileWarned = false;
     map.on('error', function (e) {
@@ -133,7 +134,7 @@
 
     // style.load, not load: load waits for the photo, and on a weak signal the runs must not wait for it.
     map.once('style.load', function () {
-      Object.keys(COLOR).forEach(function (k) { map.addImage('arrow-' + k, arrow(COLOR[k], k === 'expert' ? '#111' : '#fff'), { pixelRatio: 2 }); });
+      Object.keys(COLOR).forEach(function (k) { map.addImage('arrow-' + k, arrow(COLOR[k], k === 'expert' ? '#111' : k === 'route' ? '#ffd600' : '#fff'), { pixelRatio: 2 }); });
       data.places.features.forEach(function (f) {
         var id = f.properties.icon, ks = id.split('-');
         if (!map.hasImage(id)) map.addImage(id, canvas(48 * ks.length + 4 * (ks.length - 1), 48, function (g) {
@@ -145,9 +146,9 @@
         map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 0, 0, 48, 48); }), { pixelRatio: 2 });
       });
       var round = { 'line-cap': 'round', 'line-join': 'round' };
-      var color = ['match', ['get', 'color'], 'green', COLOR.green, 'blue', COLOR.blue, 'expert', COLOR.expert, 'park', COLOR.park, COLOR.black];
+      var color = ['match', ['get', 'color'], 'green', COLOR.green, 'blue', COLOR.blue, 'expert', COLOR.expert, 'park', COLOR.park, 'red', COLOR.red, 'route', COLOR.route, COLOR.black];
       var wide = function (k) { return ['interpolate', ['linear'], ['zoom'], 12, 1.4 * k, 14, 3 * k, 17, 6 * k]; };
-      var on = ['==', ['get', 'on_resort_map'], true], off = ['!=', ['get', 'on_resort_map'], true];
+      var on = ['all', ['==', ['get', 'on_resort_map'], true], ['!=', ['get', 'color'], 'route']], off = ['!=', ['get', 'on_resort_map'], true];
       // Names sit beside the line with a thin outline: no boxes over runs.
       var name = function (field, size, away) {
         return { 'symbol-placement': 'line', 'text-field': field, 'text-font': FONT, 'text-size': size, 'text-offset': [0, away],
@@ -163,15 +164,16 @@
       map.addLayer({ id: 'roads', type: 'line', source: 'ground', filter: isK('road'), layout: Object.assign({}, round, show('topo')), paint: { 'line-color': '#e3e6e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.7, 17, 6.5] } });
       map.addLayer({ id: 'buildings', type: 'fill', source: 'ground', minzoom: 13, filter: isK('building'), layout: show('topo'), paint: { 'fill-color': '#e0b85a', 'fill-outline-color': '#6b4a14' } });
       map.addLayer({ id: 'contour-names', type: 'symbol', source: 'ground', minzoom: 13.5, filter: isK('major'),
-        layout: Object.assign({ 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': ['concat', ['number-format', ['get', 'ft'], { locale: 'en-US' }], ' ft'], 'text-font': FONT, 'text-size': 11 }, show('topo')), paint: { 'text-color': '#7a5a36', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
+        layout: Object.assign({ 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': ['concat', ['number-format', ['get', W.eu ? 'm' : 'ft'], { locale: 'en-US' }], W.eu ? ' m' : ' ft'], 'text-font': FONT, 'text-size': 11 }, show('topo')), paint: { 'text-color': '#7a5a36', 'text-halo-color': '#fff', 'text-halo-width': 1.4 } });
       map.addSource('way', src({ type: 'FeatureCollection', features: [] }));
       map.addLayer({ id: 'areas', type: 'fill', source: 'areas', paint: { 'fill-color': ['match', ['get', 'color'], 'park', '#ffb347', '#5980bf'], 'fill-opacity': 0.14 } });
       map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': ['match', ['get', 'color'], 'park', '#e88410', '#4d6ba6'], 'line-width': 1.2, 'line-dasharray': [3, 2] } });
       map.addLayer({ id: 'way-edge', type: 'line', source: 'way', layout: round, paint: { 'line-color': '#5b0f7a', 'line-width': wide(4.6) } });
       map.addLayer({ id: 'way', type: 'line', source: 'way', layout: round, paint: { 'line-color': '#ff5cf4', 'line-width': wide(3.7) } });
-      map.addLayer({ id: 'runs-case', type: 'line', source: 'runs', layout: round, paint: { 'line-color': ['match', ['get', 'color'], 'expert', '#111111', '#ffffff'], 'line-width': wide(1.7) } });
+      map.addLayer({ id: 'runs-case', type: 'line', source: 'runs', layout: round, paint: { 'line-color': ['match', ['get', 'color'], 'expert', '#111111', 'route', '#ffd600', '#ffffff'], 'line-width': wide(1.7) } });
       map.addLayer({ id: 'runs', type: 'line', source: 'runs', filter: on, layout: round, paint: { 'line-color': color, 'line-width': wide(1) } });
       map.addLayer({ id: 'runs-dash', type: 'line', source: 'runs', filter: off, paint: { 'line-color': color, 'line-width': wide(1), 'line-dasharray': [2, 1.5] } });
+      if (W.eu) map.addLayer({ id: 'runs-route', type: 'line', source: 'runs', filter: ['all', ['==', ['get', 'on_resort_map'], true], ['==', ['get', 'color'], 'route']], paint: { 'line-color': color, 'line-width': wide(1), 'line-dasharray': [3, 1.6] } });
       map.addLayer({ id: 'lifts-case', type: 'line', source: 'lifts', layout: round, paint: { 'line-color': '#fff', 'line-width': wide(2.1) } });
       map.addLayer({ id: 'lifts', type: 'line', source: 'lifts', layout: round, paint: { 'line-color': COLOR.lift, 'line-width': wide(1.3) } });
       map.addLayer({ id: 'hit', type: 'line', source: 'runs', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 26 } });
@@ -185,9 +187,9 @@
       // Later layers get label room first, so the order below is areas, runs, lifts, places.
       map.addLayer({ id: 'area-names', type: 'symbol', source: 'areas', minzoom: 15, layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12 }, paint: Object.assign({ 'text-color': '#5b3a00' }, halo) });
       map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs', minzoom: 13.5, filter: ['!=', ['get', 'name'], null],
-        layout: name(['get', 'name'], ['interpolate', ['linear'], ['zoom'], 13.5, 10, 17, 14], 1.1), paint: Object.assign({ 'text-color': '#111' }, halo) });
+        layout: name(W.eu ? ['coalesce', ['get', 'label'], ['get', 'name']] : ['get', 'name'], ['interpolate', ['linear'], ['zoom'], 13.5, 10, 17, 14], 1.1), paint: Object.assign({ 'text-color': '#111' }, halo) });
       map.addLayer({ id: 'lift-names', type: 'symbol', source: 'lifts', minzoom: 12,
-        layout: name(['concat', ['get', 'name'], ', ', ['get', 'short']], ['interpolate', ['linear'], ['zoom'], 12, 10, 17, 15], -1.2), paint: Object.assign({ 'text-color': '#a80010' }, halo) });
+        layout: name(['concat', ['get', 'name'], ', ', ['get', 'short']], ['interpolate', ['linear'], ['zoom'], 12, 10, 17, 15], -1.2), paint: Object.assign({ 'text-color': W.lift.text }, halo) });
       map.addLayer({ id: 'lift-signs', type: 'symbol', source: 'lifts', minzoom: 12.5,
         layout: { 'symbol-placement': 'line-center', 'icon-image': ['step', ['zoom'], ['case', ['!=', ['get', 'seats'], null], ['get', 'sign'], ''], 15.5, ['get', 'sign']], 'icon-rotation-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap': ['step', ['zoom'], false, 13.5, true] } });
       map.addLayer({ id: 'ends', type: 'circle', source: 'ends', minzoom: 13,
@@ -240,7 +242,7 @@
     function show1(at, source, f) { if (!(explore && source === 'runs' && explore.run(f.properties.name))) popup(at, source, f); }
     function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
     function lines(source, p) {
-      if (source === 'lifts') return [p.type, 'Bottom ' + p.bottom_ft.toLocaleString('en-US') + ' ft, top ' + p.top_ft.toLocaleString('en-US') + ' ft'];
+      if (source === 'lifts') return [p.type, 'Bottom ' + W.high(p.bottom_ft) + ', top ' + W.high(p.top_ft)];
       if (source === 'places') {
         var t = [[p.food && 'Food', p.restrooms && 'restrooms'].filter(Boolean).join(' and ')].filter(Boolean).map(cap);
         if (p.approximate) t.push('This spot is approximate.');
@@ -249,7 +251,8 @@
       }
       var out = [cap(p.difficulty)];
       if (source === 'runs') {
-        out.push('This piece: ' + p.length_ft.toLocaleString('en-US') + ' ft long, drops ' + p.drop_ft.toLocaleString('en-US') + ' ft');
+        out.push('This piece: ' + W.high(p.length_ft) + ' long, drops ' + W.high(p.drop_ft));
+        if (p.color === 'route') out.push('Not groomed. For experienced skiers only.');
         if (!p.on_resort_map) out.push("Not on the resort's map.");
       }
       if (p.harder) out.push("The resort's own sources disagree. The harder rating is shown.");
@@ -302,7 +305,7 @@
           byKey[k].features.push(f);
         });
       });
-      var plain = function (s) { return s.toLowerCase().replace(/[^a-z0-9]/g, ''); };
+      var plain = function (s) { return (W.eu ? s.replace(/ß/g, 'ss').normalize('NFD') : s).toLowerCase().replace(/[^a-z0-9]/g, ''); };
       $('q').addEventListener('input', function () {
         var q = plain($('q').value), ul = $('hits');
         ul.textContent = '';
@@ -312,7 +315,7 @@
         found.forEach(function (i) {
           var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small'), p = i.features[0].properties;
           b.type = 'button'; b.textContent = i.name + ' ';
-          s.textContent = i.source === 'lifts' ? p.type : i.source === 'places' ? lines('places', p)[0] || 'Ski Patrol' : cap(p.difficulty);
+          s.textContent = i.source === 'lifts' ? p.type : i.source === 'places' ? lines('places', p)[0] || W.patrol : cap(p.difficulty);
           b.appendChild(s); li.appendChild(b); ul.appendChild(li);
           b.addEventListener('click', function () { sheet(null, true); go(i); });
         });

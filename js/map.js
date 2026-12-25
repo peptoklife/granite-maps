@@ -94,8 +94,8 @@
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
-    { id: 'sites', label: 'Campgrounds, trailheads and rentals', on: true,
-      note: 'Forest Service sites. Tap one for fees, toilets and water. Check it is open before you go.',
+    { id: 'sites', label: 'Campgrounds, trailheads, fuel and services', on: true,
+      note: 'Forest Service and BLM sites; fuel, clinics, ranger stations, lookouts and hot springs are from OpenStreetMap volunteers. Check it is open before you go.',
       samples: SITES.map(S) },
     { id: 'lots', label: 'Property lines', on: true,
       note: 'Approximate, not a survey. Shown when zoomed in.',
@@ -110,6 +110,15 @@
     { id: 'mines', label: 'Old mines and prospects', on: false,
       note: 'Old mines are dangerous: stay out. From USGS records; a spot can be hundreds of feet off, and many are on private claims.',
       samples: [S('mine')] },
+    { id: 'gates', label: 'Gates and cattle guards', on: false,
+      note: 'Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
+      samples: [S('gate')] },
+    { id: 'springs', label: 'Springs', on: false,
+      note: 'From USGS records. A spring can be dry, and the water is not tested: treat it before drinking.',
+      samples: [S('spring')] },
+    { id: 'plss', label: 'Township and section grid', on: false,
+      note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “More about this spot” for its section.',
+      samples: [S('section')] },
     { id: 'snow', label: 'Snowmobile trails', on: false,
       note: 'Forest Service snow trails. Grooming, snow depth and closures are not shown.',
       samples: [S('trailSnow')] }
@@ -191,7 +200,8 @@
   var loaded = {}, failed = {};
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
-    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'] };
+    hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'],
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -280,7 +290,15 @@
   }
   function loadAreas() {
     fetch('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) { AREAS = d; fill(); })
+      .then(function (d) {
+        AREAS = d;
+        GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
+          var some = SOURCES[g.id].some(function (n) { return d.some(function (a) { return a.files.indexOf(n) >= 0; }); });
+          var sec = $('sec-' + g.id);
+          if (sec) sec.hidden = !some;
+        });
+        fill();
+      })
       .catch(function () { showToast('The map layers did not load. Check your signal and reload the page.', true); });
   }
   function label(extra) {
@@ -340,6 +358,8 @@
         return ['match', ['get', 'kind'], 'National forest', forest, 'BLM land', blm,
           'State land', state, 'State park', state, 'State wildlife area', state, other];
       };
+      // BLM Idaho's records also say where land is private: kept so a tap can say so, never shaded
+      var shown = function (v) { return ['case', ['==', ['get', 'kind'], 'Private land'], 0, v]; };
       add('land', { id: 'pub-fill', type: 'fill', source: 'land',
         paint: { 'fill-color': by(L.landForest, L.landBLM, L.landState, L.landOther),
           'fill-opacity': by(0.16, 0.24, 0.24, 0.24),
@@ -386,6 +406,22 @@
           'text-field': ['step', ['zoom'], '', 13, ['coalesce', ['get', 'name'], '']], 'text-font': FONT, 'text-size': 10.5,
           'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 8 },
         paint: { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
+    },
+    gates: function () { points('gates', 'gate', 11.5); },
+    springs: function () { points('springs', 'spring', 11); },
+    plss: function () {
+      src('plss'); src('plss_towns');
+      var ink = { 'text-color': '#4a2511', 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.6 };
+      add('plss', { id: 'plss-fill', type: 'fill', source: 'plss', minzoom: 10.5, paint: { 'fill-opacity': 0 } });   // answers taps
+      add('plss', { id: 'plss-case', type: 'line', source: 'plss', minzoom: 10.5, paint: { 'line-color': '#4a2511', 'line-opacity': 0.7, 'line-width': 2.6 } });
+      add('plss', { id: 'plss-line', type: 'line', source: 'plss', minzoom: 10.5, paint: { 'line-color': L.section, 'line-width': 1.2 } });
+      add('plss', { id: 'town-case', type: 'line', source: 'plss_towns', paint: { 'line-color': '#4a2511', 'line-opacity': 0.8, 'line-width': 4 } });
+      add('plss', { id: 'town-line', type: 'line', source: 'plss_towns', paint: { 'line-color': L.section, 'line-width': 2.2 } });
+      add('plss', { id: 'plss-label', type: 'symbol', source: 'plss', minzoom: 11.5,
+        layout: { 'text-field': ['step', ['zoom'], ['get', 'label'], 13, ['concat', ['get', 'label'], '\n', ['get', 'town']]],
+          'text-font': FONT, 'text-size': 11.5 }, paint: ink });
+      add('plss', { id: 'town-label', type: 'symbol', source: 'plss_towns', maxzoom: 11.5,
+        layout: { 'text-field': ['get', 'label'], 'text-font': FONT, 'text-size': 12 }, paint: ink });
     },
     snow: function () {
       src('snow_trails');
@@ -473,8 +509,22 @@
         paint: { 'text-color': '#0b5c1c', 'text-halo-color': 'rgba(255,255,255,0.92)', 'text-halo-width': 1.6 } });
     }
   };
+  // Small badges from OpenStreetMap: gates and springs.
+  function points(name, icon, from) {
+    src(name);
+    if (!map.hasImage(icon)) {
+      var c = badge(icon, 52);
+      map.addImage(icon, c.getContext('2d').getImageData(0, 0, 52, 52), { pixelRatio: 2 });
+    }
+    add(name, { id: name + '-icon', type: 'symbol', source: name, minzoom: from,
+      layout: { 'icon-image': icon, 'icon-allow-overlap': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], from, 0.4, 15, 0.75],
+        'text-field': ['step', ['zoom'], '', 13, ['coalesce', ['get', 'name'], '']], 'text-font': FONT, 'text-size': 10.5,
+        'text-offset': [0, 1], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 8 },
+      paint: { 'text-color': '#1c1917', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
+  }
+
   // Drawing order, bottom to top.
-  var ORDER = ['land', 'burns', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'mines', 'sites'];
+  var ORDER = ['land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'trails', 'springs', 'gates', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -640,7 +690,7 @@
   function locateOff() {
     clearTimeout(locateTimer);
     hasFix = false; following = false;
-    locateState('Show my location', false);
+    locateState('My location', false);
   }
   locateBtn.addEventListener('click', function () {
     if (!('geolocation' in navigator)) {
@@ -672,7 +722,7 @@
   geo.on('trackuserlocationend', function () {
     clearTimeout(locateTimer);
     following = false;
-    locateState('Show my location', false);
+    locateState('My location', false);
   });
   geo.on('outofmaxbounds', function () {
     setTimeout(stopTracking, 0);   // after the control has finished handling this position
@@ -723,10 +773,13 @@
       h.textContent = p.name || 'Trail';
       row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
+      row(el, 'BLM lists it as', p.use);
+      row(el, 'Limit', p.note);
       if (p.motor) row(el, 'Note', 'Ask the BLM office for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
+      row(el, 'Limit', p.note);
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -758,7 +811,15 @@
       h.textContent = p.name || 'Hunting area';
       row(el, 'What', LEGEND[p.kind === 'travel' ? 'huntTravel' : 'huntAccess'].label);
       row(el, 'Area number', p.num);
-      row(el, 'Note', 'For reference only. Dates and rules are in the Oregon Department of Fish and Wildlife regulations.');
+      row(el, 'Note', 'For reference only. Dates and rules are in the state regulations: Oregon Department of Fish and Wildlife, or Idaho Fish and Game.');
+    } else if (s === 'gates') {
+      h.textContent = p.name || p.kind;
+      row(el, 'What', p.name ? p.kind : '');
+      row(el, 'Access', p.state);
+      row(el, 'Note', 'From OpenStreetMap volunteers. It may be open, locked or gone: obey what is posted.');
+    } else if (s === 'springs') {
+      h.textContent = p.name || 'Spring';
+      row(el, 'Note', 'From USGS records. It can be dry, and the water is not tested: treat it before drinking.');
     } else if (s === 'mines') {
       h.textContent = p.name || p.kind;
       row(el, 'What', p.name ? p.kind : '');
@@ -777,6 +838,7 @@
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
       row(el, 'Land', p.name ? p.kind : '');
+      if (p.kind === 'Military land') row(el, 'Warning', 'Closed to the public. Stay out.');
       row(el, 'Note', 'Land type from BLM records. Boundaries are approximate.');
     } else if (s === 'none') {
       h.textContent = 'Public land';
@@ -784,7 +846,7 @@
     } else { return null; }
     return el;
   }
-  var TAP = ['sites-icon', 'mines-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line',
+  var TAP = ['sites-icon', 'mines-icon', 'gates-icon', 'springs-icon', 'mvr-solid', 'mvr-dash', 'mvt-solid', 'mvt-dash', 'trails-motor', 'trails-wild', 'trails-other', 'snow-line',
     'roads-main', 'roads-solid', 'roads-dash', 'creeks-line', 'lakes-fill', 'hunt-areas-fill', 'burns-fill', 'lots-fill', 'wild-fill', 'land-fill'];
   // Keyboard: with the map focused, Enter shows what is at the center of the map.
   map.getCanvas().addEventListener('keydown', function (ev) {
@@ -881,7 +943,43 @@
 
   // One popup for a tap, a right-click or a press and hold: what is here, its GPS coordinates
   // with Copy, a marker button, and the maps to download that cover the spot.
+  // UTM (WGS84), the grid search and rescue and paper maps use. Good to about a foot.
+  function utm(lat, lng) {
+    var zone = Math.floor((lng + 180) / 6) + 1, r = Math.PI / 180, a = 6378137, e2 = 0.00669437999014, k = 0.9996;
+    var f = lat * r, d = (lng - (zone * 6 - 183)) * r, ep = e2 / (1 - e2), s = Math.sin(f), c = Math.cos(f), t = Math.tan(f);
+    var N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep * c * c, A = d * c, e4 = e2 * e2, e6 = e4 * e2;
+    var M = a * ((1 - e2 / 4 - 3 * e4 / 64 - 5 * e6 / 256) * f - (3 * e2 / 8 + 3 * e4 / 32 + 45 * e6 / 1024) * Math.sin(2 * f) +
+      (15 * e4 / 256 + 45 * e6 / 1024) * Math.sin(4 * f) - (35 * e6 / 3072) * Math.sin(6 * f));
+    var x = k * N * (A + (1 - T + C) * Math.pow(A, 3) / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep) * Math.pow(A, 5) / 120) + 500000;
+    var y = k * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4) / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep) * Math.pow(A, 6) / 720));
+    return zone + ' N  ' + Math.round(x) + ' E  ' + Math.round(y) + ' N';
+  }
+  function moreHere(lngLat, point) {
+    var d = document.createElement('details'), t = document.createElement('summary');
+    t.textContent = 'More about this spot';
+    d.appendChild(t);
+    row(d, 'UTM (WGS84)', utm(lngLat.lat, lngLat.lng));
+    if (map.getLayer('plss-fill') && map.getLayoutProperty('plss-fill', 'visibility') !== 'none') {
+      var sec = map.queryRenderedFeatures(point, { layers: ['plss-fill'] })[0];
+      if (sec) row(d, 'Survey grid', 'Section ' + sec.properties.label + ', ' + sec.properties.town);
+    }
+    // After the #, so the spot is never sent to this site's server when the link is opened.
+    var link = window.location.origin + window.location.pathname + '#at=' + lngLat.lat.toFixed(5) + ',' + lngLat.lng.toFixed(5);
+    var p = document.createElement('p');
+    p.className = 'share-link';
+    p.textContent = link;
+    var b = copyButton(link, p);
+    b.textContent = 'Copy a link to this spot';
+    d.appendChild(p); d.appendChild(b);
+    var w = document.createElement('a');
+    w.className = 'site-link'; w.target = '_blank'; w.rel = 'noopener noreferrer';
+    w.href = 'https://forecast.weather.gov/MapClick.php?lat=' + lngLat.lat.toFixed(3) + '&lon=' + lngLat.lng.toFixed(3);
+    w.textContent = 'Weather forecast here (National Weather Service)';
+    d.appendChild(w);
+    return d;
+  }
   function coords(lngLat, point) {
+    if (window.BCM && window.BCM.measuring) return;      // the measuring line has the taps
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
     var h = document.createElement(el ? 'h4' : 'h3');
@@ -905,10 +1003,13 @@
     t.textContent = here.length ? 'Maps to download for this spot (' + here.length + ')' : 'No map to download covers this spot yet';
     box.appendChild(t);
     el.appendChild(box);
-    box.addEventListener('toggle', function () {      // make room for the list on a small screen
-      if (!box.open || !spot) return;
-      map.easeTo({ center: lngLat, offset: [0, -map.getContainer().clientHeight / 4], duration: 300 });
-      map.once('moveend', function () { if (spot) spot.setLngLat(lngLat); });
+    el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
+    Array.prototype.forEach.call(el.querySelectorAll('details'), function (d) {   // make room on a small screen
+      d.addEventListener('toggle', function () {
+        if (!d.open || !spot) return;
+        map.easeTo({ center: lngLat, offset: [0, -map.getContainer().clientHeight / 3], duration: 300 });
+        map.once('moveend', function () { if (spot) spot.setLngLat(lngLat); });
+      });
     });
     here.forEach(function (s) {
       var a = document.createElement('a');
@@ -925,6 +1026,11 @@
     box.appendChild(all);
     if (spot) spot.remove();
     spot = new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
+    // A tall popup: slide the map so all of it shows, clear of the header and the buttons.
+    var room = map.getContainer().getBoundingClientRect(), r = spot.getElement().getBoundingClientRect();
+    var up = r.bottom - (room.bottom - 90), down = room.top + 8 - r.top;
+    if (down > 0) map.panBy([0, -down], { duration: 200 });
+    else if (up > 0) map.panBy([0, Math.min(up, r.top - room.top - 8)], { duration: 200 });
   }
   map.on('contextmenu', function (e) {
     e.preventDefault();
@@ -987,6 +1093,7 @@
     lab.className = 'switch';
     var cb = document.createElement('input');
     cb.type = 'checkbox';
+    cb.id = 'sw-' + g.id;
     cb.checked = g.on;
     cb.addEventListener('change', function () {
       g.on = cb.checked;
@@ -1032,6 +1139,7 @@
       ul.appendChild(li);
     });
     sec.appendChild(ul);
+    sec.id = 'sec-' + g.id;
     list.appendChild(sec);
   });
 
@@ -1178,6 +1286,30 @@
   find.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { showFind(false); findOpen.focus(); }
   });
+
+  // ---- For js/tools.js (measure, GPX, presets) -------------------------------
+  window.BCM = {
+    map: map, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
+    marks: function () { return marks.slice(); },
+    setGroup: function (id, on) {
+      var g = GROUPS.filter(function (x) { return x.id === id; })[0];
+      if (!g) return;
+      g.on = on;
+      store.set('layer:' + id, on ? '1' : '0');
+      $('sw-' + id).checked = on;
+      if (ready) setGroup(id, on);
+    }
+  };
+
+  // A link someone shared: open the map at that spot and say what is there.
+  var at = /^#at=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(window.location.hash);
+  if (at && +at[1] > AREA[0][1] && +at[1] < AREA[1][1] && +at[2] > AREA[0][0] && +at[2] < AREA[1][0]) {
+    var shared = new maplibregl.LngLat(+at[2], +at[1]);
+    map.jumpTo({ center: shared, zoom: 14 });
+    var told = false, tell = function () { if (!told && !spot) coords(shared); told = true; };
+    map.once('idle', tell);
+    setTimeout(tell, 6000);                    // slow map pictures must not hold it up
+  }
 
   // ---- Small messages --------------------------------------------------------
   var toastTimer;

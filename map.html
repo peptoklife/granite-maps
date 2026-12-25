@@ -26,7 +26,7 @@
 <div class="actions">
   <button type="button" id="locate" class="pill">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
-    <span id="locate-text">Show my location</span>
+    <span id="locate-text">My location</span>
   </button>
   <button type="button" id="panel-open" class="pill" aria-expanded="false" aria-controls="panel" aria-label="Layers and legend">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5zM2 12l10 5 10-5M2 16l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
@@ -35,6 +35,10 @@
   <button type="button" id="find-open" class="pill" aria-expanded="false" aria-controls="find" aria-label="Search the map">
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span class="wide-only">Search</span>
+  </button>
+  <button type="button" id="tools-open" class="pill" aria-expanded="false" aria-controls="tools" aria-label="Tools: measure, GPX files, layer sets">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 16 16 2l6 6L8 22zM7 11l3 3M11 7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    <span class="wide-only">Tools</span>
   </button>
 </div>
 
@@ -46,6 +50,60 @@
   </div>
   <p id="find-note" class="find-note" role="status" aria-live="polite">Type a name or a road number, or paste GPS coordinates.</p>
   <ul id="find-list" class="find-list"></ul>
+</div>
+
+<section id="tools" class="tools" aria-label="Tools" hidden>
+  <div class="panel-head">
+    <h2>Tools</h2>
+    <button type="button" id="tools-close" class="icon-btn" aria-label="Close tools">✕</button>
+  </div>
+  <div class="tools-body">
+    <h3>Set the layers for</h3>
+    <div class="tool-row">
+      <button type="button" id="preset-rider">Riding</button>
+      <button type="button" id="preset-hiker">Hiking</button>
+      <button type="button" id="preset-hunter">Hunting</button>
+      <button type="button" id="preset-winter">Snow</button>
+      <button type="button" id="preset-all">Everything</button>
+    </div>
+    <h3>Track and measure</h3>
+    <div class="tool-row"><button type="button" id="tool-track">Record my track</button><button type="button" id="tool-measure">Measure a distance</button></div>
+    <h3>GPX files</h3>
+    <div class="tool-row">
+      <button type="button" id="tool-gpx-out">Save my markers</button>
+      <button type="button" id="tool-gpx-in">Show a GPX file</button>
+      <button type="button" id="tool-gpx-clear" hidden>Clear the GPX file</button>
+      <input type="file" id="tool-gpx-file" hidden aria-label="GPX file">
+    </div>
+    <p class="hint">Files stay on your device: nothing is uploaded.</p>
+    <h3>Before you go: official pages</h3>
+    <ul class="tool-links">
+      <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener">Wildfires burning now (InciWeb)</a></li>
+      <li><a href="https://www.fs.usda.gov/r06/wallowa-whitman/alerts" target="_blank" rel="noopener">Wallowa-Whitman forest alerts and closures</a></li>
+      <li><a href="https://www.fs.usda.gov/r06/umatilla/alerts" target="_blank" rel="noopener">Umatilla forest alerts and closures</a></li>
+      <li><a href="https://www.fs.usda.gov/r04/boise/alerts" target="_blank" rel="noopener">Boise forest alerts and closures</a></li>
+      <li><a href="https://www.tripcheck.com/" target="_blank" rel="noopener">Oregon highway conditions (TripCheck)</a></li>
+      <li><a href="https://511.idaho.gov/" target="_blank" rel="noopener">Idaho highway conditions (511)</a></li>
+    </ul>
+  </div>
+</section>
+
+<div id="track-bar" class="measure-bar track-bar" role="region" aria-label="Your track" hidden>
+  <p id="track-out">No track yet.</p>
+  <div class="tool-row">
+    <button type="button" id="track-stop">Stop</button>
+    <button type="button" id="track-save">Save GPX</button>
+    <button type="button" id="track-delete">Delete</button>
+  </div>
+</div>
+
+<div id="measure-bar" class="measure-bar" role="region" aria-label="Measure a distance" hidden>
+  <p id="measure-out" role="status" aria-live="polite">Tap the map to start a line.</p>
+  <div class="tool-row">
+    <button type="button" id="measure-undo">Undo</button>
+    <button type="button" id="measure-clear">Clear</button>
+    <button type="button" id="measure-done">Done</button>
+  </div>
 </div>
 
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
@@ -67,7 +125,7 @@
       <li><strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.</li>
       <li><strong>This site needs signal.</strong> For offline use, get a map from <a href="downloads.html">Downloads</a> before you go.</li>
       <li><strong>Your markers stay on your device.</strong> Press and hold (or right-click) a spot and choose “Drop a marker here”. Markers are saved in this browser only: they are not sent anywhere and are not on your other devices.</li>
-      <li><strong>Your location stays on your device.</strong> This site does not store it or send it. Map pictures load from USGS and State of Oregon servers, which can see which area of the map is being viewed.</li>
+      <li><strong>Your location stays on your device.</strong> It is never sent to us. If you tap “Record my track”, the track is saved in this browser only, until you delete it. Map pictures load from USGS and State of Oregon servers, which can see which area of the map is being viewed.</li>
     </ul>
 
     <h3>Credits</h3>
@@ -80,5 +138,6 @@
 <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
 <script src="js/legend.js"></script>
 <script src="js/map.js"></script>
+<script src="js/tools.js"></script>
 </body>
 </html>

@@ -14,7 +14,8 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches and
-  the visitor's own markers (added 24 Dec 2026 at the owner's request: on the device only, no login, never sent).
+  the visitor's own markers and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  a track is recorded only after the visitor taps "Record my track").
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
   linked from `downloads.html`; ask the owner before publishing any other existing file.
@@ -101,6 +102,12 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
   fetches all four; an area with none of one kind gets no file. With hunting on, a tap also names the hunting unit.
   The sheets do not draw them yet.
+- Tools sheet (`js/tools.js`, 25 Dec 2026): layer sets (riding, hiking, hunting, snow, everything), measure, record my track,
+  GPX out and in. All on the device. The popup's "More about this spot" adds UTM, section, a link to the spot (after the `#`,
+  so it never reaches the server) and the National Weather Service forecast link.
+- Also off until switched on: gates (`tools/fetch_osm_extra.py`, OpenStreetMap, with fuel, clinics, ranger stations, lookouts and hot
+  springs as site badges), springs (`tools/fetch_springs.py`, USGS), township and section grid (`tools/fetch_plss.py`, BLM). A switch
+  whose layer no area has stays hidden.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
   (`tools/fetch_creeks.py`, `tools/fetch_lakes.py`, both USGS hydrography).
 - One popup for a tap, a right-click or a press and hold: what is there, the land it is on, GPS

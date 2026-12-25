@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pymupdf
 from pyproj import CRS, Transformer
 
+import areas
 import grid
 import build_layers
 import roads as road_data
@@ -35,7 +36,7 @@ OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP
         "ImageServer/exportImage")
 TOPO = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export"
 DPI = 400          # print resolution of the photo on the page
-LEGEND_H = 575     # height of the legend strip under the map, in points
+LEGEND_H = 675     # height of the legend strip under the map, in points
 TO_UTM = grid.to_utm          # lines land on the photo as they do on the website
 TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
 
@@ -475,6 +476,13 @@ class Sheet:
                 sh.finish(color=None, fill=color, fill_opacity=opacity, closePath=True)
                 sh.commit()
 
+        def extra(name):                              # layers an area may not have
+            return load(name) if os.path.exists(os.path.join(areas.DATA, name + ".geojson")) else []
+
+        # survey grid: a thin line on the photo; the USGS topo prints its own
+        sections = rings(extra("plss")) if self.a.base != "topo" else []
+        self.stroke(sections, L["section"], 0.7, casing=False)
+
         burns = load("burns")
         shade(burns, L["burn"], 0.2)
         burn_lines = rings(burns)
@@ -579,6 +587,20 @@ class Sheet:
                     self.label(p["name"], parts, 9, (1.0, 0.86, 0.92) if key == "huntTravel" else (0.80, 1.0, 0.96), gap=4.0, spacing=1400)
         for p, parts in burn_lines:
             self.label(f"{p.get('name') or 'Unnamed'} fire {p.get('year', '')}".strip(), parts, 9, (1.0, 0.85, 0.72), gap=4.0, spacing=1400)
+        for f in extra("plss") if sections else []:   # section number and township, once per section
+            ring = f["geometry"]["coordinates"][0]
+            x, y = self.xy(sum(c[0] for c in ring) / len(ring), sum(c[1] for c in ring) / len(ring))
+            if 20 < x < self.map - 60 and 20 < y < self.map - 20:
+                self.page.insert_text((x, y), f"Sec {f['properties'].get('label', '')}  {f['properties'].get('town', '')}", fontname="helv",
+                                      fontsize=8, color=DARK, fill=rgb(self.legend["section"]["color"]), render_mode=2, border_width=0.03)
+        for name, key in (("springs", "spring"), ("gates", "gate")):
+            for f in extra(name):
+                x, y = self.xy(*f["geometry"]["coordinates"][:2])
+                if 8 < x < self.map - 8 and 8 < y < self.map - 8:
+                    self.badge(x, y, 5, key)
+                    if self.a.miles <= 6 and f["properties"].get("name"):
+                        self.page.insert_text((x + 7, y + 2.8), f["properties"]["name"], fontname="hebo", fontsize=8.5,
+                                              color=DARK, fill=WHITE, render_mode=2, border_width=0.03)
         mines = 0
         for f in load("mines"):                       # old mines and prospects: an X badge; names on the closer sheets
             lon, lat = f["geometry"]["coordinates"][:2]
@@ -591,7 +613,7 @@ class Sheet:
                 mines += 1
         print(f"mines: {mines}")
         n = 0
-        for f in load("sites"):                       # campgrounds, trailheads, cabins: the legend's badges
+        for f in load("sites") + extra("sites_more") + extra("sites_osm"):                       # campgrounds, trailheads, cabins: the legend's badges
             lon, lat = f["geometry"]["coordinates"][:2]
             x, y = self.xy(lon, lat)
             if 12 < x < self.map - 12 and 12 < y < self.map - 12:
@@ -643,7 +665,7 @@ class Sheet:
              ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
             ("TRAILS AND LAND", ["trailWilderness", "trailMotor", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
                                  "lotPrivate", "lotPublic", "creek", "lake"]),
-            ("HUNTING, FIRES, MINES, SNOW (for reference)", ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow"]),
+            ("FOR REFERENCE", ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow", "gate", "spring", "section"]),
         ]
         extra = {
             "number": ("Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
@@ -663,7 +685,7 @@ class Sheet:
                 r = pymupdf.Rect(x, y, x + 78, y + 26)
                 pg.draw_rect(r, color=None, fill=chip)
                 mid = y + 13
-                if k == "mine":
+                if k in ("mine", "gate", "spring"):
                     pg.draw_rect(r, color=None, fill=WHITE)
                     self.badge(x + 39, mid, 9, k)
                     text = L[k]["label"]
@@ -699,7 +721,7 @@ class Sheet:
             if ci == 1:                                   # places, two to a row, under the motor routes
                 y += 6
                 pg.draw_rect(pymupdf.Rect(x, y, x + cw - 14, y + 22), color=None, fill=green)
-                pg.insert_text((x + 8, y + 15.5), "PLACES (Forest Service sites)", fontname="hebo", fontsize=11.5, color=WHITE)
+                pg.insert_text((x + 8, y + 15.5), "PLACES", fontname="hebo", fontsize=11.5, color=WHITE)
                 y += 32
                 for i, k in enumerate(k for k in L if k.startswith("site")):
                     bx, by = x + (i % 2) * (cw - 14) / 2, y + (i // 2) * 33
@@ -715,6 +737,7 @@ class Sheet:
                  "A missing route there does not mean open or closed. Ask first: Whitman Ranger District, 541-523-4476.\n\n"
                  "Tan roads may be private, gated or grown over.\n\n"
                  "Hunting lines are for reference: ODFW regulations decide. Old mines are dangerous: stay out.\n\n"
+                 "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
                  "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
                  "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
         pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, top + LEGEND_H - 30), notes, fontname="helv",
@@ -722,7 +745,7 @@ class Sheet:
         pg.insert_text((24, top + LEGEND_H - 12),
                        ("Topographic base: USGS The National Map. " if a.base == "topo" else
                         "Photos: Oregon Statewide Imagery Program 2024. ") + "Roads and routes: USFS, USGS, © OpenStreetMap contributors. "
-                       "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. Sites: USFS. "
+                       "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. Sites: USFS and © OpenStreetMap. Survey grid: BLM. "
                        f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.",
                        fontname="helv", fontsize=9.5, color=(0.3, 0.3, 0.3))
 

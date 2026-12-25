@@ -5,7 +5,7 @@ This file is public: never write a personal name or a private place in it.
 
 ## Before making a sheet
 1. The owner must have approved the Granite 3x3 satellite sheet. Until then, make no other sheet.
-   Status: NOT YET APPROVED (update this line when they approve it).
+   Status: APPROVED 24 Dec 2026 as the template for every size and area.
 2. Center the sheet on the grid anchored to the town point in `js/map.js`. Never center on, mark
    or name a private place.
 3. Refresh public data for the area, from every source, not just one:

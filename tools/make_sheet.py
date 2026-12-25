@@ -35,7 +35,7 @@ OSIP = ("https://imagery.oregonexplorer.info/arcgis/rest/services/OSIP_2024/OSIP
         "ImageServer/exportImage")
 TOPO = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/export"
 DPI = 400          # print resolution of the photo on the page
-LEGEND_H = 535     # height of the legend strip under the map, in points
+LEGEND_H = 575     # height of the legend strip under the map, in points
 TO_UTM = grid.to_utm          # lines land on the photo as they do on the website
 TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
 
@@ -447,6 +447,47 @@ class Sheet:
         wild = self.project(build_layers.separate(load("wilderness")))
         self.stroke(wild, L["wilderness"], 3.0, dash="[12 4 3 4] 0")
 
+        # reference layers, as on the website: past wildfires, hunting areas and unit lines
+        def rings(feats):                    # the outlines of areas, as lines to clip, draw and letter
+            out = []
+            for f in feats:
+                g = f.get("geometry")
+                if not g:
+                    continue
+                polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+                polys = [poly for poly in polys if self.near(poly[0])]
+                if polys:
+                    out.append({"properties": f["properties"],
+                                "geometry": {"type": "MultiLineString", "coordinates": [r for poly in polys for r in poly]}})
+            return self.project(out)
+
+        def shade(feats, color, opacity):
+            sh, n = self.page.new_shape(), 0
+            for f in feats:
+                g = f.get("geometry")
+                for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) if g else []:
+                    if self.near(poly[0]):
+                        ring = clip_polygon([self.xy(c[0], c[1]) for c in poly[0]], self.rect)
+                        if len(ring) > 2:
+                            sh.draw_polyline(ring + [ring[0]])
+                            n += 1
+            if n:
+                sh.finish(color=None, fill=color, fill_opacity=opacity, closePath=True)
+                sh.commit()
+
+        burns = load("burns")
+        shade(burns, L["burn"], 0.2)
+        burn_lines = rings(burns)
+        self.stroke(burn_lines, L["burn"], 1.3, casing=False)
+        hunt_lines = {}
+        for kind, key in (("travel", "huntTravel"), ("access", "huntAccess")):
+            some = [f for f in load("hunt_areas") if f["properties"].get("kind") == kind]
+            shade(some, L[key], 0.14)
+            hunt_lines[key] = rings(some)
+            self.stroke(hunt_lines[key], L[key], 1.5, casing=False)
+        units = rings(load("hunt_units"))
+        self.stroke(units, L["huntUnit"], 2.6, dash="[10 5] 0")
+
         sh, n = self.page.new_shape(), 0
         for f in load("lakes"):
             g = f["geometry"]
@@ -498,6 +539,9 @@ class Sheet:
         self.stroke([x for x in trails if x[0].get("motor") and not x[0].get("wilderness")], L["trailMotor"], 2.4)
         self.stroke([x for x in trails if x[0].get("wilderness")], L["trailWilderness"], 2.8)
 
+        snow = self.project(load("snow_trails"))
+        self.stroke(snow, L["trailSnow"], 2.4, dash="[6 3.5] 0")
+
         # labels, most important first
         for p, parts in main:
             name = p.get("name") or p.get("ref")
@@ -524,6 +568,28 @@ class Sheet:
                 self.label(p["id"], parts, 8, WHITE, gap=2.5)
         if wild:
             self.label("North Fork John Day Wilderness", wild[0][1], 10, (0.75, 1.0, 0.75), gap=6, spacing=1200)
+        for p, parts in snow:
+            if p.get("name"):
+                self.label(p["name"], parts, 9.5, (0.80, 0.88, 1.0), gap=4.0)
+        for p, parts in units:
+            self.label(f"{p.get('name', '')} unit {p.get('num', '')}".strip(), parts, 10.5, (0.98, 0.82, 1.0), gap=5.0, spacing=1400)
+        for key in hunt_lines:
+            for p, parts in hunt_lines[key]:
+                if p.get("name"):
+                    self.label(p["name"], parts, 9, (1.0, 0.86, 0.92) if key == "huntTravel" else (0.80, 1.0, 0.96), gap=4.0, spacing=1400)
+        for p, parts in burn_lines:
+            self.label(f"{p.get('name') or 'Unnamed'} fire {p.get('year', '')}".strip(), parts, 9, (1.0, 0.85, 0.72), gap=4.0, spacing=1400)
+        mines = 0
+        for f in load("mines"):                       # old mines and prospects: an X badge; names on the closer sheets
+            lon, lat = f["geometry"]["coordinates"][:2]
+            x, y = self.xy(lon, lat)
+            if 8 < x < self.map - 8 and 8 < y < self.map - 8:
+                self.badge(x, y, 5.5, "mine")
+                if self.a.miles <= 6 and f["properties"].get("name"):
+                    self.page.insert_text((x + 7.5, y + 2.8), f["properties"]["name"], fontname="hebo", fontsize=9,
+                                          color=DARK, fill=WHITE, render_mode=2, border_width=0.03)
+                mines += 1
+        print(f"mines: {mines}")
         n = 0
         for f in load("sites"):                       # campgrounds, trailheads, cabins: the legend's badges
             lon, lat = f["geometry"]["coordinates"][:2]
@@ -577,6 +643,7 @@ class Sheet:
              ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
             ("TRAILS AND LAND", ["trailWilderness", "trailMotor", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
                                  "lotPrivate", "lotPublic", "creek", "lake"]),
+            ("HUNTING, FIRES, MINES, SNOW (for reference)", ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow"]),
         ]
         extra = {
             "number": ("Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
@@ -586,7 +653,9 @@ class Sheet:
         cw = (W - 48) / 4
         y0 = top + 86
         for ci, (head, keys) in enumerate(cols):
-            x = 24 + ci * cw
+            if ci == 3:                                   # the reference block sits under the roads
+                y0 += 32 + 6 * 33 + 8
+            x = 24 + (ci % 3) * cw
             pg.draw_rect(pymupdf.Rect(x, y0, x + cw - 14, y0 + 22), color=None, fill=green)
             pg.insert_text((x + 8, y0 + 15.5), head, fontname="hebo", fontsize=11.5, color=WHITE)
             y = y0 + 32
@@ -594,7 +663,11 @@ class Sheet:
                 r = pymupdf.Rect(x, y, x + 78, y + 26)
                 pg.draw_rect(r, color=None, fill=chip)
                 mid = y + 13
-                if k in extra:
+                if k == "mine":
+                    pg.draw_rect(r, color=None, fill=WHITE)
+                    self.badge(x + 39, mid, 9, k)
+                    text = L[k]["label"]
+                elif k in extra:
                     text, color, dsh, wd = extra[k]
                     pg.insert_text((x + 12, mid + 4), "7355070", fontname="hebo", fontsize=11, color=WHITE)
                 else:
@@ -608,6 +681,8 @@ class Sheet:
                             pg.draw_rect(box, color=None, fill=rgb(L["creek"]["color"]), fill_opacity=0.3)
                         if k == "wilderness":
                             pg.draw_rect(box, color=None, fill=color, fill_opacity=0.28)
+                        if k in ("burn", "huntTravel", "huntAccess"):
+                            pg.draw_rect(box, color=None, fill=color, fill_opacity=0.3)
                         if k.startswith("land"):
                             pg.draw_rect(box, color=None, fill=color, fill_opacity=0.16 if k == "landForest" else 0.24)
                         pg.draw_rect(box, color=color, width=1.6, dashes="[12 4 3 4] 0" if k == "wilderness" else None)
@@ -632,12 +707,14 @@ class Sheet:
                     pg.insert_textbox(pymupdf.Rect(bx + 34, by + 1, bx + (cw - 14) / 2 - 4, by + 30), L[k]["label"],
                                       fontname="helv", fontsize=11.5, color=(0, 0, 0))
 
+        y0 = top + 86
         x = 24 + 3 * cw
         pg.draw_rect(pymupdf.Rect(x, y0, x + cw, y0 + 22), color=None, fill=green)
         pg.insert_text((x + 8, y0 + 15.5), "BEFORE YOU GO", fontname="hebo", fontsize=11.5, color=WHITE)
         notes = ("No MVUM data exists for the Whitman or Malheur sides, including the forest just east of Granite. "
                  "A missing route there does not mean open or closed. Ask first: Whitman Ranger District, 541-523-4476.\n\n"
                  "Tan roads may be private, gated or grown over.\n\n"
+                 "Hunting lines are for reference: ODFW regulations decide. Old mines are dangerous: stay out.\n\n"
                  "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
                  "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
         pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, top + LEGEND_H - 30), notes, fontname="helv",

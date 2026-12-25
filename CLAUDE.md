@@ -90,6 +90,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   blocks files over 100 MB). New sheets go on a new release tag and get linked from
   `downloads.html` with file size, area covered and type. Every download must be a geotagged
   PDF or TIFF.
+- Release `maps-v4` (25 Dec 2026) holds the live sheets: 34 for the Boise riding areas and the five Granite sheets, rebuilt because
+  the old ones shaded private inholdings as national forest. Places, centers, sizes and phone numbers are in `tools/sheet_places.py`:
+  `make_sheet.py --place <id>`, then `check_sheet.py --place <id>`. Idaho photos come from `tools/naip.py` (USDA NAIP 2025, 1 ft, public
+  domain, Microsoft Planetary Computer, no account). Idaho sheets carry a table of routes open part of the year, and say so when gates are not mapped.
 - Hosting: Vercel, linked to this repo. Every merge to `main` goes live. No custom domain.
 
 ## Design rules

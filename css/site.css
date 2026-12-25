@@ -365,3 +365,8 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .facing { pointer-events: none; }
 .facing svg { display: block; }
 .embed-idle .compass { display: none; }
+
+/* downloads: one row per sheet */
+.btn.pick { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 46px; padding: 6px 14px; margin-top: 8px; }
+.btn.pick small { font-size: 14px; font-weight: 500; white-space: nowrap; }
+.doc h3[id] { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset-top, 0px) + 12px); }

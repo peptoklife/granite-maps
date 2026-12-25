@@ -29,6 +29,7 @@ import areas
 import grid
 import build_layers
 import roads as road_data
+import sheet_places
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOWN = (-118.4175, 44.8097)  # town of Granite, Oregon (the grid anchor)
@@ -218,7 +219,9 @@ class Sheet:
         self.a = args
         self.legend = load_legend()
         side = args.miles * 1609.344
-        cx, cy = grid.plain(*TOWN)
+        self.place = sheet_places.PLACES[args.place] if args.place else None
+        lat, lon = sheet_places.center(args.place, args.miles) if args.place else (TOWN[1], TOWN[0])
+        cx, cy = grid.plain(lon, lat)
         cx += args.east * side
         cy += args.north * side
         self.x0, self.x1, self.y0, self.y1 = cx - side / 2, cx + side / 2, cy - side / 2, cy + side / 2
@@ -233,6 +236,10 @@ class Sheet:
         lon0, lat0 = TO_GEO.transform(self.x0, self.y0)
         lon1, lat1 = TO_GEO.transform(self.x1, self.y1)
         self.box = (lon0 - 0.01, lat0 - 0.01, lon1 + 0.01, lat1 + 0.01)
+        if self.place:
+            used = sheet_places.merged(self.box, os.path.join(os.path.expanduser(args.cache), "sheet-data", os.path.basename(args.out)))
+            print("areas:", ", ".join(used))
+            self.no_gates = any(not os.path.exists(os.path.join(ROOT, "data", a, "gates.geojson")) for a in used)
         self.placed = []     # rectangles of labels already on the map
         self.where = {}      # text -> points where it has been placed
         self.labels = 0
@@ -270,14 +277,28 @@ class Sheet:
         cache = os.path.expanduser(self.a.cache)
         os.makedirs(cache, exist_ok=True)
 
+        naip = None
+        if self.place and self.a.base != "topo":
+            from naip import Naip
+            naip = Naip(self.box)
+
         def fetch(ij):
             i, j = ij
             bx0, by1 = self.x0 + j * step, self.y1 - i * step
             topo = self.a.base == "topo"
-            key = f"{'usgstopo' if topo else 'osip24'}_{bx0:.2f}_{by1:.2f}_{step:.2f}_{tile}.jpg"
+            key = f"{'usgstopo' if topo else 'naip' if self.place else 'osip24'}_{bx0:.2f}_{by1:.2f}_{step:.2f}_{tile}.jpg"
             path = os.path.join(cache, key)
             if os.path.exists(path):
                 return ij, open(path, "rb").read()
+            if naip:
+                a, b = TO_GEO.transform(bx0, by1 - step), TO_GEO.transform(bx0 + step, by1)
+                rgb, gap = naip.tile(bx0, by1 - step, bx0 + step, by1, tile, (min(a[0], b[0]) - 0.003, a[1] - 0.003, max(a[0], b[0]) + 0.003, b[1] + 0.003))
+                if gap > 0.001:
+                    raise SystemExit(f"NAIP has no photo for {gap:.1%} of tile {ij}")
+                data = pymupdf.Pixmap(pymupdf.csRGB, tile, tile, rgb.tobytes(), False).tobytes("jpeg", jpg_quality=85)
+                with open(path, "wb") as fh:
+                    fh.write(data)
+                return ij, data
             q = urllib.parse.urlencode(dict(
                 bbox=f"{bx0},{by1 - step},{bx0 + step},{by1}", bboxSR=26911, imageSR=26911,
                 size=f"{tile},{tile}", format="jpg", compressionQuality=88,
@@ -287,7 +308,7 @@ class Sheet:
                     bbox=f"{bx0},{by1 - step},{bx0 + step},{by1}", bboxSR=26911, imageSR=26911,
                     size=f"{tile},{tile}", format="jpg", f="image"))
             err = None
-            for _ in range(6):
+            for attempt in range(6):
                 try:
                     data = urllib.request.urlopen((TOPO if topo else OSIP) + "?" + q, timeout=120).read()
                     pm = pymupdf.Pixmap(data)
@@ -299,17 +320,19 @@ class Sheet:
                     err = "wrong size or mostly black"
                 except Exception as e:  # network trouble: wait and try again
                     err = e
-                time.sleep(3)
+                time.sleep(3 + 2 * attempt)
             raise SystemExit(f"Imagery tile {ij} failed: {err}")
 
         t = time.time()
-        with ThreadPoolExecutor(6) as pool:
+        with ThreadPoolExecutor(12 if naip else 6) as pool:
             tiles = list(pool.map(fetch, [(i, j) for i in range(n) for j in range(n)]))
         pt = self.map / n
         for (i, j), data in tiles:
             # a hair of overlap hides seams between tiles
             self.page.insert_image(pymupdf.Rect(j * pt - 0.03, i * pt - 0.03, (j + 1) * pt + 0.03, (i + 1) * pt + 0.03),
                                    stream=data, keep_proportion=False)
+        if naip:
+            print("photo years, by share:", {y: f"{v / sum(naip.years.values()):.0%}" for y, v in naip.years.items()})
         print(f"photo: {n}x{n} tiles of {tile} px ({time.time() - t:.0f} s)")
 
     # ---- lines
@@ -382,7 +405,7 @@ class Sheet:
                 if any(box[0] < q[2] and box[2] > q[0] and box[1] < q[3] and box[3] > q[1] for q in self.placed):
                     continue
                 if any(math.dist(p, q) < spacing for q in self.where.get(text, [])):
-                    return
+                    return True
                 pt = pymupdf.Point(p)
                 self.page.insert_text(pt, text, fontname=font, fontsize=size, color=DARK, fill=fill,
                                       render_mode=2, border_width=0.045,
@@ -390,7 +413,8 @@ class Sheet:
                 self.placed.append(box)
                 self.where.setdefault(text, []).append(p)
                 self.labels += 1
-                return
+                return True
+        return False
 
     # ---- everything on the map
     def overlays(self):
@@ -414,24 +438,32 @@ class Sheet:
         self.stroke(lot_lines, WHITE, 1.0, casing=False)
         self.stroke(lot_lines, L["lotPrivate"], 0.45, casing=False)
 
+        def area(feats, color, opacity, edge=None):
+            """Shade areas. Holes (private land inside a forest, an island in a lake) stay clear."""
+            for f in feats:
+                g = f.get("geometry")
+                for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) if g else []:
+                    if not self.near(poly[0]):
+                        continue
+                    sh, n = self.page.new_shape(), 0
+                    for k, r in enumerate(poly):
+                        ring = clip_polygon([self.xy(c[0], c[1]) for c in r], self.rect)
+                        if len(ring) > 2:
+                            sh.draw_polyline(ring + [ring[0]])
+                            n += 1
+                        elif k == 0:
+                            break                       # the area itself is off the sheet
+                    if n:
+                        sh.finish(color=edge, width=0.8 if edge else 0, fill=color, fill_opacity=opacity, closePath=True, even_odd=True)
+                        sh.commit()
+
         # public land: national forest, BLM, state and other federal, one light color each
         for key, kinds, opacity in (("landForest", ("National forest",), 0.16), ("landBLM", ("BLM land",), 0.24),
                                     ("landState", ("State land", "State park", "State wildlife area"), 0.24),
                                     ("landOther", None, 0.24)):
-            sh, n = self.page.new_shape(), 0
-            for f in load("land"):
-                kind = f["properties"].get("kind")
-                if (kind in kinds) if kinds else kind not in LAND_KINDS:
-                    g = f["geometry"]
-                    for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
-                        if self.near(poly[0]):
-                            ring = clip_polygon([self.xy(c[0], c[1]) for c in poly[0]], self.rect)
-                            if len(ring) > 2:
-                                sh.draw_polyline(ring + [ring[0]])
-                                n += 1
-            if n:
-                sh.finish(color=None, fill=L[key], fill_opacity=opacity, closePath=True, even_odd=False)
-                sh.commit()
+            area([f for f in load("land") if f["properties"].get("kind") != "Private land" and
+                  ((f["properties"].get("kind") in kinds) if kinds else f["properties"].get("kind") not in LAND_KINDS)], L[key],
+                 opacity * (0.55 if self.place and key != "landForest" else 1.0))     # BLM covers whole desert sheets: let the photo through
 
         # wilderness: shaded so it reads at a glance, the photo still showing through
         sh, n = self.page.new_shape(), 0
@@ -462,19 +494,7 @@ class Sheet:
                                 "geometry": {"type": "MultiLineString", "coordinates": [r for poly in polys for r in poly]}})
             return self.project(out)
 
-        def shade(feats, color, opacity):
-            sh, n = self.page.new_shape(), 0
-            for f in feats:
-                g = f.get("geometry")
-                for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) if g else []:
-                    if self.near(poly[0]):
-                        ring = clip_polygon([self.xy(c[0], c[1]) for c in poly[0]], self.rect)
-                        if len(ring) > 2:
-                            sh.draw_polyline(ring + [ring[0]])
-                            n += 1
-            if n:
-                sh.finish(color=None, fill=color, fill_opacity=opacity, closePath=True)
-                sh.commit()
+        shade = area
 
         def extra(name):                              # layers an area may not have
             return load(name) if os.path.exists(os.path.join(areas.DATA, name + ".geojson")) else []
@@ -484,30 +504,20 @@ class Sheet:
         self.stroke(sections, L["section"], 0.7, casing=False)
 
         burns = load("burns")
-        shade(burns, L["burn"], 0.2)
+        light = 0.3 if self.place else 1.0      # in Idaho fires and hunting rules cover whole sheets: keep them faint
+        shade(burns, L["burn"], 0.2 * light)
         burn_lines = rings(burns)
         self.stroke(burn_lines, L["burn"], 1.3, casing=False)
         hunt_lines = {}
         for kind, key in (("travel", "huntTravel"), ("access", "huntAccess")):
             some = [f for f in load("hunt_areas") if f["properties"].get("kind") == kind]
-            shade(some, L[key], 0.14)
+            shade(some, L[key], 0.14 * light)
             hunt_lines[key] = rings(some)
             self.stroke(hunt_lines[key], L[key], 1.5, casing=False)
         units = rings(load("hunt_units"))
         self.stroke(units, L["huntUnit"], 2.6, dash="[10 5] 0")
 
-        sh, n = self.page.new_shape(), 0
-        for f in load("lakes"):
-            g = f["geometry"]
-            for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]):
-                if self.near(poly[0]):
-                    ring = clip_polygon([self.xy(c[0], c[1]) for c in poly[0]], self.rect)
-                    if len(ring) > 2:
-                        sh.draw_polyline(ring + [ring[0]])
-                        n += 1
-        if n:
-            sh.finish(color=L["lake"], width=0.8, fill=L["creek"], fill_opacity=0.3, closePath=True)
-            sh.commit()
+        area(load("lakes"), L["creek"], 0.3, edge=L["lake"])
         creeks = self.project(load("creeks"))
         self.stroke(creeks, L["creek"], 1.3, casing=False)
 
@@ -557,25 +567,41 @@ class Sheet:
                 self.label(name.replace(" Street", " St"), parts, 8.5, WHITE, center=True)
             elif name:
                 self.label(name, parts, 10.5, WHITE, gap=4.0)
+        self.seasons = {}
+        for p, parts, kind in mv:
+            for use, word in (("car", "car or jeep"), ("atv", "ATV"), ("motorcycle", "motorcycle")):
+                if p.get(use) and p[use] != "01/01-12/31" and (p.get("name") or p.get("id")):
+                    self.seasons.setdefault((p.get("name") or p.get("id"), p[use]), []).append(word)
+        byday = {}
+        for (name, d), words in self.seasons.items():
+            byday.setdefault(d.replace("-", " to ") + " (" + ", ".join(sorted(set(words))) + ")", set()).add(name)
+        self.seasons = byday
         for p, parts, kind in mv:
             text = p.get("name") or p.get("id") or ""
             dates = sorted({p[k] for k in ("car", "motorcycle", "atv") if p.get(k) and p[k] != "01/01-12/31"})
             if dates:
                 text += "  open " + ", ".join(d.replace("-", " to ") for d in dates)
-            if text:
-                self.label(text, parts, 9.5, (1.0, 0.93, 0.80), gap=4.0)
+            if text and not self.label(text, parts, 9.5, (1.0, 0.93, 0.80), gap=4.0) and self.place and dates:
+                name = p.get("name") or p.get("id")            # too winding for the dates: at least say which trail it is
+                if name:
+                    self.label(name, parts, 9.5, (1.0, 0.93, 0.80), gap=4.0)
         for p, parts in trails:
-            if p.get("name"):
-                self.label(p["name"], parts, 9.5, (0.80, 1.0, 0.80))
+            note = sheet_places.closed_note(p)
+            text = "  ".join(t for t in (p.get("name") or (p.get("use") if note else ""), note) if t)
+            if text:                                  # BLM's own limit (closed part of the year, one kind of machine) goes with the line
+                self.label(text, parts, 9.5, (1.0, 0.93, 0.80) if note else (0.80, 1.0, 0.80), spacing=900 if note else 650)
+            elif p.get("use"):                        # no name, but BLM says what it is for: single track, ATV, UTV
+                self.label(p["use"], parts, 8.5, (1.0, 0.93, 0.80), spacing=800)
         for name, parts in by_name(creeks).items():
             self.label(name, parts, 11, (0.72, 0.90, 1.0), italic=True, spacing=900)
         for name, parts in by_name(streets).items():
             self.label(name.replace(" Street", " St"), parts, 7.5, WHITE, center=True)
         for p, parts in roads:
-            if p.get("id"):
-                self.label(p["id"], parts, 8, WHITE, gap=2.5)
-        if wild:
-            self.label("North Fork John Day Wilderness", wild[0][1], 10, (0.75, 1.0, 0.75), gap=6, spacing=1200)
+            note = sheet_places.closed_note(p)
+            if p.get("id") or note:
+                self.label("  ".join(t for t in (p.get("id"), note) if t), parts, 8, WHITE, gap=2.5, spacing=900 if note else 650)
+        for p, parts in wild:
+            self.label(p.get("name") or "Wilderness", parts, 10, (0.75, 1.0, 0.75), gap=6, spacing=1200)
         for p, parts in snow:
             if p.get("name"):
                 self.label(p["name"], parts, 9.5, (0.80, 0.88, 1.0), gap=4.0)
@@ -621,6 +647,27 @@ class Sheet:
                 self.page.insert_text((x + 12, y + 3.5), f["properties"]["name"], fontname="hebo", fontsize=10,
                                       color=DARK, fill=WHITE, render_mode=2, border_width=0.045)
                 n += 1
+        if self.place and self.a.base != "topo":      # the topo prints its own place names; a photo has none
+            sizes = {"Town or place": 15, "Summit": 11, "Basin": 11, "Flat": 11, "Ridge": 11, "Gap": 10}
+            for f in sorted(load("places"), key=lambda f: -sizes.get(f["properties"].get("kind"), 0)):
+                size, name = sizes.get(f["properties"].get("kind")), f["properties"].get("name")
+                c = f["geometry"]["coordinates"]
+                if not size or not name or not c:
+                    continue
+                x, y = self.xy(*(c[0] if isinstance(c[0], list) else c)[:2])
+                w = pymupdf.get_text_length(name, fontname="hebo", fontsize=size)
+                for dx, dy in ((0, 0), (0, -size * 1.6), (0, size * 1.6), (-w * 0.7, 0), (w * 0.7, 0), (-w * 0.7, -size * 2), (w * 0.7, size * 2)):
+                    box = (x + dx - w / 2 - 2, y + dy - size, x + dx + w / 2 + 2, y + dy + 4)
+                    if box[0] >= 4 and box[1] >= 4 and box[2] <= self.map - 4 and box[3] <= self.map - 4 and not any(
+                            box[0] < q[2] and box[2] > q[0] and box[1] < q[3] and box[3] > q[1] for q in self.placed):
+                        break
+                else:
+                    continue
+                x, y = x + dx, y + dy
+                self.page.insert_text((x - w / 2, y), name, fontname="hebo", fontsize=size, color=DARK, fill=(1.0, 0.98, 0.75),
+                                      render_mode=2, border_width=0.045)
+                self.placed.append(box)
+                self.labels += 1
         print(f"labels placed: {self.labels}; sites: {n}")
 
     def badge(self, x, y, r, key):
@@ -661,14 +708,15 @@ class Sheet:
 
         cols = [
             ("ROADS", ["roadMain", "roadOpen", "roadClosed", "roadUnclear", "roadOther", "number"]),
-            ("MOTOR VEHICLE ROUTES (MVUM, Umatilla side only)",
+            ("MOTOR VEHICLE ROUTES (MVUM, national forest only)" if self.place else "MOTOR VEHICLE ROUTES (MVUM, Umatilla side only)",
              ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
             ("TRAILS AND LAND", ["trailWilderness", "trailMotor", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
                                  "lotPrivate", "lotPublic", "creek", "lake"]),
             ("FOR REFERENCE", ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow", "gate", "spring", "section"]),
         ]
         extra = {
-            "number": ("Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
+            "number": ("Road and trail numbers, as the agencies list them" if self.place else
+                       "Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
         }
         green = (0.18, 0.29, 0.21)
         chip = (0.24, 0.30, 0.20)
@@ -691,7 +739,7 @@ class Sheet:
                     text = L[k]["label"]
                 elif k in extra:
                     text, color, dsh, wd = extra[k]
-                    pg.insert_text((x + 12, mid + 4), "7355070", fontname="hebo", fontsize=11, color=WHITE)
+                    pg.insert_text((x + 12, mid + 4), "312A" if self.place else "7355070", fontname="hebo", fontsize=11, color=WHITE)
                 else:
                     e = L[k]
                     text, color = e["label"], rgb(e["color"])
@@ -740,14 +788,55 @@ class Sheet:
                  "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
                  "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
                  "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
-        pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, top + LEGEND_H - 30), notes, fontname="helv",
+        if self.place:
+            notes = self.idaho_notes()
+            self.season_table(24 + 2 * cw, y0 + 32 + 12 * 33 + 10, 2 * cw, top + LEGEND_H - 30)
+        pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, y0 + 32 + 12 * 33 if self.place else top + LEGEND_H - 30), notes, fontname="helv",
                           fontsize=11.5, color=(0, 0, 0))
-        pg.insert_text((24, top + LEGEND_H - 12),
-                       ("Topographic base: USGS The National Map. " if a.base == "topo" else
-                        "Photos: Oregon Statewide Imagery Program 2024. ") + "Roads and routes: USFS, USGS, © OpenStreetMap contributors. "
-                       "Property lines: Grant and Baker county tax lots. Land type: USFS and BLM. Sites: USFS and © OpenStreetMap. Survey grid: BLM. "
-                       f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.",
-                       fontname="helv", fontsize=9.5, color=(0.3, 0.3, 0.3))
+        if a.base == "topo":
+            base = "Topographic base: USGS The National Map. "
+        elif self.place:
+            base = "Photos: USDA NAIP, newest flight (2025 over most of Idaho). "
+        else:
+            base = "Photos: Oregon Statewide Imagery Program 2024. "
+        lots = ("Property lines: Idaho counties through the State of Idaho public parcel layer. Hunting: Idaho Fish and Game. "
+                if self.place else "Property lines: Grant and Baker county tax lots. ")
+        credit = (base + "Roads and routes: USFS, USGS, BLM, © OpenStreetMap contributors. " + lots +
+                  "Land type: USFS and BLM. Sites: USFS, BLM and © OpenStreetMap. Survey grid: BLM. "
+                  f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.")
+        size = min(9.5, 9.5 * (W - 48) / pymupdf.get_text_length(credit, fontname="helv", fontsize=9.5))
+        pg.insert_text((24, top + LEGEND_H - 12), credit, fontname="helv", fontsize=size, color=(0.3, 0.3, 0.3))
+
+    def idaho_notes(self):
+        p = self.place
+        forest = ("On national forest the motor vehicle use map (MVUM) is the legal authority: check the current one. "
+                  if p["forest"] else "Most riding here is on BLM land: the map shows the routes BLM lists, and the BLM field office decides. ")
+        return (forest + "A line here, or no line, does not mean open or closed. Fire, mud and emergency closures and posted signs come first. "
+                "Ask first: " + p["ask"] + "\n\n"
+                "Dates are a summary of the records: vehicle type and width limits apply too. Tan roads may be private, gated or grown over. "
+                "A road or trail across private land needs a legal right of way or the owner's permission, even if it is drawn here.\n\n"
+                "Land with no color: do not assume it is public. Colored public land can still be closed to motor vehicles. State, county, city and "
+                "other federal land have their own rules. Property lines are approximate, not a survey, and many are missing: some counties do not "
+                "share theirs, and only parcels of about 10 acres or more are drawn.\n\n"
+                "Hunting lines are for reference: Idaho Fish and Game regulations decide. Old mines are dangerous: stay out. "
+                + ("Gates are not mapped yet on part or all of this sheet: expect some. " if self.no_gates else "") +
+                "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
+                "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
+
+    def season_table(self, x, y, w, bottom):
+        """Every seasonal motor route on the sheet with its dates, so a trail too winding for its label still has them."""
+        if not self.seasons:
+            return
+        pg = self.page
+        pg.draw_rect(pymupdf.Rect(x, y, x + w, y + 22), color=None, fill=(0.18, 0.29, 0.21))
+        pg.insert_text((x + 8, y + 15.5), "OPEN ONLY PART OF THE YEAR (MVUM dates, month/day)", fontname="hebo", fontsize=11.5, color=WHITE)
+        text = "\n".join(f"{when}: " + ", ".join(sorted(names)) for when, names in sorted(self.seasons.items()))
+        size = 10.5
+        while size > 5 and pg.insert_textbox(pymupdf.Rect(x + 4, y + 28, x + w, bottom), text, fontname="helv", fontsize=size, color=(0, 0, 0)) < 0:
+            size -= 0.5                                   # nothing is printed until it all fits
+        if size <= 5:
+            raise SystemExit("the table of seasonal dates does not fit")
+        print(f"seasonal routes listed: {sum(map(len, self.seasons.values()))} at {size} pt")
 
     # ---- georeference (ISO 32000 geospatial viewport), so map apps can show your position
     def georeference(self):
@@ -787,8 +876,12 @@ if __name__ == "__main__":
     ap.add_argument("--ft", type=float, default=1, help="photo detail in feet per pixel")
     ap.add_argument("--east", type=int, default=0, help="sheets east of the town sheet (negative = west)")
     ap.add_argument("--north", type=int, default=0, help="sheets north of the town sheet (negative = south)")
+    ap.add_argument("--place", choices=sorted(sheet_places.PLACES), help="a riding area from sheet_places.py instead of Granite")
     ap.add_argument("--base", choices=("sat", "topo"), default="sat", help="satellite photo or USGS topo underneath")
     ap.add_argument("--title", default="Granite, Oregon")
     ap.add_argument("--out", required=True)
     ap.add_argument("--cache", default="~/.cache/backroad-country-maps")
-    Sheet(ap.parse_args()).build()
+    args = ap.parse_args()
+    if args.place:
+        args.title = sheet_places.PLACES[args.place]["title"]
+    Sheet(args).build()

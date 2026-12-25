@@ -14,6 +14,7 @@ import sys
 import pymupdf
 from pyproj import Transformer
 
+import sheet_places
 from make_sheet import LEGEND_H, ROOT, TOWN, load_legend
 
 ap = argparse.ArgumentParser()
@@ -21,6 +22,7 @@ ap.add_argument("pdf")
 ap.add_argument("--miles", type=float, required=True)
 ap.add_argument("--ft", type=float, required=True)
 ap.add_argument("--base", choices=("sat", "topo"), default="sat")
+ap.add_argument("--place", choices=sorted(sheet_places.PLACES))
 ap.add_argument("--max-mb", type=float, default=130)
 a = ap.parse_args()
 bad = 0
@@ -48,7 +50,8 @@ if m:
     g = [float(v) for v in m.group(1).split()]
     pts = [utm.transform(g[i + 1], g[i]) for i in range(0, 8, 2)]
     cx, cy = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
-    tx, ty = utm.transform(*TOWN)
+    home = sheet_places.center(a.place, a.miles)[::-1] if a.place else TOWN
+    tx, ty = utm.transform(*home)
     side = a.miles * 1609.344
     want = [(cx - side / 2, cy - side / 2), (cx - side / 2, cy + side / 2),
             (cx + side / 2, cy + side / 2), (cx + side / 2, cy - side / 2)]
@@ -60,7 +63,7 @@ if m:
           "location applies to the map and not the legend")
     check(re.search(r"LPTS\s*\[\s*0 0 0 1 1 1 1 0\s*\]", s) and "26911" in s, "corner order and map grid (UTM 11N)")
     off = [((c - t) / side + 0.5) % 1 - 0.5 for c, t in ((cx, tx), (cy, ty))]
-    check(max(map(abs, off)) * side < 3, "center sits on the town grid")
+    check(max(map(abs, off)) * side < 3, "center sits on the riding area's public center" if a.place else "center sits on the town grid")
     # Private coordinates exist only on the owner's computer; nothing about them is printed.
     for f in glob.glob(os.path.join(ROOT, "private", "scripts", "geo.py")):
         q = re.search(r"LAT,LON=([\d.]+),(-[\d.]+)", open(f).read())
@@ -68,12 +71,18 @@ if m:
             px, py = utm.transform(float(q.group(2)), float(q.group(1)))
             check(math.dist((cx, cy), (px, py)) > 100, "center is not the private point")
 text = page.get_text()
-check(not re.search("cabin|" + re.escape(getpass.getuser()), text, re.I), "no private words")
-check(len(re.findall(r"\b\d{7}\b", text)) >= 5, "road numbers are searchable text")
+plain = re.sub(r"\bcabins? (creek|springs?|gulch|road|traverse)\b", "", text, flags=re.I) if a.place else text   # a creek's public name is fine in Idaho
+check(not re.search("cabin|" + re.escape(getpass.getuser()), plain, re.I), "no private words")
+if not a.place:
+    check(len(re.findall(r"\b\d{7}\b", text)) >= 5, "road numbers are searchable text")
+elif sheet_places.PLACES[a.place]["forest"]:             # Idaho forests number roads 312A and trails 317 or 660003
+    check(len(re.findall(r"\b\d{3}[A-Z]\d?\b|\b\d{6}\b|#\d{3}\b", text)) >= 3, "road or trail numbers are searchable text")
 # steep ground is on the website only: on a sheet it would hide the photo
 missing = [v["label"] for k, v in load_legend().items() if not k.startswith("steep") and not page.search_for(v["label"][:18])]
 check(not missing, "legend matches js/legend.js" + (f": missing {missing}" if missing else ""))
-for need in ("not a survey", "541-523-4476", "carry the official", "ODFW regulations decide", "stay out", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"):
+local = ((re.search(r"\d{3}-\d{3}-\d{4}", sheet_places.PLACES[a.place]["ask"]).group(), "Idaho Fish and Game regulations decide", "the owner's permission", "USGS The National Map" if a.base == "topo" else "USDA NAIP")
+         if a.place else ("541-523-4476", "ODFW regulations decide", "USGS The National Map" if a.base == "topo" else "Oregon Statewide Imagery"))
+for need in ("not a survey", "carry the official", "stay out") + local:
     check(need in " ".join(text.split()), f"says: {need}")
 px = round(a.miles * 5280 / a.ft)
 side_pt = page.rect.width

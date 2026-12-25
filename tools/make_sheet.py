@@ -26,6 +26,7 @@ import pymupdf
 from pyproj import CRS, Transformer
 
 import areas
+import brand
 import grid
 import build_layers
 import roads as road_data
@@ -691,15 +692,16 @@ class Sheet:
         a = self.a
         m = a.miles
         detail = "USGS topographic base" if a.base == "topo" else f"satellite, {a.ft:g} foot detail"
-        pg.insert_text((24, top + 42), f"{a.title}: {m:g} x {m:g} miles, {detail}",
-                       fontname="hebo", fontsize=26, color=(0, 0, 0))
-        pg.insert_text((24, top + 62), "A line shows that a road exists or existed. It is not permission to drive it. "
-                       "For planning only; carry the official Forest Service motor vehicle use map.",
-                       fontname="helv", fontsize=11.5, color=(0.65, 0, 0))
-
-        # scale bar: one mile, split in half
         mile = 1609.344 / (self.x1 - self.x0) * W
         sx, sy = W - 24 - mile, top + 30
+        title = f"{a.title}: {m:g} x {m:g} miles, {detail}"
+        warning = ("A line shows that a road exists or existed. It is not permission to drive it. "
+                   "For planning only; carry the official Forest Service motor vehicle use map.")
+        x_text = brand.add_brand(pg, top, sx, title, warning, os.path.join(ROOT, "assets", "brand"))
+        pg.insert_text((x_text, top + 42), title, fontname="hebo", fontsize=26, color=(0, 0, 0))
+        pg.insert_text((x_text, top + 62), warning, fontname="helv", fontsize=11.5, color=(0.65, 0, 0))
+
+        # scale bar: one mile, split in half
         pg.draw_rect(pymupdf.Rect(sx, sy, sx + mile / 2, sy + 7), color=(0, 0, 0), fill=(0, 0, 0), width=0.8)
         pg.draw_rect(pymupdf.Rect(sx + mile / 2, sy, sx + mile, sy + 7), color=(0, 0, 0), fill=WHITE, width=0.8)
         for d, t in ((0, "0"), (mile / 2, "0.5"), (mile, "1 mile")):

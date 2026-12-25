@@ -7,33 +7,40 @@
   var size = document.getElementById('mapwin-size');
   var text = document.getElementById('mapwin-size-text');
   var frame = document.getElementById('mapwin-map');
-  // Same site, so the front page can tell the map inside the window that it is in use: its buttons show then.
-  function wake() {
-    win.classList.add('mapwin-live');
-    cover.hidden = true;
-    try { frame.contentDocument.documentElement.classList.remove('embed-idle'); } catch (e) {}
+  if (!win || !cover || !size || !text || !frame) return;
+  // A finger, not a mouse: the map is only used full screen there, so it can never trap the page's scrolling.
+  function touchy() {
+    return window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches ||
+      window.matchMedia('(max-width: 700px)').matches;
   }
-  function phone() { return window.matchMedia('(max-width: 700px)').matches; }
+  function inner() { try { return frame.contentDocument; } catch (e) { return null; } }
+  // Same site, so the front page can tell the map inside the window whether it is in use: its buttons show then.
+  function sync() {
+    var live = win.classList.contains('mapwin-live');
+    cover.hidden = live;
+    var d = inner();
+    if (d && d.documentElement) d.documentElement.classList.toggle('embed-idle', !live);
+  }
+  function setLive(on) { win.classList.toggle('mapwin-live', on); sync(); }
   function setFull(on) {
     win.classList.toggle('mapwin-full', on);
     document.documentElement.classList.toggle('mapwin-open', on);
     size.setAttribute('aria-pressed', String(on));
     text.textContent = on ? 'Close map' : 'Full screen';
-    if (on) wake();
-    else if (phone()) {   // back in the small window on a phone: let the page scroll over the map again
-      win.classList.remove('mapwin-live');
-      cover.hidden = false;
-      try { frame.contentDocument.documentElement.classList.add('embed-idle'); } catch (e) {}
-    }
-    if (on) { try { frame.focus(); } catch (e) {} } else { size.focus(); }
+    if (on) setLive(true); else if (touchy()) setLive(false);
+    size.focus();
   }
+  function isFull() { return win.classList.contains('mapwin-full'); }
+  function onKey(e) { if (e.key === 'Escape' && isFull()) setFull(false); }
+  cover.querySelector('span').textContent = touchy() ? 'Tap to use the map' : 'Click to use the map';
   // Until it is tapped, the map does not take the finger or the mouse wheel, so the page scrolls over it.
-  // On a phone a tap opens it to the full screen; on a wider screen the map comes alive in its window.
-  cover.addEventListener('click', function () {
-    if (phone()) setFull(true); else wake();
-  });
-  size.addEventListener('click', function () { setFull(!win.classList.contains('mapwin-full')); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && win.classList.contains('mapwin-full')) setFull(false);
-  });
+  cover.addEventListener('click', function () { if (touchy()) setFull(true); else setLive(true); });
+  size.addEventListener('click', function () { setFull(!isFull()); });
+  document.addEventListener('keydown', onKey);
+  // The map may finish loading after a tap, and Escape pressed inside it must still close the full screen.
+  function wire() { sync(); var d = inner(); if (d) d.addEventListener('keydown', onKey); }
+  frame.addEventListener('load', wire);
+  wire();
+  // Turned or resized while the map is live in its small window on a touch screen: hand scrolling back to the page.
+  window.addEventListener('resize', function () { if (!isFull() && touchy()) setLive(false); });
 })();

@@ -18,12 +18,13 @@
 <section class="mapwin" id="mapwin" aria-label="Live map">
   <div class="mapwin-frame">
     <iframe id="mapwin-map" src="map.html?embed=1" title="Live map of the Granite, Oregon backcountry" allow="geolocation"></iframe>
-    <button type="button" id="mapwin-size" class="mapwin-btn" aria-pressed="false">
+    <button type="button" id="mapwin-size" class="mapwin-btn" aria-pressed="false" aria-controls="mapwin-map">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span id="mapwin-size-text">Full screen</span>
     </button>
     <button type="button" id="mapwin-cover" class="mapwin-cover"><span>Tap to use the map</span></button>
   </div>
+  <p class="mapwin-credit">Map: USGS, US Forest Service, BLM, Oregon Statewide Imagery Program 2024, USDA NAIP, Grant, Baker and Wallowa counties, © OpenStreetMap contributors.</p>
 </section>
 
 <main class="doc doc-after-map">

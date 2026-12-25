@@ -263,8 +263,11 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #dfe6da;
 }
 .mapwin-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.mapwin:not(.mapwin-live) iframe { pointer-events: none; }
+.mapwin-credit { margin: 6px 2px 0; font-size: 12.5px; color: var(--muted); }
+.mapwin-full .mapwin-credit { display: none; }
 .mapwin-cover {
-  position: absolute; inset: var(--bar-h) 0 0 0; width: 100%; border: 0; padding: 0 0 18px; background: transparent; cursor: pointer;
+  position: absolute; inset: 0; z-index: 1; width: 100%; border: 0; padding: 0 0 18px; background: transparent; cursor: pointer;
   display: flex; align-items: flex-end; justify-content: center; touch-action: pan-y;
 }
 .mapwin-cover[hidden] { display: none; }

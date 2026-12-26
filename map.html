@@ -125,6 +125,12 @@
 </section>
 
 <div id="top-bars" class="top-bars">
+  <div class="quick-layers" role="group" aria-label="Quick layers" hidden>
+    <button type="button" id="quick-radar" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 21 3"/></svg>Radar</button>
+    <button type="button" id="quick-cell" aria-pressed="false" aria-label="Cell coverage"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20v-3m5 3v-7m5 7V9m5 11V4"/></svg>Cell</button>
+    <span id="quick-filter" hidden></span>
+  </div>
+  <p id="cell-source" hidden>What carriers report · 4G data</p>
 <div id="radar-bar" class="measure-bar top-bar" role="region" aria-label="Weather radar" hidden>
   <div class="radar-row">
     <button type="button" id="radar-play" class="radar-btn" aria-label="Play the last hour"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path class="is-play" d="M7 4.500v15l12-7.500-12-7.500Z"/><path class="is-pause" d="M8 5v14M16 5v14"/></svg></button>
@@ -430,5 +436,6 @@
 <script src="js/weather.js"></script>
 <script src="js/radar.js"></script>
 <script src="js/me.js"></script>
+<script src="js/layer-controls.js"></script>
 </body>
 </html>

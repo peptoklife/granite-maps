@@ -1816,24 +1816,16 @@
     setTimeout(tell, 6000);
   }
   function skiEntry(s) { entry(s.name + ' ski area', 'Ski runs and lifts, and the way into its 3D map', function () { goSki(s); }); }
-  // Display groups for older saved manifests without state tags. Border areas belong in both lists.
+  // The manifest puts the primary state first for areas crossing a border.
   var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon' };
-  var areaIds = {
-    ID: 'weiser cascade lowman homedale boise atlanta silvercity murphy bruneau mccall yellowpine middlefork challis stanley ketchum salmon losttrail mountaincity jarbidge coeurdalene silvervalley thompsonfalls priestriver sandpoint upperpriest bonnersferry potlatch stmaries upperstjoe superior lewiston orofino northfork lolopass craigmountain grangeville elkcity selway riggins warren frankchurch leadore centennial islandpark mackay birchcreek dubois ashton copperbasin arco idahofalls driggs gooding carey aberdeen pocatello grayslake owyheewest grasmere bruneaucanyon twinfalls burley malta malad sodasprings'.split(' '),
-    MT: 'salmon losttrail bitterroot missoula philipsburg anaconda butte pioneer thompsonfalls sandpoint libby bonnersferry yaak upperstjoe superior lolopass selway leadore centennial islandpark'.split(' '),
-    NV: 'santarosa mountaincity jarbidge paradise tuscarora elko'.split(' '),
-    OR: 'granite winom eaglecap weiser homedale silvercity santarosa craigmountain owyheewest'.split(' ')
-  };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
     (AREAS || []).forEach(function (a) {
       if (a.beside) return;
-      var codes = Object.keys(stateNames).filter(function (code) {
-        return Array.isArray(a.states) ? a.states.includes(code) : areaIds[code].includes(a.id);
-      });
-      if (!codes.length) codes.push('other');
-      codes.forEach(function (code) { (lists[code] || (lists[code] = [])).push(a); });
+      var code = a.states && a.states[0];
+      if (!Object.prototype.hasOwnProperty.call(stateNames, code)) code = 'other';
+      (lists[code] || (lists[code] = [])).push(a);
     });
     lists.ski = SKI.slice();
     browseHead.hidden = false;
@@ -1843,6 +1835,14 @@
     jumps.textContent = '';
     findList.textContent = '';
     findList.scrollTop = 0;
+    // Saved maps from before state tags still get one alphabetical list.
+    if (!group && lists.other && Object.keys(lists).length === 2) {
+      browseHead.hidden = true;
+      lists.other.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+      lists.other.forEach(function (a) { entry(a.name, '', function () { goArea(a); }); });
+      lists.ski.forEach(skiEntry);
+      return;
+    }
     if (!group) {
       Object.keys(names).forEach(function (code) {
         if (!lists[code] || !lists[code].length) return;

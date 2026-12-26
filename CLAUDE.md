@@ -237,6 +237,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
   - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
   - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.
+- Radar and Cell buttons on the map, "Only" and "Show all" beside the kinds in Layers (`js/layer-controls.js`, Codex, 26 Dec 2026): they only call `BCM.layers` (`js/layers.js`). What is switched off must never look like
+  "nothing here": the count of hidden kinds stays on the map, in the front page's window and on the standing card, and a tap says when a closed road, a motor route or a trail there is switched off (`hiddenHere()` in `js/map.js`).
+- Motor route colors by MVUM code: roads 1, 2 all vehicles; 3, 4 highway-legal; 11, 12 special. Trails 5, 6 all vehicles; 7, 8, 16, 17 50 inches or less; 9, 10 motorcycles; 11, 12 special. The same in `js/map.js`, `js/layers.js`, `js/around.js` and `tools/make_sheet.py`.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch

@@ -1060,7 +1060,7 @@
   }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
-  function describe(f, land, hiddenRoute) {
+  function describe(f, land) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
@@ -1092,7 +1092,6 @@
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
       row(el, 'Limit', p.note);
-      if (hiddenRoute) row(el, 'Hidden', 'A motor vehicle route (MVUM) here is switched off in Layers. Its rule and dates decide, not this record.');
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -1406,6 +1405,7 @@
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
     var acts = document.createElement('div');
     acts.className = 'acts';
+    row(el, 'Hidden', hiddenHere(lngLat, el._source));
     if (cell) row(el, 'Cell coverage', cell);
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
@@ -1541,6 +1541,16 @@
       }));
     }
   }
+  // A road, route or trail whose part is switched off (js/layers.js) is not drawn, but a tap must still say it is there: a closed road
+  // must not look like open ground, and another record must not stand in for a motor route's rule and dates.
+  function hiddenHere(at, source) {
+    var off = window.BCM.layers ? window.BCM.layers.hiddenAt(at) : [];
+    function any(test) { return off.some(function (x) { return test(x.source, x.properties); }); }
+    return (source || '').indexOf('mvum') < 0 && any(function (s) { return s.indexOf('mvum') === 0; })
+      ? 'A motor vehicle route (MVUM) here is switched off in Layers. Its rule and dates decide, not any other record shown here.'
+      : any(function (s, p) { return s === 'roads_added' && p.kind === 'closed'; }) ? 'A road listed as closed here is switched off in Layers.'
+      : any(function (s) { return /^(roads_added|trails|mvum_)/.test(s); }) ? 'A road or trail here is switched off in Layers.' : '';
+  }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
@@ -1559,9 +1569,7 @@
         (lot && { layer: { source: 'none' }, properties: {} });
       if (!top) return null;
     }
-    // The same road can be a motor route whose part is switched off (js/layers.js): this road's own record must not stand in for its rule.
-    var hiddenRoute = top.layer.source === 'roads_added' && window.BCM.layers && window.BCM.layers.hiddenAt(e.lngLat).some(function (x) { return x.source.indexOf('mvum') === 0; });
-    var node = describe(top, land, hiddenRoute);
+    var node = describe(top, land);
     var src = top.layer.source;
     if (node) { node._source = src; node._props = top.properties; }
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {

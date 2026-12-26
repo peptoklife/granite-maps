@@ -1169,7 +1169,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .quick-layers button[aria-pressed="true"] { color:white; background:var(--brand); }
 #quick-filter, #cell-source { width:fit-content; font-size:13px; padding:6px 9px; }
 #quick-filter { color:#893713; }
-.embed-idle .quick-layers:not([hidden]), .embed-idle #cell-source { display:none; }
+.embed-idle .quick-layers button, .embed-idle #cell-source { display:none; }     /* the count of hidden kinds stays */
 .layer .samples .switch { gap:8px; font-weight:450; font-size:14px; }
 .layer .samples li:has(.switch) { border-top:1px solid var(--line); gap:6px; }
 .layer .samples .switch input:disabled { opacity:.5; }

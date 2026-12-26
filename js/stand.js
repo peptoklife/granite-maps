@@ -30,7 +30,7 @@
   bar.setAttribute('aria-label', 'Standing view');
   bar.hidden = true;
   bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Hills at their real height, seen from about ' + Math.round(EYE * 3.28084) +
-    ' ft up. Bare ground: real trees can hide what shows here.</p><div class="tool-row">' +
+    ' ft up. Bare ground: real trees can hide what shows here.</p><p id="stand-hidden" class="stand-small" hidden></p><div class="tool-row">' +
     '<button type="button" id="stand-phone" aria-pressed="false" hidden>Turn with my phone</button></div>';
   document.body.appendChild(bar);
   var peaksBox = document.createElement('div');

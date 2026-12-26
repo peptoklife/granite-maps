@@ -54,6 +54,8 @@
     badge.hidden = !hidden;
     badge.textContent = hidden + ' hidden';
     badge.setAttribute('aria-label', hidden + ' layer filters active');
+    var standing = document.getElementById('stand-hidden');        // the badge is out of sight while standing (js/stand.js)
+    if (standing) { standing.hidden = !hidden; standing.textContent = hidden + (hidden === 1 ? ' kind' : ' kinds') + ' of lines or places switched off in Layers: hidden, not missing.'; }
     groups.forEach(function (update) { update(); });
   }
   document.addEventListener('bcm:layers', sync);

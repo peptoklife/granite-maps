@@ -951,6 +951,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 @media (min-width: 700px) and (max-width: 850px) {
   .map-page .actions { bottom: calc(76px + var(--safe-b)); }                 /* clear of the credits, which fill the bottom edge */
   .map-page .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 130px); }
+  .map-page .stand-bar { bottom: calc(76px + var(--safe-b)); }
 }
 @media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
   .map-page .pill { min-height: 54px; padding: 0 20px; font-size: 17px; }
@@ -966,6 +967,7 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 }
 @media (min-width: 851px) and (min-height: 600px) and (pointer: coarse) {
   .map-page .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 650px); }
+}
 
 /* Looking around (js/around.js): the dial at the top right, and the small map in the standing view's card */
 .dial {

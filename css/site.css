@@ -674,7 +674,13 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 }
 .mapwin-cover { align-items: center; padding: 48px 0 0; }
 .mapwin-loading { top: 32%; }
-.map-page .maplibregl-ctrl-attrib-button::after { content: ""; position: absolute; inset: -10px; }
+/* Reserve a complete touch target inside the map for the credits toggle. */
+.map-page .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  width: 44px; height: 44px; right: -6px; top: auto; bottom: -6px;
+  background-repeat: no-repeat; background-position: center; background-size: 24px;
+}
+.map-page .maplibregl-ctrl-attrib.maplibregl-compact { min-width: 32px; min-height: 32px; }
+.map-page .maplibregl-ctrl-attrib.maplibregl-compact-show { box-sizing: border-box; padding-right: 40px; }
 @media (max-width: 700px) {
   .mapwin-cover { padding-top: 16px; }
   .mapwin-loading { top: 30%; }
@@ -1085,7 +1091,12 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .plan-bar .tool-row button:disabled { opacity:.5; cursor:default; }
 .plan-bar.plan-small { padding:10px 14px; }
 @media (min-width:1100px) { .plan-bar { margin-left:0; margin-bottom:0; bottom:calc(92px + var(--safe-b)); } }     /* beside the route, not over it */
-@media (min-width:700px) and (min-height:600px) and (pointer:coarse) { .map-page .plan-bar { bottom:calc(12px + var(--safe-b)); } }
+@media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
+  .map-page .plan-bar {
+    bottom: calc(144px + var(--safe-b));
+    max-height: min(70dvh, calc(100dvh - var(--bar-h) - 170px - var(--safe-b)));
+  }
+}
 .standing .plan-bar { display:none; }
 
 /* Keep state navigation in reach while the rows scroll. */
@@ -1133,4 +1144,16 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 .ski-directory h4 { margin: 20px 0 0; font: bold 20px Georgia, serif; }
 .index .doc a[href^="tel:"], .index .fold p > a:not(.btn) {
   display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; overflow-wrap: anywhere;
+}
+
+@media (max-width: 699px) {
+  .map-page .actions { bottom: calc(52px + var(--safe-b)); }
+  .map-page .actions .pill {
+    flex-direction: column; justify-content: center; gap: 3px; padding: 5px 4px;
+    min-height: 56px; width: 19%; min-width: 0; border-radius: 16px; font-size: 12px;
+  }
+  .map-page .actions #locate { width: 28%; white-space: normal; line-height: 1.1; }
+  .map-page .actions #locate-text { position: static; clip-path: none; width: auto; height: auto; }
+  .map-page .actions .wide-only { display: inline; }
+  .map-page:has(.maplibregl-compact-show) .actions { visibility: hidden; }
 }

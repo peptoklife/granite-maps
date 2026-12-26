@@ -175,6 +175,6 @@
   $('sun-now').addEventListener('click', function () { now(); changed(); });
   $('sun-close').addEventListener('click', function () { B.only(); });
   $('tool-sun').addEventListener('click', function () { B.tools(false); open(B.spotAt() || map.getCenter()); });
-  B.actions.push({ label: 'Sun and shade', run: function (c) { open(c.lngLat); } });
+  B.actions.push({ icon: 'sun', label: 'Sun & shade', run: function (c) { open(c.lngLat); } });
   B.sunAt = sun;                       // for tests
 })();

@@ -53,7 +53,7 @@
 <div id="find" class="find" role="search" hidden>
   <div class="find-row">
     <label class="sr-only" for="find-box">Search for a town, road, creek, peak or GPS coordinates</label>
-    <input id="find-box" type="search" placeholder="Town, road, creek, peak, or 44.81, -118.42" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <input id="find-box" type="search" placeholder="Search places or GPS" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     <button type="button" id="find-close" class="icon-btn" aria-label="Close search">✕</button>
   </div>
   <p id="find-note" class="find-note" role="status" aria-live="polite">Type a name or a road number, or paste GPS coordinates.</p>
@@ -66,35 +66,35 @@
     <button type="button" id="tools-close" class="icon-btn" aria-label="Close tools">✕</button>
   </div>
   <div class="tools-body">
-    <h3>Out there</h3>
+    <h3>Field tools</h3>
     <div class="tool-row field-tools">
       <button type="button" id="tool-ride"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18 10 5l4 8 3-4 5 9H3ZM8 10l3 1 1-2"/></svg>What can I ride today?</button>
       <button type="button" id="tool-truck"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16V6h11v10H8m6-7h4l3 4v3h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>Mark my truck or camp</button>
       <button type="button" id="tool-back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 21l8-4 8 4-8-18Z"/></svg>Way back</button>
       <button type="button" id="tool-share"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>Share where I am</button>
-      <button type="button" id="tool-sun"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sun and shade</button>
+      <button type="button" id="tool-sun"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sun &amp; shade</button>
     </div>
-    <h3>Set the layers for</h3>
+    <h3>Layer presets</h3>
     <div class="tool-row">
-      <button type="button" id="preset-rider">Riding</button>
-      <button type="button" id="preset-hiker">Hiking</button>
-      <button type="button" id="preset-hunter">Hunting</button>
-      <button type="button" id="preset-winter">Snow</button>
-      <button type="button" id="preset-all">Everything</button>
+      <button type="button" id="preset-rider" data-icon="rider">Riding</button>
+      <button type="button" id="preset-hiker" data-icon="hiker">Hiking</button>
+      <button type="button" id="preset-hunter" data-icon="hunter">Hunting</button>
+      <button type="button" id="preset-winter" data-icon="winter">Snow</button>
+      <button type="button" id="preset-all" data-icon="all">Everything</button>
     </div>
     <h3>Track and measure</h3>
-    <div class="tool-row"><button type="button" id="tool-track">Record my track</button><button type="button" id="tool-measure">Measure a distance</button></div>
+    <div class="tool-row"><button type="button" id="tool-track"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 6h10a3 3 0 1 1 0 6H6a3 3 0 1 0 0 6h10"/></svg>Record my track</button><button type="button" id="tool-measure"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure a distance</button></div>
     <p class="hint">How much does it climb? Tap a road or trail on the map, or measure a line, then “How much it climbs”.</p>
     <h3>GPX files</h3>
     <div class="tool-row">
-      <button type="button" id="tool-gpx-out">Save my markers</button>
-      <button type="button" id="tool-gpx-in">Show a GPX file</button>
-      <button type="button" id="tool-gpx-climb" hidden>How much it climbs</button>
-      <button type="button" id="tool-gpx-clear" hidden>Clear the GPX file</button>
+      <button type="button" id="tool-gpx-out"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>Save my markers</button>
+      <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX file</button>
+      <button type="button" id="tool-gpx-climb" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 3 5 4-8 6 15z"/></svg>How much it climbs</button>
+      <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the GPX file</button>
       <input type="file" id="tool-gpx-file" hidden aria-label="GPX file">
     </div>
     <p class="hint">Files stay on your device: nothing is uploaded.</p>
-    <h3>Before you go: official pages</h3>
+    <h3>Official alerts and resources</h3>
     <ul class="tool-links">
       <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener">Wildfires burning now (InciWeb)</a></li>
       <li><a href="https://www.fs.usda.gov/r06/wallowa-whitman/alerts" target="_blank" rel="noopener">Wallowa-Whitman forest alerts and closures</a></li>
@@ -217,7 +217,10 @@
     <button type="button" id="panel-close" class="icon-btn" aria-label="Close">✕</button>
   </div>
   <div class="panel-body">
-    <p class="hint">Switch a layer on or off. The line samples under each one are the legend. Tap, right-click or press and hold any spot: it says what is there (road, private property, forest, wilderness), gives its GPS coordinates to copy, and lists the maps to download. Search finds a town, road, creek, peak or pasted coordinates. Or press Enter with the map selected to see what is at its center.</p>
+    <details class="map-help">
+      <summary data-icon="info">How to read the map</summary>
+      <p class="hint">Switch layers on or off. The samples show how each feature appears. Tap, right-click or hold a spot for details, GPS coordinates and offline maps. With the map focused, press Enter to inspect its center.</p>
+    </details>
     <div id="layer-list"></div>
 
     <h3>Please read</h3>
@@ -230,7 +233,7 @@
       <li><strong>The compass can be wrong.</strong> On a phone, tap the compass on the flat map to see which way you face, corrected to true north. The map stays north up. In 3D, tap the compass for north up and double tap to look straight down. Metal, magnets and vehicles throw it off by many degrees: check it against landmarks.</li>
       <li><strong>This map needs signal, unless you save an area first.</strong> Tools, then “Save this area for offline”, keeps up to 12 × 12 miles in this browser: the map, its layers and 3D. The saved satellite pictures are softer than the live ones. A browser can clear what it saved: for a trip that matters, also carry a PDF from <a href="downloads.html">Downloads</a>.</li>
       <li><strong>Saved areas stay on your device.</strong> They are kept in this browser only, until you delete them there or the browser clears them. While an area is being saved, its pictures come from USGS and Amazon’s public data server, which can see which area you chose.</li>
-      <li><strong>“Stand here and look around” is a guide, not proof.</strong> Tap a spot and choose it to see the hills from there, at their real height, as if from about 16 feet up. Drag to turn; on a phone it can turn with you. Trees and buildings are left out, small rises can be missing, and only summits named on this map get a name. Do not find your way by it alone, or judge from it whether ground is safe.</li>
+      <li><strong>“Look around” is a guide, not proof.</strong> Tap a spot and choose it to see the hills from there, at their real height, as if from about 16 feet up. Drag to turn; on a phone it can turn with you. Trees and buildings are left out, small rises can be missing, and only summits named on this map get a name. Do not find your way by it alone, or judge from it whether ground is safe.</li>
       <li><strong>“Way back” points in a straight line.</strong> It is not a route: cliffs, creeks and private land can be in between, and a phone can be off by hundreds of feet under trees or in a canyon. Carry a paper map and a compass.</li>
       <li><strong>“What can I ride today?” shows records, not today’s conditions.</strong> It goes by the dates and vehicle kinds the Forest Service and BLM publish. The current motor vehicle use map, closure orders and signs decide.</li>
       <li><strong>“Sun and shade” and “How much it climbs” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>

@@ -29,8 +29,8 @@
   // source -> [[property, values, part], ...], then the part of everything else. The first that fits wins. '' is never drawn.
   var KINDS = {
     roads_added: [[['kind', ['main'], 'roadMain'], ['kind', ['open'], 'roadOpen'], ['kind', ['closed'], 'roadClosed'], ['kind', ['unclear'], 'roadUnclear']], 'roadOther'],
-    mvum_roads: [[['symbol', ['3'], 'mvumHighway']], 'mvumAll'],
-    mvum_trails: [[['symbol', ['7', '8'], 'mvumTrail50'], ['symbol', ['9', '10'], 'mvumMoto']], 'mvumSpecial'],
+    mvum_roads: [[['symbol', ['3', '4'], 'mvumHighway'], ['symbol', ['11', '12'], 'mvumSpecial']], 'mvumAll'],
+    mvum_trails: [[['symbol', ['5', '6'], 'mvumAll'], ['symbol', ['7', '8', '16', '17'], 'mvumTrail50'], ['symbol', ['9', '10'], 'mvumMoto']], 'mvumSpecial'],
     trails: [[['wilderness', [true], 'trailWilderness'], ['motor', [true], 'trailMotor']], 'trailOther'],
     land: [[['kind', ['National forest'], 'landForest'], ['kind', ['BLM land'], 'landBLM'],
       ['kind', ['State land', 'State park', 'State wildlife area', 'Local government land'], 'landState'],

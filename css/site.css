@@ -1088,3 +1088,31 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 @media (min-width:1100px) { .plan-bar { margin-left:0; margin-bottom:0; bottom:calc(92px + var(--safe-b)); } }     /* beside the route, not over it */
 @media (min-width:700px) and (min-height:600px) and (pointer:coarse) { .map-page .plan-bar { bottom:calc(12px + var(--safe-b)); } }
 .standing .plan-bar { display:none; }
+
+/* Keep state navigation in reach while the rows scroll. */
+#browse-head:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px;
+  padding: 4px 16px; border-top: 1px solid var(--line);
+}
+#browse-title { margin: 0; font: bold 22px/44px Georgia, serif; color: var(--brand); }
+#browse-head button {
+  min-width: 44px; min-height: 44px; padding: 0 8px; border: none;
+  background: transparent; color: #185344; font: inherit; font-weight: 600; cursor: pointer;
+}
+#browse-back::before {
+  content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg);
+}
+#browse-jumps:not(:empty) { display: flex; width: 100%; border-top: 1px solid var(--line); }
+#browse-jumps button { flex: 1; font-size: 14px; }
+#browse-head button:hover, #browse-head button:focus-visible { background: #e8efe5; }
+.find-list .browse-group { min-height: 54px; font-size: 17px; flex-direction: row; align-items: center; justify-content: space-between; }
+.find-list .browse-group small { margin: 0 8px; font-size: 14px; }
+@media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
+  .map-page .find { left: auto; right: calc(12px + var(--safe-r)); width: 400px; max-height: 72vh; }
+  .map-page:has(.find:not([hidden])) .maplibregl-ctrl-top-right { right: 416px; }
+}
+@media (max-height: 540px) {
+  .find { max-height: calc(100dvh - var(--bar-h) - 20px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
+  .find-list { min-height: 96px; }
+}

@@ -1705,6 +1705,7 @@
     b.addEventListener('click', act);
     li.appendChild(b);
     findList.appendChild(li);
+    return b;
   }
   function goArea(a) {
     showFind(false);
@@ -1720,16 +1721,78 @@
     setTimeout(tell, 6000);
   }
   function skiEntry(s) { entry(s.name + ' ski area', 'Ski runs and lifts, and the way into its 3D map', function () { goSki(s); }); }
+  // Display groups for older saved manifests without state tags. Border areas belong in both lists.
+  var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon' };
+  var areaIds = {
+    ID: 'weiser cascade lowman homedale boise atlanta silvercity murphy bruneau mccall yellowpine middlefork challis stanley ketchum salmon losttrail mountaincity jarbidge coeurdalene silvervalley thompsonfalls priestriver sandpoint upperpriest bonnersferry potlatch stmaries upperstjoe superior lewiston orofino northfork lolopass craigmountain grangeville elkcity selway riggins warren frankchurch leadore centennial islandpark mackay birchcreek dubois ashton copperbasin arco idahofalls driggs gooding carey aberdeen pocatello grayslake owyheewest grasmere bruneaucanyon twinfalls burley malta malad sodasprings'.split(' '),
+    MT: 'salmon losttrail bitterroot missoula philipsburg anaconda butte pioneer thompsonfalls sandpoint libby bonnersferry yaak upperstjoe superior lolopass selway leadore centennial islandpark'.split(' '),
+    NV: 'santarosa mountaincity jarbidge paradise tuscarora elko'.split(' '),
+    OR: 'granite winom eaglecap weiser homedale silvercity santarosa craigmountain owyheewest'.split(' ')
+  };
+  var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
+  function browse(group) {
+    var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });
+    (AREAS || []).forEach(function (a) {
+      if (a.beside) return;
+      var codes = Object.keys(stateNames).filter(function (code) {
+        return Array.isArray(a.states) ? a.states.includes(code) : areaIds[code].includes(a.id);
+      });
+      if (!codes.length) codes.push('other');
+      codes.forEach(function (code) { (lists[code] || (lists[code] = [])).push(a); });
+    });
+    lists.ski = SKI.slice();
+    browseHead.hidden = false;
+    browseBack.hidden = !group;
+    browseBack.dataset.group = group || '';
+    $('browse-title').textContent = names[group] || 'Browse by state';
+    jumps.textContent = '';
+    findList.textContent = '';
+    findList.scrollTop = 0;
+    if (!group) {
+      Object.keys(names).forEach(function (code) {
+        if (!lists[code] || !lists[code].length) return;
+        var row = entry(names[code], String(lists[code].length), function () {
+          browse(code);
+          browseBack.focus();
+        });
+        row.className = 'browse-group';
+        row.dataset.group = code;
+      });
+      return;
+    }
+    var items = lists[group], lastRange;
+    items.sort(function (a, b) { return a.name.localeCompare(b.name, 'en'); });
+    items.forEach(function (item) {
+      var row = group === 'ski' ? entry(item.name, 'Ski runs, lifts and 3D map', function () { goSki(item); })
+        : entry(item.name, '', function () { goArea(item); });
+      if (items.length <= 16) return;
+      var first = item.name[0].toUpperCase();
+      var range = first < 'G' ? 'A–F' : first < 'M' ? 'G–L' : first < 'S' ? 'M–R' : 'S–Z';
+      if (range === lastRange) return;
+      lastRange = range;
+      var jump = document.createElement('button');
+      jump.type = 'button';
+      jump.textContent = range;
+      jump.addEventListener('click', function () {
+        row.focus({ preventScroll: true });
+        findList.scrollTop += row.getBoundingClientRect().top - findList.getBoundingClientRect().top;
+      });
+      jumps.appendChild(jump);
+    });
+  }
+  browseBack.addEventListener('click', function () {
+    var code = browseBack.dataset.group;
+    browse();
+    var row = findList.querySelector('[data-group="' + code + '"]');
+    if (row) row.focus();
+  });
   function search() {
     var text = findBox.value.trim();
     findList.textContent = '';
-    if (!text) {                          // nothing typed yet: the areas, one tap away
-      findNote.textContent = AREAS && AREAS.length ? 'Search by name, road number or GPS, or choose a place.' : HELP;
-      SKI.forEach(skiEntry);
-      (AREAS || []).forEach(function (a) {
-        if (a.beside) return;
-        entry(a.name, '', function () { goArea(a); });
-      });
+    browseHead.hidden = true;
+    if (!text) {
+      findNote.textContent = AREAS && AREAS.length ? 'Search by name, road number or GPS.' : HELP;
+      browse();
       return;
     }
     var c = readCoords(text), n = 0;

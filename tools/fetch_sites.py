@@ -21,7 +21,8 @@ KIND = {        # Forest Service subtype -> legend key in js/legend.js
     "CAMPGROUND": "siteCamp", "TRAILHEAD": "siteTrailhead", "LOOKOUT/CABIN": "siteCabin",
     "PICNIC SITE": "sitePicnic", "DAY USE AREA": "sitePicnic", "BOATING SITE": "siteBoat",
     "SNOWPARK": "siteSno", "INTERPRETIVE SITE": "siteInfo", "INTERPRETIVE VISITOR CENTER (MINOR)": "siteInfo",
-    "SKI AREA ALPINE": "siteInfo", "HOTEL, LODGE, RESORT": "siteInfo", "OBSERVATION SITE": "siteInfo",
+    "INTERPRETIVE VISITOR CENTER (MAJOR)": "siteInfo",
+    "SKI AREA ALPINE": "siteInfo", "SKI AREA NORDIC": "siteInfo", "OHV STAGING AREA": "siteOhv", "HOTEL, LODGE, RESORT": "siteInfo", "OBSERVATION SITE": "siteInfo",
     "HORSE CAMP": "siteCamp", "GROUP CAMPGROUND": "siteCamp", "CAMPING AREA": "siteCamp", "GROUP PICNIC SITE": "sitePicnic",
     "FISHING SITE": "siteInfo", "WILDLIFE VIEWING SITE": "siteInfo",
 }
@@ -58,8 +59,12 @@ def main():
             name = re.sub(short, full, name)
         if re.search(r"\bcabins?\b", name, re.I):       # the sheets never print that word (see CLAUDE.md, privacy); "Cabinet Creek" is no such word
             name = re.sub(r"\s*\b(Rental )?Cabins?\b", "", name, flags=re.I).strip() + (" Rental" if icon == "siteCabin" else "")
+        if p.get("site_subtype") == "OHV STAGING AREA" and (str(p.get("development_scale")) == "0" or not re.search("[A-Za-z]{3}", name)):
+            icon = None       # roadside spots with a number for a name (Butte has 32)
         if p.get("site_subtype") == "CAMPING AREA" and str(p.get("development_scale")) == "0":
             icon = None       # hundreds of informal roadside spots with no facilities (Bitterroot, Beaverhead): not campgrounds
+        if areas.IDAHO and p.get("site_subtype") == "CAMPING AREA" and re.search(r"\d|\b[A-Z]$|[Oo]utfi|OUTFI", name):
+            icon = None       # numbered or lettered spots beside a road ("PAL382RD-004-CP", "President Flats N") and outfitters' camps
         if areas.MONTANA and p.get("site_subtype") == "CAMPING AREA" and "campground" not in name.lower():
             icon = None              # here the Forest Service lists every numbered spot beside a road as a camping area
         if not icon or not g or not name or (p.get("development_status") or "EXISTING") != "EXISTING":

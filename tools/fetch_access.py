@@ -32,6 +32,11 @@ def service(url, where="1=1"):
         d = json.load(r)
     if "features" not in d or d.get("exceededTransferLimit") or (d.get("properties") or {}).get("exceededTransferLimit"):
         raise SystemExit("incomplete answer from " + url)
+    if not d["features"]:                         # a busy server can send an empty answer: make sure it has nothing here
+        q.update(returnCountOnly="true", f="json")
+        with urllib.request.urlopen(urllib.request.Request(url + "/query?" + urllib.parse.urlencode(q), headers={"User-Agent": "map-build/1.0"}), timeout=60) as r:
+            if json.load(r).get("count") != 0:
+                raise SystemExit("nothing sent, but the service does not say it has nothing here: " + url)
     return [(f["properties"], f["geometry"]["coordinates"][:2]) for f in d["features"] if f.get("geometry")]
 
 

@@ -390,7 +390,8 @@ def build():
         for f in layer("land", area):
             k = f["properties"].get("kind")
             if k != "Private land":
-                land.paint(f["geometry"], TRIBAL if k == "Tribal land" else MILITARY if k == "Military land" else PUBLIC)
+                land.paint(f["geometry"], TRIBAL if k == "Tribal land" else MILITARY if k == "Military land"
+                           or "access restricted" in (f["properties"].get("name") or "") else PUBLIC)      # Idaho National Laboratory too
         for f in layer("wilderness", area):
             wild.paint(f["geometry"], 1)
 
@@ -493,8 +494,9 @@ def list_files():
         if os.path.exists(os.path.join(areas.ROOT, "layers", a["id"], "routes.json")):
             names.add("routes")
         a["files"] = sorted(names)
-    with open(path, "w") as f:
+    with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(have, f, separators=(",", ":"))
+    os.replace(f.name, path)
     print("routes in", sum("routes" in a["files"] for a in have), "of", len(have), "areas")
 
 

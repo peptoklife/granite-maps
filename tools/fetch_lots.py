@@ -106,10 +106,15 @@ def main():
         idaho = county == "idaho"
         ids = ask(url, where="Shape__Area>=40000" if idaho else "1=1", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
                   returnIdsOnly="true").get("objectIds") or []
+        if idaho and not ids and ask(url, where="Shape__Area>=40000", geometry=BOX, geometryType="esriGeometryEnvelope", inSR=4326,
+                                     returnCountOnly="true").get("count") != 0:
+            raise SystemExit("Idaho's parcel service sent nothing, but does not say it has nothing here")
         for k in range(0, len(ids), 100):
             got = ask(url, objectIds=",".join(map(str, ids[k:k + 100])),
                       outFields="OBJECTID" if idaho else "Taxlot," + (sheet or "OBJECTID"),
                       outSR=4326, returnGeometry="true", geometryPrecision=6)
+            if idaho and len(got["features"]) != len(ids[k:k + 100]):
+                raise SystemExit("Idaho's parcel service did not send every parcel")
             for ft in got["features"]:
                 a, rings = ft["attributes"], (ft.get("geometry") or {}).get("rings")
                 key = (county, a.get(sheet) if sheet else "", str(a.get("OBJECTID")) if idaho else
@@ -125,6 +130,9 @@ def main():
                                              "private": not on_public(middle([tuple(p) for p in big]))},
                               "geometry": {"type": "Polygon", "coordinates": rings}}
         print(f"{county}: {len(ids)} lots in the area")
+    if areas.IDAHO or areas.MONTANA:          # lots kept from an earlier run: the land records may have changed since
+        for ft in data["features"]:
+            ft["properties"]["private"] = not on_public(middle([tuple(p) for p in max(ft["geometry"]["coordinates"], key=len)]))
     data["features"] += added.values()
     with open(path, "w") as f:
         json.dump(data, f, separators=(",", ":"))

@@ -25,6 +25,7 @@ ID_UNITS = IDFG + "GameManagementUnits/FeatureServer/0"
 ID_MOTOR = IDFG + "GMUsWithMotorizedHuntingRules/FeatureServer/0"
 # That layer lags behind the rule book. Units and dates here are from the Idaho Big Game 2026 Seasons & Rules, pages 7 and 105:
 # check them against the new booklet every year.
+# Checked again 26 Dec 2026 for the whole state: the booklet's page 105 and its map list the same 22 units, all with these dates.
 ID_MOTOR_UNITS = set("29 32 32A 37A 45 50 51 52 52A 53 56 58 59 59A 66 66A 69 73 75 76 77 78".split())
 ID_MOTOR_DATES = "Aug 30 to Nov 14 (2026 rules)"
 BURNS = ("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/"
@@ -60,6 +61,11 @@ def ask(url, where="1=1", fields="*", offset_deg=None):
         out += d["features"]
         if len(d["features"]) < 1000 and not d.get("exceededTransferLimit") and \
                 not (d.get("properties") or {}).get("exceededTransferLimit"):
+            if not out:                       # nothing at all: make sure the service agrees, a busy one can send an empty answer
+                q = dict(where=where, geometry=areas.BOX_TEXT, geometryType="esriGeometryEnvelope", inSR=4326, returnCountOnly="true", f="json")
+                with urllib.request.urlopen(url + "/query?" + urllib.parse.urlencode(q), timeout=60) as r:
+                    if json.load(r).get("count") != 0:
+                        raise SystemExit(f"{url} sent nothing, but does not say it has nothing here")
             return out
         if not d["features"]:
             raise SystemExit(f"{url} says there is more but sent nothing")

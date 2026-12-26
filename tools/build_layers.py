@@ -353,8 +353,10 @@ def main():
                           "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
                           **({"beside": d["beside"]} if d.get("beside") else {}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
-    with open(os.path.join(ROOT, "layers", "areas.json"), "w") as f:
+    path = os.path.join(ROOT, "layers", "areas.json")
+    with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
+    os.replace(f.name, path)
 
 
 def not_twice(name, feats, other):

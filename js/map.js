@@ -88,6 +88,8 @@
     var line = { x1: 3, x2: 41, y1: 9, y2: 9, stroke: s.c, 'stroke-width': w, 'stroke-opacity': s.edge === 'white' ? 1 : 0.8 };
     if (s.dash) line['stroke-dasharray'] = (w * 2.6) + ' ' + (w * 1.5);
     put('line', line);
+    if (s.key === 'skiLift') [9, 22, 35].forEach(function (x) { put('line', { x1: x, x2: x, y1: 3, y2: 15, stroke: s.c, 'stroke-width': 2.4 }); });
+    if (/^ski(Easy|More|Most|Expert)$/.test(s.key)) put('path', { d: 'M28 9 18 4l3 5-3 5z', fill: s.key === 'skiExpert' ? '#2b2118' : '#fff' });
     svg.setAttribute('viewBox', '0 0 44 18');
     svg.setAttribute('class', 'swatch-line');
     svg.setAttribute('aria-hidden', 'true');
@@ -507,6 +509,24 @@
         paint: { 'line-color': ['match', ['get', 'color'], 'green', L.skiEasy, 'blue', L.skiMore, 'expert', L.skiExpert, L.skiMost], 'line-width': w(1) } });
       add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.85, 'line-width': w(2) } });
       add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': w(1.2) } });
+      // a lift is a red line with cross-ties, as on a printed trail map; a run has arrows that point downhill
+      add('ski', { id: 'ski-lift-ties', type: 'line', source: 'ski_lifts', minzoom: 11.5, paint: { 'line-color': L.skiLift,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 6, 13, 10, 17, 20], 'line-dasharray': [0.18, 1.5] } });
+      ['light', 'dark'].forEach(function (k) {
+        if (map.hasImage('run-' + k)) return;
+        var c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = c.height = 40;
+        g.beginPath(); g.moveTo(35, 20); g.lineTo(8, 6); g.lineTo(15, 20); g.lineTo(8, 34); g.closePath(); g.lineJoin = 'round';
+        g.strokeStyle = k === 'light' ? '#1c1917' : '#fff'; g.lineWidth = 5; g.stroke();
+        g.fillStyle = k === 'light' ? '#fff' : '#1c1917'; g.fill();
+        map.addImage('run-' + k, g.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
+      });
+      add('ski', { id: 'ski-arrows', type: 'symbol', source: 'ski_runs', minzoom: 12.5, filter: ['>=', ['coalesce', ['get', 'drop_ft'], 0], 20],
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 95, 'icon-image': ['match', ['get', 'color'], 'expert', 'run-dark', 'run-light'],
+          'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.5, 15, 0.85, 17, 1.1] } });
+      add('ski', { id: 'ski-lift-label', type: 'symbol', source: 'ski_lifts', minzoom: 12.8, filter: ['has', 'name'],
+        layout: label({ 'text-field': ['concat', 'Lift: ', ['get', 'name']], 'text-size': 12, 'text-offset': [0, -1.1], 'symbol-spacing': 420 }),
+        paint: { 'text-color': '#a30d18', 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
       add('ski', { id: 'ski-label', type: 'symbol', source: 'ski_runs', minzoom: 13.5, filter: ['has', 'name'],
         layout: label({ 'text-field': ['get', 'name'] }),
         paint: { 'text-color': '#111827', 'text-halo-color': 'rgba(255,255,255,0.95)', 'text-halo-width': 1.6 } });
@@ -1453,7 +1473,7 @@
     if (spot) spot.remove();
     var mid = new maplibregl.LngLat((s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2);
     map.fitBounds([[s.box[0], s.box[1]], [s.box[2], s.box[3]]], { padding: 10 });
-    var told = false, tell = function () { if (!told && !spot && map.getBounds().contains(mid)) coords(mid); told = true; };
+    var told = false, tell = function () { if (!told && !spot && $('ski-bar').hidden && map.getBounds().contains(mid)) coords(mid); told = true; };
     map.once('idle', tell);
     setTimeout(tell, 6000);
   }
@@ -1525,6 +1545,11 @@
 
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
   window.BCM = {
+    ski: SKI.map(function (s) {
+      var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
+      return { id: s.id, name: s.name, at: s.at, box: s.box, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+    }),
+    layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },

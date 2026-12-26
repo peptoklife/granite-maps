@@ -101,6 +101,17 @@
 </section>
 
 <div id="top-bars" class="top-bars">
+<div id="ski-bar" class="measure-bar top-bar" role="region" aria-label="Ski area" hidden>
+  <div class="ski-head"><p id="ski-name"></p><button type="button" id="ski-fold" aria-expanded="false" aria-controls="ski-more">Show key</button></div>
+  <div class="tool-row ski-open">
+    <a id="ski-3d" class="tool-btn" target="_top">3D ski map</a>
+    <a id="ski-pdf" class="tool-btn ghost" target="_blank" rel="noopener">PDF map</a>
+  </div>
+  <div class="ski-show" role="group" aria-label="What to show here">
+    <button type="button" data-show="ski">Ski</button><button type="button" data-show="summer">Trails &amp; roads</button><button type="button" data-show="all">Both</button>
+  </div>
+  <div id="ski-more"><ul id="ski-key" class="ski-key"></ul><p id="ski-note" class="bar-small"></p></div>
+</div>
 <div id="track-bar" class="measure-bar top-bar" role="region" aria-label="Your track" hidden>
   <p id="track-out">No track yet.</p>
   <div class="tool-row">
@@ -241,5 +252,6 @@
 <script src="js/trip.js"></script>
 <script src="js/sun.js"></script>
 <script src="js/ride.js"></script>
+<script src="js/ski.js"></script>
 </body>
 </html>

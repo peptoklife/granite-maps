@@ -33,7 +33,7 @@
     var b = $('preset-' + k);
     if (!b) return;
     b.addEventListener('click', function () {
-      B.groups.forEach(function (g) { B.setGroup(g.id, PRESETS[k] ? PRESETS[k].indexOf(g.id) >= 0 : ['steep', 'snowdepth'].indexOf(g.id) < 0); });
+      B.groups.forEach(function (g) { B.setGroup(g.id, PRESETS[k] ? PRESETS[k].indexOf(g.id) >= 0 : ['steep', 'snowdepth', 'radar', 'cell'].indexOf(g.id) < 0); });
       B.toast('Layers set for: ' + b.textContent + '. Change any of them under Layers.');
       show(false);
     });

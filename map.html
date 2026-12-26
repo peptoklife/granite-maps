@@ -69,11 +69,13 @@
     <h3>Field tools</h3>
     <div class="tool-row field-tools">
       <button type="button" id="tool-ride" data-icon="jeep">What are you driving?</button>
+      <button type="button" id="tool-me" data-icon="pin">My icon on the map</button>
       <button type="button" id="tool-truck"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16V6h11v10H8m6-7h4l3 4v3h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>Mark my truck or camp</button>
       <button type="button" id="tool-back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 21l8-4 8 4-8-18Z"/></svg>Way back</button>
       <button type="button" id="tool-share"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>Share where I am</button>
       <button type="button" id="tool-sun"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sun &amp; shade</button>
       <button type="button" id="tool-weather"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 15a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18 9a3 3 0 0 1 0 6H7Zm1 4v.01M12 19v.01M16 19v.01"/></svg>Weather &amp; snow</button>
+      <button type="button" id="tool-radar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5M12 12l6.500-6.500"/></svg>Weather radar</button>
     </div>
     <h3>Layer presets</h3>
     <div class="tool-row">
@@ -108,6 +110,17 @@
 </section>
 
 <div id="top-bars" class="top-bars">
+<div id="radar-bar" class="measure-bar top-bar" role="region" aria-label="Weather radar" hidden>
+  <div class="radar-row">
+    <button type="button" id="radar-play" class="radar-btn" aria-label="Play the last hour"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path class="is-play" d="M7 4.500v15l12-7.500-12-7.500Z"/><path class="is-pause" d="M8 5v14M16 5v14"/></svg></button>
+    <div class="radar-mid">
+      <p id="radar-out" role="status"></p>
+      <input type="range" id="radar-time" min="0" max="0" value="0" step="1" aria-label="Radar time">
+    </div>
+    <button type="button" id="radar-close" class="radar-btn" aria-label="Switch the radar off"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <p class="bar-small" id="radar-note">Weather radar. Mountains block it: no color does not mean dry.</p>
+</div>
 <div id="ski-bar" class="measure-bar top-bar" role="region" aria-label="Ski area" hidden>
   <div class="ski-head"><p id="ski-name"></p><button type="button" id="ski-fold" aria-expanded="false" aria-controls="ski-more">Show key</button></div>
   <div class="tool-row ski-open">
@@ -186,6 +199,22 @@
   <p id="sun-note" class="bar-small sun-note"></p>
 </div>
 
+<div id="me-bar" class="measure-bar" role="region" aria-label="My icon on the map" hidden>
+  <p>My icon on the map</p>
+  <div class="tool-row ride-kinds me-kinds" id="me-kinds">
+    <button type="button" data-me="" data-icon="dot"><span>Blue dot</span></button>
+    <button type="button" data-me="jeep" data-icon="jeep"><span>Jeep or truck</span></button>
+    <button type="button" data-me="utv" data-icon="utv"><span>UTV</span></button>
+    <button type="button" data-me="atv" data-icon="atv"><span>ATV</span></button>
+    <button type="button" data-me="moto" data-icon="moto"><span>Dirt bike</span></button>
+    <button type="button" data-me="bike" data-icon="bike"><span>Bicycle</span></button>
+    <button type="button" data-me="hiker" data-icon="hiker"><span>On foot</span></button>
+    <button type="button" data-me="sled" data-icon="sled"><span>Snowmobile</span></button>
+  </div>
+  <p class="bar-small">Shows where you are after you tap “My location”. The point on its edge is the way you are moving.</p>
+  <div class="tool-row"><button type="button" id="me-close">Done</button></div>
+</div>
+
 <div id="wx-bar" class="measure-bar" role="region" aria-label="Weather and snow" hidden>
   <p id="wx-out" role="status" aria-live="polite"></p>
   <div id="wx-warn" class="wx-warn" hidden></div>
@@ -258,12 +287,14 @@
       <li><strong>“Sun and shade” and “How much it climbs” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>
       <li><strong>“Directions” opens your maps app.</strong> The spot you picked goes to Apple or Google only when you tap it. Their maps may not know seasonal closures, locked gates or rough forest roads.</li>
       <li><strong>“Weather and snow” comes from the National Weather Service, NOAA and USDA.</strong> It loads only when you ask for it. The spot you picked, rounded to about 300 feet, then goes to their servers. Mountain weather changes fast and can differ from the forecast. It is not an avalanche forecast.</li>
+      <li><strong>Radar can miss rain and snow.</strong> Mountains block its beams, and light snow or low clouds often do not show. Each picture is several minutes old: the time is on it. It loads from the National Weather Service while the layer is on, and their server can see which area you look at.</li>
+      <li><strong>Cell coverage is what the carriers claim.</strong> AT&amp;T, T-Mobile and Verizon report it to the FCC; nobody measured it here. Terrain, trees, weather and your phone can leave you with no signal where the map shows some. Do not count on it to call for help.</li>
       <li><strong>Your markers stay on your device.</strong> Press and hold (or right-click) a spot and choose “Drop a marker here”. Markers are saved in this browser only: they are not sent anywhere and are not on your other devices.</li>
       <li><strong>Your location stays on your device.</strong> The map asks for it when it opens, so it can start where you are. Say no and it opens on Granite. It is never sent to us. If you tap “Record my track”, the track is saved in this browser only, until you delete it. Map pictures load from USGS, State of Oregon, Microsoft (the federal Idaho photo) and Ada County servers, which can see which area of the map is being viewed. In 3D, the heights load from Amazon’s public data server, which can see it too; nothing is asked of it until you switch 3D on.</li>
     </ul>
 
     <h3>Credits</h3>
-    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks (2026 and 2027 hunting districts, retrieved 25 December 2026), Montana State Library (parcels and land managers), Nevada Department of Wildlife, BLM Nevada (land records), National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, Oregon State Marine Board and Idaho Fish and Game boating access sites, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
+    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks (2026 and 2027 hunting districts, retrieved 25 December 2026), Montana State Library (parcels and land managers), Nevada Department of Wildlife, National Weather Service radar, FCC National Broadband Map (cell coverage reported by carriers as of June 30, 2026, simplified), BLM Nevada (land records), National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, Oregon State Marine Board and Idaho Fish and Game boating access sites, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
   </div>
 </aside>
 
@@ -284,5 +315,7 @@
 <script src="js/snow.js"></script>
 <script src="js/ski.js"></script>
 <script src="js/weather.js"></script>
+<script src="js/radar.js"></script>
+<script src="js/me.js"></script>
 </body>
 </html>

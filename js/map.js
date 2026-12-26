@@ -174,6 +174,13 @@
     { id: 'snowdepth', label: 'Snow depth today', on: false,
       note: 'A daily estimate by NOAA from stations, satellites and a snow model, in squares of about half a mile; needs signal. Wind, sun and shade change it from slope to slope. Not an avalanche forecast, and it does not say a road is passable. Tap a spot and choose “Weather and snow” for its depth.',
       samples: [S('snow1'), S('snow2'), S('snow3'), S('snow4'), S('snow5'), S('snow6')] },
+    { id: 'radar', label: 'Weather radar', on: false,
+      note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
+      samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
+    { id: 'cell', label: 'Cell coverage', on: false,
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. Do not count on it for help.',
+      pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
+      samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
       note: 'Around Granite only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
       samples: [S('gate')] },
@@ -272,7 +279,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], radar: [], cell: ['cell'], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -514,6 +521,13 @@
       }
       add('snowdepth', { id: 'snowdepth-pic', type: 'raster', source: 'snowdepth', paint: { 'raster-opacity': 0.6 } });
     },
+    // Only a place in the drawing order: js/radar.js puts the pictures, one layer for each moment, right under it.
+    radar: function () { add('radar', { id: 'radar-anchor', type: 'background', paint: { 'background-opacity': 0 } }); },
+    cell: function () {
+      src('cell', 0.2);
+      add('cell', { id: 'cell-fill', type: 'fill', source: 'cell', paint: { 'fill-antialias': false } });
+      cellShow();
+    },
     // Drawn only in 3D: js/map3d.js opens and shuts the zoom range (seen from straight above they would hide the photo).
     // The slabs of a roof must keep their common middle, so nothing may be simplified away: tolerance near zero.
     buildings: function () {
@@ -697,7 +711,40 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'cell', 'radar', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+
+  // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
+  var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
+  function cellShow() {
+    if (!map.getLayer('cell-fill')) return;
+    var who = store.get('cell-who'), of = function (c) { return ['coalesce', ['get', c], 0]; };
+    var level = CELL[who] ? of(who) : ['max', of('v'), of('a'), of('t')];
+    map.setFilter('cell-fill', ['>', level, 0]);
+    map.setPaintProperty('cell-fill', 'fill-color', ['case', ['>=', level, 2], LEGEND.cell2.color, LEGEND.cell1.color]);
+    map.setPaintProperty('cell-fill', 'fill-opacity', 0.38);
+  }
+  function inside(rings, x, y) {
+    var is = false;
+    rings.forEach(function (r) {
+      for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+        if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) is = !is;
+      }
+    });
+    return is;
+  }
+  // What the carriers report at a spot, in words. "Not loaded" and "none reported" must never look the same.
+  function cellAt(at) {
+    var g = GROUPS.filter(function (x) { return x.id === 'cell'; })[0];
+    if (!g.on || !AREAS) return '';
+    var here = AREAS.filter(function (a) { return a.files.indexOf('cell') >= 0 && at.lng >= a.box[0] && at.lng <= a.box[2] && at.lat >= a.box[1] && at.lat <= a.box[3]; });
+    if (!here.length) return 'not on this map here';
+    if (!here.some(function (a) { return got[a.id + '/cell'] === 'here'; })) return 'not loaded yet, so unknown';
+    var f = ((held.cell && held.cell.features) || []).filter(function (x) { return x.geometry.coordinates.some(function (p) { return inside(p, at.lng, at.lat); }); })[0];
+    var p = f ? f.properties : {};
+    var has = Object.keys(CELL).filter(function (c) { return p[c]; });
+    if (!has.length) return 'none reported';
+    return has.map(function (c) { return CELL[c] + (p[c] === 2 ? '' : ' (outdoors only)'); }).join(', ') + '. Reported by the carriers, not measured.';
+  }
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -720,6 +767,7 @@
     (groupLayers[id] || []).forEach(function (lid) {
       map.setLayoutProperty(lid, 'visibility', on ? 'visible' : 'none');
     });
+    if (id === 'radar' && window.BCM && window.BCM.radar) window.BCM.radar.turn(on);
     // A layer that is switched off stops loading for new areas; 'land' stays, because it answers taps.
     SOURCES[id].forEach(function (n) { if (on || n === 'land') wanted[n] = true; else delete wanted[n]; });
     if (on) fill();
@@ -1289,12 +1337,14 @@
     if (standing() && window.BCM.stand.skyAt(point || map.project(lngLat))) return;
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
+    var cell = cellAt(lngLat);
     var h = document.createElement(el ? 'h4' : 'h3');
     h.textContent = el ? 'GPS coordinates' : 'Selected location';
     if (el) h.className = 'sr-only';
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
     var acts = document.createElement('div');
     acts.className = 'acts';
+    if (cell) row(el, 'Cell coverage', cell);
     el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
@@ -1488,6 +1538,26 @@
       n.className = 'layer-note';
       n.textContent = g.note;
       sec.appendChild(n);
+    }
+    if (g.pick) {
+      var picks = document.createElement('div');
+      picks.className = 'ski-show layer-pick';
+      picks.setAttribute('role', 'group');
+      picks.setAttribute('aria-label', g.pick.label);
+      g.pick.of.forEach(function (o) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = o[1];
+        b.setAttribute('aria-pressed', String(o[0] === (store.get(g.pick.key) || g.pick.of[0][0])));
+        b.addEventListener('click', function () {
+          store.set(g.pick.key, o[0]);
+          Array.prototype.forEach.call(picks.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          g.pick.run();
+          if (!g.on) cb.click();             // picking a carrier means wanting to see it
+        });
+        picks.appendChild(b);
+      });
+      sec.appendChild(picks);
     }
     var ul = document.createElement('ul');
     ul.className = 'samples';

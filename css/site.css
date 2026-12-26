@@ -916,3 +916,54 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 2 22 12 12 22 2 12ZM9 15v-4h6m-2.500-2.500L15 11l-2.500 2.500'/%3E%3C/svg%3E");
 }
 @media (min-width: 851px) { .map-page .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 550px); } }     /* the credits stay clear of the buttons */
+
+/* Weather radar and the cell coverage picker */
+.radar-row { display: flex; align-items: center; gap: 8px; }
+.radar-mid { flex: 1; min-width: 0; }
+.measure-bar .radar-mid p { margin: 0; font-size: 14px; line-height: 1.3; }
+.radar-mid input { display: block; width: 100%; height: 28px; margin: 0; accent-color: var(--brand); }
+.radar-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--brand); cursor: pointer; }
+.radar-btn:disabled { opacity: .45; }
+.radar-btn .is-pause, .radar-btn.on .is-play { display: none; }
+.radar-btn.on .is-pause { display: inline; }
+.measure-bar #radar-note { margin: 4px 0 0; font-size: 12.5px; }
+.layer-pick { margin: 6px 0 8px; }
+.layer-pick button { padding: 0 4px; font-size: 13.5px; }
+
+/* The visitor's own spot as what they travel by (js/me.js) */
+[data-icon="dot"] { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0Z'/%3E%3C/svg%3E"); }
+[data-icon="sled"] { --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 19.500h13.500c2 0 3-1 4.500-2.500M4 16.500 5 12h7l3-3.500h2l4 6.500H15l-2 1.500H4ZM14.500 8.500 13 5.500M18 15l1.500 3'/%3E%3C/svg%3E"); }
+.me-kinds button { min-height:44px; }
+.maplibregl-user-location-dot.me-dot { width:0; height:0; background:none; }
+.me-dot::before, .me-dot::after { display:none; }
+.me-badge { position:absolute; left:-20px; top:-20px; width:40px; height:40px; display:grid; place-items:center; border-radius:50%; background:#1668b8; border:3px solid #fff; box-shadow:0 1px 6px rgba(0,0,0,.45); box-sizing:border-box; }
+.maplibregl-user-location-dot-stale .me-badge { background:#7b8794; }
+.me-badge i { display:grid; place-items:center; }
+.me-badge i[data-icon]::before { width:25px; height:25px; margin:0; background:#fff; }
+.me-badge .me-west { transform:scaleX(-1); }
+.me-way { position:absolute; inset:-3px; }
+.me-way[hidden] { display:none; }
+.me-way::before { content:""; position:absolute; left:50%; top:-11px; margin-left:-8px; border:8px solid transparent; border-top:0; border-bottom:11px solid #1668b8; filter:drop-shadow(0 0 1.500px #fff) drop-shadow(0 0 1px #fff); }
+.me-kinds.ride-kinds { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+
+/* Tablets: menus dock at the right edge, as Layers does, so the map stays in view beside them, and everything to tap is bigger,
+   for a tablet mounted in a truck or UTV. Only touch screens: with a mouse nothing changes. */
+@media (min-width: 700px) and (max-width: 850px) {
+  .map-page .actions { bottom: calc(76px + var(--safe-b)); }                 /* clear of the credits, which fill the bottom edge */
+  .map-page .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 130px); }
+}
+@media (min-width: 700px) and (min-height: 600px) and (pointer: coarse) {
+  .map-page .pill { min-height: 54px; padding: 0 20px; font-size: 17px; }
+  .map-page .actions { gap: 10px; }
+  .map-page .maplibregl-ctrl-group button, .map-page .view3d button, .map-page .compass button { width: 54px; height: 54px; }
+  .map-page .tools, .map-page .measure-bar:not(.top-bar) { left: auto; right: calc(12px + var(--safe-r)); margin: 0; width: 400px; max-width: none; }
+  .map-page .tools { top: calc(var(--bar-h) + 12px); max-height: none; }
+  .map-page:has(.tools:not([hidden])) .maplibregl-ctrl-top-right, .map-page:has(.measure-bar:not(.top-bar):not([hidden])) .maplibregl-ctrl-top-right { right: 416px; }
+  .map-page .tools .tool-row button, .map-page .tool-links a, .map-page .ride-kinds button[data-icon] { min-height: 52px; font-size: 17px; }
+  .map-page .pop .acts .copy { min-height: 50px; font-size: 16.5px; }
+  .map-page .radar-btn { width: 52px; height: 52px; }
+  .measure-bar .radar-mid p { font-size: 16px; }
+}
+@media (min-width: 851px) and (min-height: 600px) and (pointer: coarse) {
+  .map-page .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(100vw - 650px); }
+}

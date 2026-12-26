@@ -14,7 +14,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Property data: lines only. No owner names, no lot numbers (the owner asked for lines only).
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches and
-  the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
+  the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
   a track is recorded only after the visitor taps "Record my track").
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
@@ -162,6 +162,13 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Each new resort goes in `SKI` in `js/map.js`. Brundage Mountain (`/ski/brundage`, 25 Dec 2026) is the second; it has no PDF. Its worker (`ski/<slug>-sw.js`) reaches only its own page;
   like `sw.js`, never delete one that has been published. It needs the same MapLibre as the site (4.7.1). Each resort needs the owner's yes, and so does any PDF. The owner made the Bogus Basin PDF free (release `ski-v1`, never in the repository): import with `--pdf <its address>` or its buttons vanish. `.vercelignore` must keep the slash in `/data`: without it the ski data is not published.
   Keep: unofficial, follow ski patrol, ropes and signs; credits to OpenStreetMap (run and lift data stays under the ODbL), USGS / USDA NAIP, Meta / World Resources Institute.
+- Weather radar (`js/radar.js`, 25 Dec 2026, asked for by the owner): layer `radar`, off until switched on, also under Tools. National Weather Service pictures (`radar_base_reflectivity_time`), the last
+  hour to play, each picture locked to one moment by its number. The time stays on screen; a failure must never look like dry weather. While it is on, the map zooms out to the whole Northwest.
+- Cell coverage (`tools/build_cell.py` -> `layers/<id>/cell.json`, 25 Dec 2026, asked for by the owner): layer `cell`, off until switched on, with a carrier picker. From the FCC National Broadband Map: 4G LTE hexagon files
+  for each carrier and state, no account, but the site refuses scripts, so they are downloaded in a browser into `private/fcc/`. New every six months. It is what carriers report: always say so. Esri's copy of it is under Esri's license: do not use it.
+  A new area: get its state's three files, add the state to `STATES`, run the tool. Run it again after `build_layers.py` only if an area's `cell.json` is gone.
+- The visitor's own icon (`js/me.js`, 25 Dec 2026, the owner's idea): the location dot as a jeep, UTV, ATV, dirt bike, bicycle, walker or snowmobile; picking a machine in "What are you driving?" sets it too. Only the icon's name is kept, on the device.
+- Tablets (25 Dec 2026, asked for by the owner): touch screens 700 px and wider get menus docked at the right edge and bigger buttons (last rules in `css/site.css`). Test 820x1180 and 1180x820 as well as 375 px.
 - Card over a ski area (`js/ski.js`, 25 Dec 2026, asked for by the owner): shows when the middle of the map is inside a resort's box, with "3D ski map", the PDF when the
   resort has a free one, and Ski / Trails & roads / Both. Ski is chosen November to April, otherwise trails and roads. It only filters lines wholly inside the resort (`within`); main roads always stay.
   Lifts are plain red lines of one width with "Lift:" names and, along the line, a chair with as many riders on it as it carries (never run-style arrows, the owner's ask; the 3D ski map gets the same from `tools/import_ski.py`, where `tools/ski_cable.js` hangs them in the air as straight cables); runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.

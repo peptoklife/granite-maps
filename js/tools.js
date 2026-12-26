@@ -26,14 +26,14 @@
     rider: BASIC.concat(['mvum', 'trails', 'gates']),
     hiker: BASIC.concat(['trails', 'springs']),
     hunter: BASIC.concat(['mvum', 'trails', 'lots', 'hunting', 'burns', 'gates', 'springs', 'plss']),
-    winter: BASIC.concat(['snow']),
+    winter: BASIC.concat(['snow', 'snowdepth']),
     all: null
   };
   Object.keys(PRESETS).forEach(function (k) {
     var b = $('preset-' + k);
     if (!b) return;
     b.addEventListener('click', function () {
-      B.groups.forEach(function (g) { B.setGroup(g.id, PRESETS[k] ? PRESETS[k].indexOf(g.id) >= 0 : g.id !== 'steep'); });
+      B.groups.forEach(function (g) { B.setGroup(g.id, PRESETS[k] ? PRESETS[k].indexOf(g.id) >= 0 : ['steep', 'snowdepth'].indexOf(g.id) < 0); });
       B.toast('Layers set for: ' + b.textContent + '. Change any of them under Layers.');
       show(false);
     });

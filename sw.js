@@ -121,7 +121,8 @@ function kindOf(url) {
   if (url.hostname === 'basemap.nationalmap.gov') return 'saved';
   if (url.hostname === 's3.amazonaws.com' && url.pathname.indexOf('/elevation-tiles-prod/') === 0) return 'saved';
   // Sharper photos that are not saved: with no signal they are left clear, so the saved USGS photo shows through.
-  if (url.hostname === 'imagery.oregonexplorer.info' || url.hostname === 'imagery.nationalmap.gov') return 'photo';
+  if (url.hostname === 'imagery.oregonexplorer.info' || url.hostname === 'imagery.nationalmap.gov' || url.hostname === 'gis.achdidaho.org' ||
+    (url.hostname === 'planetarycomputer.microsoft.com' && url.pathname.indexOf('/tiles/') > 0)) return 'photo';
   if (url.hostname === 'elevation.nationalmap.gov') return 'steep';   // never left clear: no color would look like safe ground
   return '';
 }

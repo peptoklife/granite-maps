@@ -81,7 +81,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   OSIP 2024 one-foot imagery (`exportImage`, small requests only: large ones come back partly
   black). If OSIP fails, the map falls back to USGS imagery.
   OSIP is asked for `format=jpgpng` so it is see-through past the Oregon line (plain jpg comes back black there).
-  East of -117.25 (Idaho) and zoomed in, USGS NAIP Plus (about 2 ft, `imagery.nationalmap.gov`, added 25 Dec 2026)
+  Idaho (east of -117.25), zoomed in, since 25 Dec 2026: USDA NAIP 2025 at 1 ft from Microsoft Planetary Computer (`askNaip()` in `js/map.js` first asks for a mosaic number, no key), and in Ada County from zoom 17 the 2025 3-inch photo of the Ada County Highway District (its service states no terms). The State of Idaho copy (ISU) and insideidaho.org were too slow or older. Backup when Microsoft does not answer: USGS NAIP Plus (about 2 ft, `imagery.nationalmap.gov`, added 25 Dec 2026)
   fills in; it refuses pieces in bursts, so `js/map.js` retries gently.
 - `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
   be added there or the browser will block it.
@@ -189,7 +189,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
 - Search looks through `layers/places.json` on the visitor's device: every name drawn on the map plus USGS
   place names (`tools/fetch_places.py`), and pasted GPS coordinates. Nothing typed is sent anywhere.
-- No live data for now (no live fire, weather or road feeds).
+- Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
+  - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
+  - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
+  - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show
 - Property lines are approximate, not a survey.

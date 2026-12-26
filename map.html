@@ -73,6 +73,7 @@
       <button type="button" id="tool-back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 21l8-4 8 4-8-18Z"/></svg>Way back</button>
       <button type="button" id="tool-share"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>Share where I am</button>
       <button type="button" id="tool-sun"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sun and shade</button>
+      <button type="button" id="tool-weather"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 15a4 4 0 1 1 .8-7.9A5.5 5.5 0 0 1 18 9a3 3 0 0 1 0 6H7Zm1 4v.01M12 19v.01M16 19v.01"/></svg>Weather and snow</button>
     </div>
     <h3>Set the layers for</h3>
     <div class="tool-row">
@@ -113,6 +114,7 @@
     <a id="ski-3d" class="tool-btn" target="_top">3D ski map</a>
     <a id="ski-pdf" class="tool-btn ghost" target="_blank" rel="noopener">PDF map</a>
   </div>
+  <p id="ski-snow" class="bar-small" hidden></p>
   <div class="ski-show" role="group" aria-label="What to show here">
     <button type="button" data-show="ski">Ski</button><button type="button" data-show="summer">Trails &amp; roads</button><button type="button" data-show="all">Both</button>
   </div>
@@ -184,6 +186,20 @@
   <p id="sun-note" class="bar-small sun-note"></p>
 </div>
 
+<div id="wx-bar" class="measure-bar" role="region" aria-label="Weather and snow" hidden>
+  <p id="wx-out" role="status" aria-live="polite"></p>
+  <div id="wx-warn" class="wx-warn" hidden></div>
+  <p id="wx-snow" hidden></p>
+  <div id="wx-list" class="wx-list" role="group" aria-label="Pick a day"></div>
+  <p id="wx-detail" class="wx-detail"></p>
+  <p id="wx-sub" class="bar-small"></p>
+  <div class="tool-row">
+    <button type="button" id="wx-again" hidden>Try again</button>
+    <a id="wx-link" class="tool-btn ghost" target="_blank" rel="noopener noreferrer">Full forecast</a>
+    <button type="button" id="wx-close">Close</button>
+  </div>
+</div>
+
 <div id="ride-bar" class="measure-bar" role="region" aria-label="What can I ride today" hidden>
   <p id="ride-out" role="status" aria-live="polite">What are you riding?</p>
   <div id="ride-pick">
@@ -234,12 +250,13 @@
       <li><strong>“Way back” points in a straight line.</strong> It is not a route: cliffs, creeks and private land can be in between, and a phone can be off by hundreds of feet under trees or in a canyon. Carry a paper map and a compass.</li>
       <li><strong>“What can I ride today?” shows records, not today’s conditions.</strong> It goes by the dates and vehicle kinds the Forest Service and BLM publish. The current motor vehicle use map, closure orders and signs decide.</li>
       <li><strong>“Sun and shade” and “How much it climbs” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>
+      <li><strong>“Weather and snow” comes from the National Weather Service, NOAA and USDA.</strong> It loads only when you ask for it. The spot you picked, rounded to about 300 feet, then goes to their servers. Mountain weather changes fast and can differ from the forecast. It is not an avalanche forecast.</li>
       <li><strong>Your markers stay on your device.</strong> Press and hold (or right-click) a spot and choose “Drop a marker here”. Markers are saved in this browser only: they are not sent anywhere and are not on your other devices.</li>
-      <li><strong>Your location stays on your device.</strong> The map asks for it when it opens, so it can start where you are. Say no and it opens on Granite. It is never sent to us. If you tap “Record my track”, the track is saved in this browser only, until you delete it. Map pictures load from USGS and State of Oregon servers, which can see which area of the map is being viewed. In 3D, the heights load from Amazon’s public data server, which can see it too; nothing is asked of it until you switch 3D on.</li>
+      <li><strong>Your location stays on your device.</strong> The map asks for it when it opens, so it can start where you are. Say no and it opens on Granite. It is never sent to us. If you tap “Record my track”, the track is saved in this browser only, until you delete it. Map pictures load from USGS, State of Oregon, Microsoft (the federal Idaho photo) and Ada County servers, which can see which area of the map is being viewed. In 3D, the heights load from Amazon’s public data server, which can see it too; nothing is asked of it until you switch 3D on.</li>
     </ul>
 
     <h3>Credits</h3>
-    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
+    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
   </div>
 </aside>
 
@@ -257,6 +274,8 @@
 <script src="js/trip.js"></script>
 <script src="js/sun.js"></script>
 <script src="js/ride.js"></script>
+<script src="js/snow.js"></script>
 <script src="js/ski.js"></script>
+<script src="js/weather.js"></script>
 </body>
 </html>

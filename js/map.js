@@ -26,7 +26,43 @@
     '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
   var IDAHO = [-117.25, 41.98, -111.0, 49.01];
+  var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
+  // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
+  var ADA = 'https://gis.achdidaho.org/imagery/rest/services/Imagery/Ada_County_Imagery_2025/ImageServer/exportImage' +
+    '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&interpolation=RSP_BilinearInterpolation&f=image';
+  // Some of these servers now and then drop a request and answer the next: "again://" asks up to three times, a little apart.
+  function again(url, stop) {
+    function gone() { var e = new Error('no longer wanted'); e.name = 'AbortError'; return e; }
+    return (function ask(left) {
+      // One try may take 20 seconds; a server that hangs must not keep the backup photo from showing.
+      var one = new AbortController(), timer = setTimeout(function () { one.abort(); }, 20000), off = function () { one.abort(); };
+      stop.signal.addEventListener('abort', off);
+      function done() { clearTimeout(timer); stop.signal.removeEventListener('abort', off); }
+      return fetch(url, { credentials: 'omit', signal: one.signal }).then(function (r) {
+        if (r.ok) return r.arrayBuffer().then(function (b) { return { data: b, cacheControl: r.headers.get('Cache-Control'), expires: r.headers.get('Expires') }; });
+        var e = new Error('picture ' + r.status); e.status = r.status; throw e;
+      }).then(function (d) { done(); return d; }, function (e) {
+        done();
+        if (stop.signal.aborted) throw gone();
+        if (e.name === 'AbortError') throw new Error('picture took too long');
+        if (left < 2 || e.status === 404) throw e;
+        return new Promise(function (ok) { setTimeout(ok, 700 * (4 - left)); }).then(function () { if (stop.signal.aborted) throw gone(); return ask(left - 1); });
+      });
+    })(3);
+  }
+  if (window.maplibregl) {
+    maplibregl.addProtocol('again', function (q, stop) { return again(q.url.slice(8), stop); });
+    // naip://z/x/y/box: which server is asked is decided piece by piece, see askNaip()
+    maplibregl.addProtocol('naip', function (q, stop) {
+      var a = q.url.slice(7).split('/');
+      return again(naipNumber ? SHARP + naipNumber + '/tiles/WebMercatorQuad/' + a.slice(0, 3).join('/') + '@2x?collection=naip&assets=image&asset_bidx=image%7C1%2C2%2C3&format=jpg' : NAIP.replace('{bbox-epsg-3857}', a[3]), stop);
+    });
+  }
   var USGS_SAT = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+
+  // Snow on the ground, NOAA's daily analysis. A square is about half a mile, so nothing finer than zoom 10 is asked for.
+  var SNOWDEPTH = 'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export' +
+    '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&layers=show:3&transparent=true&format=png32&f=image';
 
   // How steep the ground is, worked out by the USGS elevation server. Under 15 degrees it is see-through.
   // Checked 25 Dec 2026 against slopes computed from the elevations: 98.7% of the ground agrees, no ZFactor needed.
@@ -134,6 +170,9 @@
     { id: 'steep', label: 'Steep ground', on: false,
       note: 'Approximate, from USGS elevations; needs signal, shown when zoomed in. It can miss cliffs, banks and gullies: ground with no color is not always safe. Not an avalanche forecast.',
       samples: [S('steep15'), S('steep25'), S('steep35'), S('steep45')] },
+    { id: 'snowdepth', label: 'Snow depth today', on: false,
+      note: 'A daily estimate by NOAA from stations, satellites and a snow model, in squares of about half a mile; needs signal. Wind, sun and shade change it from slope to slope. Not an avalanche forecast, and it does not say a road is passable. Tap a spot and choose “Weather and snow” for its depth.',
+      samples: [S('snow1'), S('snow2'), S('snow3'), S('snow4'), S('snow5'), S('snow6')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
       note: 'Around Granite only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
       samples: [S('gate')] },
@@ -188,8 +227,10 @@
         },
         // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
         satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
-        naip: { type: 'raster', tiles: [NAIP], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
-          attribution: 'Idaho imagery: USDA NAIP via USGS The National Map' },
+        naip: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
+          attribution: 'Idaho imagery: USDA NAIP 2025' },
+        ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
+          attribution: 'Ada County 2025, ACHD' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -199,7 +240,8 @@
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe6da' } },
         { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: base === 'topo' ? 'visible' : 'none' } },
         { id: 'satquick', type: 'raster', source: 'satquick', layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
-        { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
+        { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: 'none' } },          // shown by askNaip()
+        { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
     }
@@ -225,7 +267,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -459,6 +501,12 @@
       }
       add('steep', { id: 'steep-pic', type: 'raster', source: 'steep', minzoom: 11, paint: { 'raster-opacity': 0.5 } });
     },
+    snowdepth: function () {
+      if (!map.getSource('snowdepth')) {
+        map.addSource('snowdepth', { type: 'raster', tiles: ['again://' + SNOWDEPTH], tileSize: 512, maxzoom: 10, attribution: 'Snow depth: NOAA' });
+      }
+      add('snowdepth', { id: 'snowdepth-pic', type: 'raster', source: 'snowdepth', paint: { 'raster-opacity': 0.6 } });
+    },
     // Drawn only in 3D: js/map3d.js opens and shuts the zoom range (seen from straight above they would hide the photo).
     // The slabs of a roof must keep their common middle, so nothing may be simplified away: tolerance near zero.
     buildings: function () {
@@ -642,7 +690,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -715,9 +763,10 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'sat'].forEach(function (id) {
-      map.setLayoutProperty(id, 'visibility', base === 'sat' ? 'visible' : 'none');
+    ['satquick', 'naip', 'ada', 'sat'].forEach(function (id) {
+      map.setLayoutProperty(id, 'visibility', base === 'sat' && (id !== 'naip' || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
+    askNaip();
   }
   function setBase(which) {
     base = which;
@@ -745,32 +794,47 @@
       layout: { visibility: base === 'sat' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
     showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
   }
-  // The NAIP server now and then refuses a piece when many are asked for at once. Ask again, gently:
-  // one retry at a time, at least 12 seconds apart, at most 12 in a visit, and only while Idaho is
-  // on screen and zoomed in. The softer USGS photo shows meanwhile.
-  var naipRetries = 0, naipLast = 0, naipTimer = null;
+  // Idaho's sharp photo: the 2025 federal one, 1 ft a pixel, from Microsoft's Planetary Computer (open, no key, no account).
+  // Its server first hands out a number for "the newest photo everywhere"; the pieces are then asked for with that number.
+  // Asked only when Idaho is on screen and zoomed in. No number, or pieces that keep failing: the USGS copy, about 2 ft.
+  var naipState = '', naipAsked = 0, naipErrors = 0;
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
     return b.getEast() > IDAHO[0] && b.getWest() < IDAHO[2] && b.getNorth() > IDAHO[1] && b.getSouth() < IDAHO[3];
   }
-  function retryNaip() {
-    if (naipTimer || naipRetries >= 12 || !naipInView()) return;
-    var wait = Math.max(4000, 12000 - (Date.now() - naipLast));
-    naipTimer = setTimeout(function () {
-      naipTimer = null;
-      var src = map.getSource('naip');
-      if (!src || !naipInView()) return;
-      naipRetries++;
-      naipLast = Date.now();
-      src.setTiles([NAIP]);
-    }, wait);
+  function showNaip(state, number) {
+    var again = !!naipNumber || naipState === 'backup';
+    naipState = state; naipNumber = number; naipErrors = 0;
+    if (again) map.getSource('naip').setTiles([NAIPS]);       // pieces asked for before are asked for again
+    applyBase();
   }
-  var steepErrors = 0;
+  function askNaip() {
+    if (!ready || naipState === 'asking' || naipState === 'sharp' || Date.now() - naipAsked < 60000 || !naipInView()) return;
+    var had = naipState;
+    naipState = 'asking'; naipAsked = Date.now();
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
+    fetch(SHARP + 'register', { method: 'POST', credentials: 'omit', signal: stop.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ collections: ['naip'], 'filter-lang': 'cql2-json', sortby: [{ field: 'datetime', direction: 'desc' }],
+        filter: { op: '>=', args: [{ property: 'datetime' }, '2023-01-01T00:00:00Z'] } })
+    }).then(function (r) { if (!r.ok) throw new Error('photo ' + r.status); return r.json(); }).then(function (d) {
+      clearTimeout(timer);
+      if (!/^[\w.-]+$/.test(d.searchid || '')) throw new Error('photo: no number');
+      if (had === 'backup') naipState = had;
+      showNaip('sharp', d.searchid);
+    }).catch(function () {
+      clearTimeout(timer);
+      if (had === 'backup') naipState = had; else showNaip('backup', '');
+    });
+  }
+  map.on('moveend', askNaip);
+  var steepErrors = 0, snowErrors = 0;
   map.on('error', function (e) {
     var id = e && e.sourceId;
-    if (id === 'naip') { retryNaip(); return; }
+    if (id === 'naip') { if (++naipErrors === 3 && naipState === 'sharp') { naipAsked = Date.now(); showNaip('backup', ''); } return; }
+    if (id === 'ada') return;                 // the 1 ft photo under it stays
     if (id === 'steep') { if (++steepErrors === 6) showToast('The steepness shading is not loading right now. Check your signal, or try again later.', true); return; }
+    if (id === 'snowdepth') { if (++snowErrors === 1) showToast('The snow depth is not loading right now: no color does not mean no snow. Check your signal, or try again later.', true); return; }
     if (id === 'sat') {
       // If the Oregon imagery server keeps failing, fall back to USGS imagery.
       if (!satFallback) { if (++satErrors >= 6 && ready) useBackupImagery(); }
@@ -1009,7 +1073,8 @@
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/';
   // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
-  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823] }];
+  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823],
+    snotel: '978:ID:SNTL', zone: -8, report: 'https://bogusbasin.org/your-mountain/conditions-webcams/' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1171,11 +1236,6 @@
     var b = copyButton(link, p);
     b.textContent = 'Copy a link to this spot';
     d.appendChild(p); d.appendChild(b);
-    var w = document.createElement('a');
-    w.className = 'site-link'; w.target = '_blank'; w.rel = 'noopener noreferrer';
-    w.href = 'https://forecast.weather.gov/MapClick.php?lat=' + lngLat.lat.toFixed(3) + '&lon=' + lngLat.lng.toFixed(3);
-    w.textContent = 'Weather forecast here (National Weather Service)';
-    d.appendChild(w);
     return d;
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
@@ -1550,7 +1610,7 @@
   window.BCM = {
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
-      return { id: s.id, name: s.name, at: s.at, box: s.box, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+      return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
     layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,

@@ -58,6 +58,8 @@ LIFTS_3D = [("['lifts-case', 1.9], ['lifts', 1.15], ", "", 1),
              "      map.setFilter('lift-signs', on ? ['==', ['get', 'seats'], null] : null);\n      mark('flat', on ? null : '1');", 1),
             ("    return { run: run };", "    return { run: run, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };", 1),
             ("hasDem = false, ground = null;", "hasDem = false, ground = null, cables = null;", 1)]
+# The USDA snow station at each resort and its clock (hours from UTC): js/snow.js shows its reading under the buttons.
+SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8)}
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('lift-2.svg" alt="" width="22" height="22">2-person chair', 'lift-2.svg" alt="" width="37" height="40">Chair for 2: count the riders', 1),
              ('lift-4.svg" alt="" width="22" height="22">4-person chair', 'lift-4.svg" alt="" width="63" height="40">Chair for 4', 1),
@@ -127,6 +129,7 @@ def main():
     write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS), app, "js/map.js")
     write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
     shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
+    shutil.copy(os.path.join(ROOT, "js", "snow.js"), os.path.join(app, "js", "snow.js"))
     for n in (1, 2, 3, 4, 6, 8):
         write(chair_svg(n), app, "img", f"lift-{n}.svg")
     # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
@@ -146,6 +149,9 @@ def main():
         if re.search(r"pdf", html, re.I):
             raise SystemExit("the page still speaks of a PDF")
     html = swap(html, *LIFTS_KEY)
+    if slug in SNOTEL:
+        html = swap(html, ('<script src="/js/cable.js" defer></script>', '<script src="/js/snow.js" defer></script>\n<script src="/js/cable.js" defer></script>', 1),
+                    ('<div id="lists">', '<div id="lists"><p class="fine" data-snotel="%s" data-zone="%d" hidden></p>' % SNOTEL[slug], 1))
     html = swap(html, (f'data-base="/{slug}/"', f'data-base="{at}"', 1), ('"/img/favicon.svg"', '"/favicon.svg"', 1),
                 ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1), ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1),
                 ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 6), ('"/img/', '"/ski/app/img/', 1),

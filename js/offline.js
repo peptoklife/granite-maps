@@ -374,7 +374,7 @@
     el('summary', 'Good to know', '', more);
     ['Save on Wi-Fi, and keep this page open until it says it is saved.',
       'The satellite pictures saved are USGS imagery, softer than the Oregon and Idaho photos you see with signal.',
-      'Steep ground shading, weather and web links still need signal.',
+      'Steep ground shading, snow depth, weather and web links still need signal.',
       'Your browser can clear saved maps if the device runs short of room. For a trip that matters, carry a PDF from Downloads too.'
     ].forEach(function (t) { el('p', t, 'hint', more); });
     size();

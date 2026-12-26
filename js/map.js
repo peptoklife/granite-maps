@@ -1150,7 +1150,7 @@
   var spot = null, hold = null, holdAt = null, heldAt = 0;
   // The maps on downloads.html and the area each one covers (west, south, east, north).
   // Keep in step with downloads.html when a sheet is published.
-  var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/';
+  var RELEASE = 'https://github.com/peptoklife/trailcheat/releases/download/';
   // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
   var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823],
     snotel: '978:ID:SNTL', zone: -8, report: 'https://bogusbasin.org/your-mountain/conditions-webcams/' },

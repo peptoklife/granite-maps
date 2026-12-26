@@ -4,7 +4,7 @@ Free backroad maps, starting with the country around Granite, Oregon: topo and s
 motor vehicle routes, hiking trails, wilderness and property lines, plus geotagged PDF maps to
 download for offline use. A public service: no ads, no charge, no tracking.
 
-- Offline maps: see the [maps-v1 release](https://github.com/peptoklife/granite-maps/releases/tag/maps-v1).
+- Offline maps: see the [maps-v1 release](https://github.com/peptoklife/trailcheat/releases/tag/maps-v1).
 - The site is plain static files. To run it locally: `python3 -m http.server 4173` and open
   http://localhost:4173.
 - Rules for working on the site are in [CLAUDE.md](CLAUDE.md).

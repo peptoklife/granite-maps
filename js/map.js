@@ -696,8 +696,8 @@
     },
     mvum: function () {
       src('mvum_roads'); src('mvum_trails');
-      var rc = ['match', ['get', 'symbol'], '3', L.mvumHighway, L.mvumAll];
-      var tc = ['match', ['get', 'symbol'], ['7', '8'], L.mvumTrail50, ['9', '10'], L.mvumMoto, L.mvumSpecial];
+      var rc = ['match', ['get', 'symbol'], ['3', '4'], L.mvumHighway, ['11', '12'], L.mvumSpecial, L.mvumAll];
+      var tc = ['match', ['get', 'symbol'], ['7', '8', '16', '17'], L.mvumTrail50, ['9', '10'], L.mvumMoto, L.mvumSpecial];
       var w = ['interpolate', ['linear'], ['zoom'], 9, 1.2, 12, 2.4, 15, 4, 18, 7];
       var yes = ['==', ['get', 'seasonal'], true], no = ['!=', ['get', 'seasonal'], true];
       [['mvum_roads', rc, 'mvr'], ['mvum_trails', tc, 'mvt']].forEach(function (d) {
@@ -1525,16 +1525,26 @@
   });
   ['touchend', 'touchcancel', 'movestart'].forEach(function (n) { map.on(n, letGo); });
 
+  // MapLibre 4.7.1 can lose track of a source when two areas arrive close together, and then throws for its layers ("feature index
+  // out of bounds"). One such layer must not leave a tap without any answer: then each is asked by itself.
+  function ask(where, ids) {
+    try { return map.queryRenderedFeatures(where, { layers: ids }); }
+    catch (err) {
+      return [].concat.apply([], ids.map(function (id) {
+        try { return map.queryRenderedFeatures(where, { layers: [id] }); } catch (e) { return []; }
+      }));
+    }
+  }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile
     var box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
     var ids = TAP.filter(function (id) { return map.getLayer(id); });
     if (!ids.length) return null;
-    var hits = map.queryRenderedFeatures(box, { layers: ids });
+    var hits = ask(box, ids);
     if (!hits.length) return null;
     hits.sort(function (a, b) { return TAP.indexOf(a.layer.id) - TAP.indexOf(b.layer.id); });
     // Land is judged at the very spot tapped, not in the wider box used for thin lines.
-    var spotHits = map.queryRenderedFeatures(e.point, { layers: ids });
+    var spotHits = ask(e.point, ids);
     var has = function (id) { return spotHits.filter(function (f) { return f.layer.id === id; })[0]; };
     var lot = has('lots-fill'), land = has('land-fill'), top = hits[0];
     if (top.layer.id === 'lots-fill' || top.layer.id === 'wild-fill' || top.layer.id === 'land-fill') {
@@ -1553,7 +1563,7 @@
         : wild ? (wild.properties.name || 'Wilderness') : land ? (land.properties.name || land.properties.kind) : '');
     }
     if (node && map.getLayer('hunt-fill') && map.getLayoutProperty('hunt-fill', 'visibility') !== 'none') {
-      var unit = map.queryRenderedFeatures(e.point, { layers: ['hunt-fill'] })[0];
+      var unit = ask(e.point, ['hunt-fill'])[0];
       if (unit) {
         var emu = / elk management unit$/.test(unit.properties.name);
         row(node, emu ? 'Hunting district' : 'Hunting unit', unit.properties.name + (emu ? ' (district ' : ' (unit ') + unit.properties.num + ')');
@@ -1934,7 +1944,7 @@
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    width50: WIDTH50, layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
+    width50: WIDTH50, ask: ask, layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },

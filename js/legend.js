@@ -14,7 +14,7 @@ window.LEGEND =
   "mvumHighway":     { "color": "#4080ff", "dash": false, "label": "Road: highway-legal vehicles only" },
   "mvumTrail50":     { "color": "#bf66ff", "dash": false, "label": "Trail: 50 inches wide or less" },
   "mvumMoto":        { "color": "#ff40b3", "dash": false, "label": "Trail: motorcycles only" },
-  "mvumSpecial":     { "color": "#00b8ae", "dash": false, "label": "Trail: special designation" },
+  "mvumSpecial":     { "color": "#00b8ae", "dash": false, "label": "Special designation (road or trail)" },
   "mvumSeasonal":    { "color": "#ff8000", "dash": true,  "label": "Dashed, in any of these colors: open only part of the year" },
   "trailWilderness": { "color": "#0f9d2c", "dash": false, "width": 4, "label": "Hiking trail in wilderness: foot and horse only" },
   "trailMotor":      { "color": "#b45309", "dash": false, "width": 3, "label": "Motor trail: BLM lists it for motorcycle, ATV, UTV or OHV use" },

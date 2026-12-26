@@ -106,9 +106,9 @@
     ['roads', 'roads_added', function (p) {
       return { closed: [L.roadClosed, 1.2, 1], unclear: [L.roadUnclear, 1.2, 1], open: [L.roadOpen, 1.2], main: [L.roadMain, 2.6] }[p.kind] || [L.roadOther, 1.2];
     }, '#2b2118'],
-    ['mvum', 'mvum_roads', function (p) { return [p.symbol === '3' ? L.mvumHighway : L.mvumAll, 2, p.seasonal]; }, '#241a10'],
+    ['mvum', 'mvum_roads', function (p) { return [/^[34]$/.test(p.symbol) ? L.mvumHighway : /^1[12]$/.test(p.symbol) ? L.mvumSpecial : L.mvumAll, 2, p.seasonal]; }, '#241a10'],
     ['mvum', 'mvum_trails', function (p) {
-      return [/^[78]$/.test(p.symbol) ? L.mvumTrail50 : /^(9|10)$/.test(p.symbol) ? L.mvumMoto : L.mvumSpecial, 2, p.seasonal];
+      return [/^([78]|1[67])$/.test(p.symbol) ? L.mvumTrail50 : /^(9|10)$/.test(p.symbol) ? L.mvumMoto : L.mvumSpecial, 2, p.seasonal];
     }, '#241a10'],
     ['trails', 'trails', function (p) { return p.wilderness ? [L.trailWilderness, 2] : p.motor ? [L.trailMotor, 1.8] : [L.trailOther, 1.5, 1]; }, '#fff']
   ];

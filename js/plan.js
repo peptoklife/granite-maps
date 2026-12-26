@@ -347,7 +347,7 @@
   var NAMED = { sites: '', lakes: '', trails: 'On ', roads_added: 'On ' };
   map.on('click', function (e) {
     if (!adding) return;
-    var near = map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]]).filter(function (f) { return f.source in NAMED && f.properties.name; })[0];
+    var near = B.ask([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], map.getLayersOrder()).filter(function (f) { return f.source in NAMED && f.properties.name; })[0];
     if (add(e.lngLat, near ? NAMED[near.source] + near.properties.name : '')) show();
   });
   $('plan-add-tap').addEventListener('click', function () { tapping(true); show(); $('plan-tap-done').focus(); });

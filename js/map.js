@@ -1006,10 +1006,11 @@
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
+      row(el, 'Status', p.status);
       row(el, 'Boats', p.boat);
       row(el, 'On', p.on);
       row(el, 'Season', p.season);
-      row(el, 'Nearest motor trail', p.motor && p.motor + '. Ask whether you may ride from here.');
+      row(el, 'Nearest motor trail', p.motor && p.motor + '. That does not mean you may ride from here: ask first.');
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);

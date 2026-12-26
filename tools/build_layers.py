@@ -28,7 +28,7 @@ KEEP = {
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "status", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num"],           # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit"],
     "burns": ["name", "year", "acres"],
@@ -211,6 +211,15 @@ def parking_and_boats(sites):
     def metres(a, b):
         return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1]) * 111320
 
+    def words(p):
+        return set(re.findall(r"[a-z]{4,}", p.get("name", "").lower())) - {
+            "boat", "ramp", "launch", "site", "campground", "campsite", "camp", "area", "park", "recreation", "access", "trailhead",
+            "parking", "staging", "lake", "creek", "river", "reservoir", "marina", "public", "county", "state", "fishing", "lower", "upper"}
+
+    def one_place(p, q, d):                          # near is not enough: a shared name, or no name at all, or all but the same spot
+        a, b = words(p), words(q)
+        return d < 60 or bool(a & b) or not a
+
     out = [{**f, "properties": dict(f["properties"])} for f in sites]
     for f in out:
         p = f["properties"]
@@ -227,8 +236,11 @@ def parking_and_boats(sites):
                 p, twin = f["properties"], None
                 same = {"siteOhv": ("siteOhv", "siteTrailhead"), "siteInfo": ("siteBoat", "siteInfo")}.get(p["icon"], (p["icon"],))
                 near = {"siteBoat": 250, "siteOhv": 400, "siteInfo": 250}.get(p["icon"], 300)
-                for g in out:
-                    if g["properties"].get("icon") in same and metres(at(f), at(g)) < near:
+                for g in sorted(out, key=lambda g: metres(at(f), at(g))):     # the nearest one; two entries of one list are two places
+                    if metres(at(f), at(g)) >= near:
+                        break
+                    if g["properties"].get("icon") in same and (g["properties"].get("note") or "")[:20] != p["note"][:20] \
+                            and one_place(p, g["properties"], metres(at(f), at(g))):
                         twin = g["properties"]
                         break
                 if not twin:
@@ -236,7 +248,7 @@ def parking_and_boats(sites):
                     continue
                 if p["icon"] == "siteOhv":
                     twin["icon"] = "siteOhv"
-                for k in ("boat", "on", "season", "toilets", "fee"):
+                for k in ("status", "boat", "on", "season", "toilets", "fee"):
                     if p.get(k) and not twin.get(k):
                         twin[k] = p[k]
     grid = {}
@@ -256,7 +268,7 @@ def parking_and_boats(sites):
         x, y = at(f)[:2]
         d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
         if d < 1609:
-            p["motor"] = "right here" if d < 160 else f"{d / 1609.34:.1f} mi away"
+            p["motor"] = "right here" if d < 160 else f"about {d / 1609.34:.1f} mi, straight line"
     return out
 
 

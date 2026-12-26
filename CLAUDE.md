@@ -185,6 +185,11 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Compass on: the view turns with the phone, and a drag to the side is kept as a correction. Up and down is always by hand.
   To spare the servers, the OSIP, NAIP and steepness pictures, hill shading, names and property lines are off while standing (USGS photo instead).
   About 65 pictures (1.5 MB) to start and 550 to 650 (about 13 MB with the photo) for a full turn. Summits come from `places.json`, up to 35 miles, only when no ground hides them; no heights are printed.
+- Dial and small map while standing (`js/around.js`, 25 Dec 2026, asked for by the owner): a dial at the top right (up is the way you look, true north) and a round map in the
+  standing card that turns with the view, with the real width of the view as a wedge. `js/stand.js` calls `B.around(view)` at every change and `B.around(null)` at the end; `B.stand.turn(degrees, done)` turns
+  the view (a tap on the small map uses it, not while the phone turns the view). It is a plain canvas turned by CSS, not a second MapLibre: no second graphics context to lose. Made when standing starts, removed when it ends.
+  USGS topo only, at most nine pictures a zoom, zoom 8 to 16, same addresses as the map, so it works in a saved area. Own roads and trails from zoom 11.5, in the legend's colors and only where their
+  switches are on; left out while "What are you driving?" or the ski card thins the lines. Keep "USGS topo" on it: with the satellite base, the credits do not name the topo map. Its zoom and whether it is folded are not stored.
 - Five tools, added 25 Dec 2026 (the owner picked them): under Tools, and as buttons in every popup (`B.actions` in `js/map.js`: a script adds one with `B.actions.push`).
   They run off the layer files every area has, so a new area gets them by itself. One bar at the bottom at a time (`B.only(id)`, `B.bars`); the way back, the track and the chosen ride sit in
   `#top-bars` so the map's own buttons stay free.

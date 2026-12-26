@@ -86,6 +86,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
   - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
   - Names with marks the map font lacks (many Indigenous creek names) are drawn without the mark; `vendor/fonts/.../768-1023.pbf` and `8192-8447.pbf` are empty on purpose, so the request does not fail.
+- Washington (26 Dec 2026): 56 squares listed in `areas.py`, none built yet. Its sources, with their terms and what was left out, are at the top of `tools/washington.py`.
+  - Start `make_area.py` with `~/.cache/trailcheat/venv/bin/python`: `washington.py` needs shapely. It cuts the land records at the state line, because BLM Oregon's list holds Washington's too.
+  - East of -117.05 the ground belongs to Idaho's squares: `lewiston` and `craigmountain` need `"WA"` added to their states (Clarkston, Asotin, the Snake's west bank), and `priestriver` holds Newport.
+  - The state trail records say "not intended to be used for route-finding": they are a record only, and on national forest land the MVUM decides about motors. The MVUM has almost no roads for the
+    Okanogan-Wenatchee National Forest (8 in all, 323 trails): add it to the warning. Many trails there that the state lists for motorcycles are drawn as plain trails.
+  - "Tribal land" is the reservation's outer line, so towns inside one are shaded too (the Puyallup Reservation covers part of Tacoma).
+  - Before the first square goes live: imagery for Washington and the map's limits in `js/map.js` (OSIP stops at the Oregon line), the MVUM warning, the credits in `map.html` and `index.html`
+    (Washington DNR, Fish and Wildlife, State Parks, RCO, the state's parcels, Wilderness Connect), and the FCC's three Washington files for cell coverage.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,

@@ -1157,3 +1157,29 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   .map-page .actions .wide-only { display: inline; }
   .map-page:has(.maplibregl-compact-show) .actions { visibility: hidden; }
 }
+
+/* Quick overlays share the status stack, leaving the view controls clear. */
+.quick-layers:not([hidden]) { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.quick-layers button, #quick-filter, #cell-source {
+  background:var(--paper); color:#185344; border:0; border-radius:12px; box-shadow:0 2px 8px #082e2540;
+  font-weight:650; margin:0; padding:0 12px; font-size:14px;
+}
+.quick-layers button { display:flex; gap:6px; align-items:center; min-height:44px; cursor:pointer; pointer-events:auto; }
+.quick-layers svg { width:21px; height:21px; stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; }
+.quick-layers button[aria-pressed="true"] { color:white; background:var(--brand); }
+#quick-filter, #cell-source { width:fit-content; font-size:13px; padding:6px 9px; }
+#quick-filter { color:#893713; }
+.embed-idle .quick-layers:not([hidden]), .embed-idle #cell-source { display:none; }
+.layer .samples .switch { gap:8px; font-weight:450; font-size:14px; }
+.layer .samples li:has(.switch) { border-top:1px solid var(--line); gap:6px; }
+.layer .samples .switch input:disabled { opacity:.5; }
+.part-summary { display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
+.part-summary button, .samples .part-only {
+  border:none; background:transparent; color:#185344; font-weight:650; min-width:44px; min-height:44px; padding:0 4px; cursor:pointer;
+}
+.part-summary button:disabled { color:var(--muted); cursor:default; }
+
+/* Search sits above the top status stack while typing. */
+.map-page .find { z-index:6; }
+.quick-layers button:focus-visible { outline-offset:1px; }
+.layer .samples .switch:has(input:disabled) { cursor:default; }

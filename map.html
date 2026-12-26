@@ -298,6 +298,21 @@
   </div>
 </aside>
 
+<!-- Looking around (js/around.js): the dial at the top right, and the small map that turns with the view -->
+<div id="dial" class="dial" aria-hidden="true" hidden><svg viewBox="0 0 88 88"></svg><p><b></b><span></span></p></div>
+<div id="around" class="around" role="group" aria-label="Small map around you: ahead is up" hidden>
+  <div id="around-disc" class="around-disc">
+    <svg viewBox="-50 -50 100 100" aria-hidden="true"><path id="around-wedge"/><circle r="4.5"/></svg>
+    <small>USGS topo</small>
+  </div>
+  <div class="view3d">
+    <button type="button" id="around-in" aria-label="Small map: zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" id="around-out" aria-label="Small map: zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button type="button" id="around-hide" aria-label="Hide the small map" title="Hide the small map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+  </div>
+</div>
+<button type="button" id="around-show" hidden>Show small map</button>
+
 <noscript><p class="noscript">This map needs JavaScript. The <a href="downloads.html">downloads page</a> works without it.</p></noscript>
 
 <script src="vendor/maplibre-gl/maplibre-gl.js"></script>
@@ -308,6 +323,7 @@
 <script src="js/compass.js"></script>
 <script src="js/offline.js"></script>
 <script src="js/stand.js"></script>
+<script src="js/around.js"></script>
 <script src="js/heights.js"></script>
 <script src="js/trip.js"></script>
 <script src="js/sun.js"></script>

@@ -29,7 +29,7 @@
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Standing view');
   bar.hidden = true;
-  bar.innerHTML = '<p id="stand-text"></p><p class="stand-small">Hills at their real height, seen from about ' + Math.round(EYE * 3.28084) +
+  bar.innerHTML = '<p id="stand-text"><span></span><span></span></p><p class="stand-small">Hills at their real height, seen from about ' + Math.round(EYE * 3.28084) +
     ' ft up. Bare ground: real trees can hide what shows here.</p><div class="tool-row">' +
     '<button type="button" id="stand-phone" aria-pressed="false" hidden>Turn with my phone</button></div>';
   document.body.appendChild(bar);
@@ -43,11 +43,14 @@
   function turnBetween(a, b) { return norm(b - a + 180) - 180; }
   var NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   function say() {
-    if (arriving) { text.textContent = 'Loading the hills around this spot…'; return; }
+    text.firstChild.className = arriving ? '' : 'sr-only';      // the dial (js/around.js) shows the direction
+    text.lastChild.textContent = '';
+    if (arriving) { text.firstChild.textContent = 'Loading the hills around this spot…'; return; }
     var h = Math.round(norm(head)) % 360, f = Math.round(turnBetween(0, fix));
-    text.textContent = 'Looking ' + h + '° ' + NAMES[Math.round(h / 45) % 8] +
-      (following ? ', turning with your phone' + (f ? ' (' + Math.abs(f) + '° ' + (f > 0 ? 'right' : 'left') + ' by hand)' : '') : '');
+    text.firstChild.textContent = 'Looking ' + h + '° ' + NAMES[Math.round(h / 45) % 8] + '. ';
+    if (following) text.lastChild.textContent = 'Turning with your phone' + (f ? ' (' + Math.abs(f) + '° ' + (f > 0 ? 'right' : 'left') + ' by hand)' : '');
   }
+  function tell() { if (B.around) B.around(on ? { eye: eye, head: head, cam: cam, summits: summits, following: following } : null); }    // js/around.js
 
   // ---- The ground, from the height tiles the map already holds
   var demTiles = null;
@@ -99,6 +102,7 @@
     map.fire('move', QUIET);
     map.fire('rotate', QUIET);
     if (event) map.fire('moveend', QUIET);
+    tell();
   }
   // Near and far limits: MapLibre works them out from the zoom, for a camera high in the air.
   function limits(yes) {
@@ -220,6 +224,7 @@
     shown.forEach(function (s) { s.el.style.display = ''; peaksBox.appendChild(s.el); });
     shown.forEach(function (s) { s.w = s.el.offsetWidth; });
     names();
+    tell();
   }
   function soon() { if (!thinking) thinking = setTimeout(think, 250); }
   function names() {                       // put each name over its summit, the most prominent first, none on top of another
@@ -229,7 +234,7 @@
       if (p && p.x > 4 && p.x < cam.w - 4 && p.y > 40 && p.y < cam.h - 100 && n < most) {
         for (var i = 0; i < 15 && !ok; i++) {                         // five rows; over the summit, then to its right, then to its left
           y = p.y - 52 - Math.floor(i / 3) * 36;
-          x = Math.max(4, Math.min(cam.w - s.w - 64, p.x - [s.w / 2, 8, s.w - 8][i % 3]));       // clear of the buttons on the right
+          x = Math.max(4, Math.min(cam.w - s.w - (y < 100 ? 106 : 64), p.x - [s.w / 2, 8, s.w - 8][i % 3]));       // clear of the dial and the buttons on the right
           ok = y > 4 && p.x > x && p.x < x + s.w && !taken.some(function (t) {
             return (x < t.r + 4 && x + s.w > t.l - 4 && y < t.b + 2 && y + 34 > t.t - 2) ||      // on another name
               (p.x > t.l - 3 && p.x < t.r + 3 && t.t > y && t.t < p.y) ||                       // its line would cross a name
@@ -406,6 +411,7 @@
     setTimeout(function () { B.only(); }, 0);
     on = arriving = following = false;
     drag = null;
+    tell();
     clearTimeout(timer);
     B.closeSpot();
     limits(false);
@@ -473,6 +479,7 @@
   B.stand = {
     here: stand,
     on: function () { return on; },
+    turn: function (by, done) { if (!on || arriving) return; turnBy(by, 0); if (done) { stale = true; place(true); soon(); } },
     // 3D was switched off, or its heights never came: back to the flat map, where the visitor was.
     dropped: function () {
       if (!on) return;

@@ -416,7 +416,10 @@
   function fresh(url) {
     return fetch(url, { cache: 'no-cache' }).catch(function () { return fetch(url, { cache: 'force-cache' }); });
   }
+  var areasAsked = false;                    // the start of the map and Search can both ask: one answer only
   function loadAreas() {
+    if (areasAsked) return;
+    areasAsked = true;
     fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         AREAS = d;
@@ -435,7 +438,7 @@
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
       })
-      .catch(function () { showToast('The map layers did not load. Check your signal and reload the page.', true); });
+      .catch(function () { areasAsked = false; showToast('The map layers did not load. Check your signal and reload the page.', true); });
   }
   function label(extra) {
     var out = { 'text-font': FONT, 'text-size': 11, 'symbol-placement': 'line', 'text-offset': [0, 0.9],
@@ -1659,7 +1662,7 @@
   // area, and layers/<area>/places.json with every name, only for the areas nearest the middle of the map ("Look farther out"
   // fetches the next ones).
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
-  var pin = null, landmarks = null, lists = {}, waiting = 0, missed = '';
+  var pin = null, landmarks = null, tried = {}, lists = {}, waiting = 0, missed = '';
   var NEAREST = 9, FARTHER = 12;
   var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
@@ -1694,7 +1697,7 @@
       .sort(function (a, b) { return away(a, c) - away(b, c); });
     if (!farther) all = all.slice(0, NEAREST);
     all = all.filter(function (a) { return !lists[a.id]; });
-    if (farther) all = all.slice(0, FARTHER);
+    if (farther) all = all.filter(function (a) { return !tried[a.id]; }).concat(all.filter(function (a) { return tried[a.id]; })).slice(0, FARTHER);
     missed = '';
     function get(url, keep) {
       waiting++;
@@ -1702,8 +1705,8 @@
     }
     function done() {
       if (--waiting || find.hidden) return;
-      search();
-      if (missed && !findBox.value.trim()) findNote.textContent = missed;
+      if (findBox.value.trim()) search();
+      else if (missed) findNote.textContent = missed;          // the list of places stays as the visitor left it
     }
     if (!landmarks) {
       landmarks = {};
@@ -1714,6 +1717,7 @@
       get('layers/' + a.id + '/places.json', function (d) {
         if (Array.isArray(d)) { lists[a.id] = d; return; }
         delete lists[a.id];                  // asked for again when Search is opened again
+        tried[a.id] = true;                  // but "Look farther out" goes past it first: with no signal, saved areas may lie beyond
         missed = d ? 'No signal: Search knows every name only in the areas you saved.'       // sw.js hands out an empty layer
           : 'Some lists of names did not load. Coordinates still work. Close and reopen to try again.';
       });

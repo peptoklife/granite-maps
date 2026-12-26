@@ -22,7 +22,7 @@ def main():
             for name, kind, *at in json.load(f):
                 if kind not in KINDS:
                     continue
-                if kind != "Wilderness" and len(at) == 4:
+                if kind not in ("Wilderness", "Lake", "Reservoir") and len(at) == 4:
                     at = [(at[0] + at[2]) / 2, (at[1] + at[3]) / 2]
                 row = [name, kind] + [round(v, 4) for v in at]
                 if tuple(row) not in seen:              # on a border both areas have it

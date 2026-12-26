@@ -113,7 +113,7 @@ def idaho(out, seen):
                 seen[status] = seen.get(status, 0) + 1
                 continue
             for ring in clip(rings, areas.BOX):
-                out.append({"type": "Feature", "properties": {"kind": kind, "name": forest_name(ring, forests) if kind == "National forest" else ID_NAME.get(agency, "")},
+                out.append({"type": "Feature", "properties": {"kind": kind, "name": forest_name(ring, forests) if kind == "National forest" else ID_NAME.get(agency) or ID_NAME.get(status, "")},
                             "geometry": {"type": "Polygon", "coordinates": ring}})
 
 

@@ -9,7 +9,7 @@
   var map = B.map, $ = function (id) { return document.getElementById(id); };
   var bar = $('ski-bar'), out = $('ski-name'), pdf = $('ski-pdf'), key = $('ski-key'), more = $('ski-more'), fold = $('ski-fold');
   var month = new Date().getMonth(), show = month >= 10 || month <= 3 ? 'ski' : 'summer';       // November to April
-  var here = null, was = {}, done = {}, PAD = 0.012;
+  var here = null, PAD = 0.012;
   var SUMMER = ['roads', 'mvum', 'trails'];
 
   function covers(s) {
@@ -20,13 +20,7 @@
     var x = s.box, w = x[0] - PAD, a = x[1] - PAD, e = x[2] + PAD, n = x[3] + PAD;
     return { type: 'Polygon', coordinates: [[[w, a], [e, a], [e, n], [w, n], [w, a]]] };
   }
-  function both(id, extra) {                       // the layer's own filter, with ours added
-    if (!(id in was)) was[id] = map.getFilter(id) || null;
-    var want = extra ? (was[id] ? ['all', was[id], extra] : extra) : was[id], mark = JSON.stringify(want);
-    if (done[id] === mark || (!extra && !(id in done))) return;
-    done[id] = mark;
-    map.setFilter(id, want);
-  }
+  function both(id, extra) { B.limit('ski', id, extra); }      // the layer's own filter, with ours added
   function draw() {
     var inside = here && ring(here), noSummer = here && show === 'ski', noSki = here && show === 'summer';
     SUMMER.forEach(function (g) {

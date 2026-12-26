@@ -180,7 +180,7 @@
       note: 'From USGS records. A spring can be dry, and the water is not tested: treat it before drinking.',
       samples: [S('spring')] },
     { id: 'plss', label: 'Township and section grid', on: false,
-      note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “More about this spot” for its section.',
+      note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “Location details” for its section.',
       samples: [S('section')] },
     { id: 'snow', label: 'Snowmobile trails', on: false,
       note: 'Forest Service snow trails. Grooming, snow depth and closures are not shown.',
@@ -949,7 +949,16 @@
     p.appendChild(document.createTextNode(String(v)));
     parent.appendChild(p);
   }
-  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : 'not allowed'; }
+  var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
+  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : NO; }
+  function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
+    row(parent, k, v);
+    var p = parent.lastChild, words = document.createElement('span');
+    while (p.firstChild) words.appendChild(p.firstChild);
+    p.appendChild(words);
+    p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
+    p.dataset.icon = icon;
+  }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
   function describe(f, land) {
@@ -962,15 +971,22 @@
       h.textContent = (s === 'mvum_roads' ? 'MVUM road ' : 'MVUM trail ') + (p.name || p.id || '');
       row(el, 'Number', p.name ? p.id : '');
       row(el, 'Rule', p.rule);
-      row(el, 'Cars and trucks', dates(p.car));
-      row(el, 'Motorcycles', dates(p.motorcycle));
-      row(el, 'ATVs', dates(p.atv));
+      machine(el, 'jeep', 'Jeeps, cars and trucks', dates(p.car));
+      // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
+      machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv));
+      machine(el, 'atv', 'ATVs', dates(p.atv));
+      machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       row(el, 'BLM lists it as', p.use);
+      if (p.motor && p.use) {
+        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
+        machine(el, 'moto', 'Motorcycles', 'listed');
+      }
       row(el, 'Limit', p.note);
       if (p.motor) row(el, 'Note', 'Ask the BLM office for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
@@ -1043,9 +1059,11 @@
       row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
-      row(el, 'Land', p.name ? p.kind : '');
+      if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
       if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
-      row(el, 'Note', 'Land type from BLM records. Boundaries are approximate.');
+      var source = document.createElement('p');
+      source.textContent = 'BLM records · Boundaries are approximate';
+      el.appendChild(source);
     } else if (s === 'none') {
       h.textContent = 'Public land';
       row(el, 'Note', 'The county lists this lot as public. The records here do not say who manages it.');
@@ -1156,9 +1174,20 @@
       b.type = 'button';
       b.className = 'copy';
       b.textContent = a.label;
+      b.dataset.icon = a.icon;
       b.addEventListener('click', function () { var c = about(); close(); a.run(c); });
       box.appendChild(b);
     });
+  }
+  function coordinateStrip(text) {
+    var gps = document.createElement('div'), p = document.createElement('p');
+    gps.className = 'spot-gps';
+    p.className = 'coords';
+    p.textContent = text;
+    var b = copyButton(text, p);
+    b.dataset.icon = 'copy';
+    gps.appendChild(p); gps.appendChild(b);
+    return gps;
   }
   function drawMark(m, open) {
     var text = m.lat.toFixed(6) + ', ' + m.lng.toFixed(6);
@@ -1172,27 +1201,26 @@
     name.placeholder = 'Name this marker';
     name.setAttribute('aria-label', 'Marker name');
     name.addEventListener('input', function () { m.name = name.value; saveMarks(); });
-    var p = document.createElement('p');
-    p.className = 'coords';
-    p.textContent = text;
     var gone = document.createElement('button');
     gone.type = 'button';
     gone.className = 'copy plain';
-    gone.textContent = 'Remove';
+    gone.dataset.icon = 'remove';
+    gone.textContent = 'Remove marker';
     gone.addEventListener('click', function () {
       m.pin.remove();
       marks.splice(marks.indexOf(m), 1);
       saveMarks();
     });
-    el.appendChild(name); el.appendChild(p); el.appendChild(copyButton(text, p)); el.appendChild(gone);
-    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: '280px', offset: 30 }).setDOMContent(el);
+    el.appendChild(name); el.appendChild(coordinateStrip(text));
+    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: 'min(304px, 94vw)', className: 'marker-menu', offset: 30 }).setDOMContent(el);
     acts.className = 'acts';
     el.appendChild(acts);
     pop.on('open', function () {              // filled when opened: the other scripts load after the markers are drawn
       acts.textContent = '';
       actionButtons(acts, function () { return { lngLat: new maplibregl.LngLat(m.lng, m.lat), name: m.name }; }, function () { pop.remove(); });
+      acts.appendChild(gone);
     });
-    m.pin = new maplibregl.Marker({ color: '#1565c0' }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map);
+    m.pin = new maplibregl.Marker({ color: '#c85019' }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map);
     m.pin.getElement().setAttribute('aria-label', 'Your marker');
     if (open) m.pin.togglePopup();
   }
@@ -1221,7 +1249,8 @@
   }
   function moreHere(lngLat, point) {
     var d = document.createElement('details'), t = document.createElement('summary');
-    t.textContent = 'More about this spot';
+    t.dataset.icon = 'info';
+    t.textContent = 'Location details';
     d.appendChild(t);
     row(d, 'UTM (WGS84)', utm(lngLat.lat, lngLat.lng));
     if (map.getLayer('plss-fill') && map.getLayoutProperty('plss-fill', 'visibility') !== 'none') {
@@ -1245,17 +1274,15 @@
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
     var h = document.createElement(el ? 'h4' : 'h3');
-    h.textContent = el ? 'GPS coordinates' : 'Coordinates here';
+    h.textContent = el ? 'GPS coordinates' : 'Selected location';
+    if (el) h.className = 'sr-only';
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
-    var p = document.createElement('p');
-    p.className = 'coords';
-    p.textContent = text;
-    var b = copyButton(text, p);
     var acts = document.createElement('div');
     acts.className = 'acts';
-    el.appendChild(h); el.appendChild(p); el.appendChild(acts); acts.appendChild(b);
+    el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
+    drop.dataset.icon = 'pin';
     drop.className = 'copy';
     drop.textContent = 'Drop a marker';
     drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
@@ -1263,8 +1290,9 @@
     if (window.BCM && window.BCM.stand) {
       var look = document.createElement('button');
       look.type = 'button';
+      look.dataset.icon = 'eye';
       look.className = 'copy';
-      look.textContent = 'Stand here and look around';
+      look.textContent = 'Look around';
       look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
       acts.appendChild(look);
     }
@@ -1282,15 +1310,21 @@
       return lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     });
     var box = document.createElement('details'), t = document.createElement('summary');
-    t.textContent = here.length ? 'Maps to download for this spot (' + here.length + ')' : 'No map to download covers this spot yet';
+    t.dataset.icon = 'map';
+    t.textContent = here.length ? 'Offline maps' : 'No offline maps here yet';
+    if (here.length) {
+      var count = document.createElement('span');
+      count.textContent = here.length;
+      t.appendChild(count);
+    }
     box.appendChild(t);
     el.appendChild(box);
     el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
     Array.prototype.forEach.call(el.querySelectorAll('details'), function (d) {   // make room on a small screen
       d.addEventListener('toggle', function () {
-        if (!d.open || !spot || standing()) return;
-        map.easeTo({ center: lngLat, offset: [0, -map.getContainer().clientHeight / 3], duration: 300 });
-        map.once('moveend', function () { if (spot) spot.setLngLat(lngLat); });
+        if (!d.open) return;
+        el.scrollTop += d.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        fitMenu();
       });
     });
     here.forEach(function (s) {
@@ -1307,14 +1341,49 @@
     all.textContent = 'All maps';
     box.appendChild(all);
     if (spot) spot.remove();
-    spot = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
-    el.scrollTop = 0;       // MapLibre focuses the first button, which would scroll the title out of sight
-    if (standing()) return;
-    // A tall popup: slide the map so all of it shows, clear of the header and the buttons.
-    var room = map.getContainer().getBoundingClientRect(), r = spot.getElement().getBoundingClientRect();
-    var up = r.bottom - (room.bottom - 90), down = room.top + 8 - r.top;
-    if (down > 0) map.panBy([0, -down], { duration: 200 });
-    else if (up > 0) map.panBy([0, Math.min(up, r.top - room.top - 8)], { duration: 200 });
+    var room = map.getContainer();
+    var side = map.project(lngLat).x > room.clientWidth / 2 + 1 ? 'right' : 'left';
+    var pin = document.createElement('div');
+    pin.className = 'spot-pin';
+    pin.setAttribute('aria-hidden', 'true');
+    var marker = new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat(lngLat).addTo(map);
+    var sheet = document.createElement('div');
+    sheet.className = 'spot-sheet';
+    var heading = el.querySelector('h3');
+    if (heading) sheet.appendChild(heading);
+    sheet.appendChild(el);
+    spot = new maplibregl.Popup({
+      className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
+    }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
+    var selected = spot, menu = spot.getElement();
+    menu.setAttribute('role', 'region');
+    menu.setAttribute('aria-label', 'Selected location');
+    menu.querySelector('.maplibregl-popup-close-button').focus({ preventScroll: true });
+    function fitMenu() {
+      if (!menu.isConnected) return;
+      if (standing()) { menu.classList.add('in-view'); return; }
+      var pt = map.project(lngLat), w = room.clientWidth, h = room.clientHeight;
+      var dx = 0, dy = 0;
+      if (window.matchMedia('(max-width: 700px)').matches) {
+        dx = pt.x - w / 2;
+        dy = pt.y - (h - menu.offsetHeight) / 2 - 12;
+      } else {
+        var left = pt.x + (side === 'left' ? 34 : -34 - menu.offsetWidth);
+        var top = pt.y - menu.offsetHeight / 2;
+        dx = left - Math.max(12, Math.min(left, w - menu.offsetWidth - 66));
+        dy = top - Math.max(10, Math.min(top, h - menu.offsetHeight - 92));
+      }
+      if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
+    }
+    function dismiss(e) { if (e.key === 'Escape') selected.remove(); }
+    map.on('resize', fitMenu);
+    document.addEventListener('keydown', dismiss);
+    spot.on('close', function () {
+      marker.remove();
+      map.off('resize', fitMenu);
+      document.removeEventListener('keydown', dismiss);
+    });
+    fitMenu();
   }
   map.on('contextmenu', function (e) {
     e.preventDefault();
@@ -1430,6 +1499,7 @@
 
   var panel = $('panel'), opener = $('panel-open');
   function showPanel(on) {
+    if (on && spot) spot.remove();
     panel.hidden = !on;
     opener.setAttribute('aria-expanded', String(on));
     document.body.classList.toggle('panel-on', on);
@@ -1446,7 +1516,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var places = null, placesAsked = false, pin = null;
   var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
-  var HELP = 'Type a name or a road number, or paste GPS coordinates.';
+  var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
     // 44.8097, -118.4175   44.8097 N 118.4175 W   44 48.58 N 118 25.05 W   44°48'35"N 118°25'03"W
@@ -1497,7 +1567,7 @@
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
-    var marker = new maplibregl.Marker({ color: '#d7263d' }).setLngLat(lngLat)
+    var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
       .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
     pin = marker;
@@ -1521,8 +1591,7 @@
     var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
     b.type = 'button';
     b.textContent = title;
-    s.textContent = sub;
-    b.appendChild(s);
+    if (sub) { s.textContent = sub; b.appendChild(s); }
     b.addEventListener('click', act);
     li.appendChild(b);
     findList.appendChild(li);
@@ -1545,11 +1614,11 @@
     var text = findBox.value.trim();
     findList.textContent = '';
     if (!text) {                          // nothing typed yet: the areas, one tap away
-      findNote.textContent = AREAS && AREAS.length ? HELP + ' Or go straight to a place:' : HELP;
+      findNote.textContent = AREAS && AREAS.length ? 'Search by name, road number or GPS, or choose a place.' : HELP;
       SKI.forEach(skiEntry);
       (AREAS || []).forEach(function (a) {
         if (a.beside) return;
-        entry(a.name, 'Go to this area', function () { goArea(a); });
+        entry(a.name, '', function () { goArea(a); });
       });
       return;
     }
@@ -1571,6 +1640,7 @@
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
   }
   function showFind(on, listFirst) {
+    if (on && spot) spot.remove();
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
@@ -1607,15 +1677,25 @@
   });
 
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
+  var limits = {};
   window.BCM = {
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
+    width50: WIDTH50, layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },
+    // Several tools may thin out the same layer (the ski card, "What are you driving?"): each keeps its own condition, and all of them hold.
+    limit: function (who, id, extra) {
+      if (!map.getLayer(id)) return;
+      var l = limits[id] || (limits[id] = { base: map.getFilter(id) || null, by: {} });
+      l.by[who] = extra;
+      var parts = [l.base].concat(Object.keys(l.by).map(function (k) { return l.by[k]; })).filter(Boolean);
+      var want = parts.length > 1 ? ['all'].concat(parts) : parts[0] || null;
+      if (JSON.stringify(want) !== JSON.stringify(map.getFilter(id) || null)) map.setFilter(id, want);
+    },
     // One bar at the bottom at a time. The way back is only put aside, and comes back when the other bar closes.
     only: function (id) {
       var bars = this.bars;

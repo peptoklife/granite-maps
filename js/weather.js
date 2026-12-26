@@ -49,14 +49,14 @@
   function depth(at, me) {
     var d = 0.05, q = '?f=json&geometryType=esriGeometryPoint&sr=4326&layers=all:3&tolerance=1&returnGeometry=false&imageDisplay=400,400,96&geometry=' + at.lng + ',' + at.lat +
       '&mapExtent=' + [at.lng - d, at.lat - d, at.lng + d, at.lat + d].map(function (v) { return v.toFixed(3); }).join(',');
-    get(SNOW + q, 2).then(function (r) {
+    get(SNOW + q, 3).then(function (r) {
       if (me !== job) return;
       var a = r.results && r.results[0] && r.results[0].attributes, m = a ? parseFloat(a['Service Pixel Value']) : NaN;
       if (!isFinite(m) || m < 0 || m > 25) return;           // no answer: say nothing rather than "no snow"
       var inches = m * 39.37;
       snow.textContent = 'Snow on the ground: ' + (inches < 0.4 ? 'none, or a trace' : inches < 1.5 ? 'about 1 in' : 'about ' + Math.round(inches) + ' in') + ' (NOAA daily estimate, averaged over about half a mile)';
       snow.hidden = false;
-    }, function () { /* the forecast stands without it */ });
+    }, function () { if (me === job) { snow.textContent = 'Snow depth did not load.'; snow.hidden = false; } });
   }
   function load(at) {
     drop();
@@ -116,5 +116,5 @@
   $('wx-close').addEventListener('click', function () { B.only(); });
   $('wx-again').addEventListener('click', function () { if (last) load(last); });
   $('tool-weather').addEventListener('click', function () { B.tools(false); open(B.spotAt() || map.getCenter()); });
-  B.actions.unshift({ label: 'Weather and snow', run: function (c) { open(c.lngLat); } });
+  B.actions.unshift({ icon: 'weather', label: 'Weather & snow', run: function (c) { open(c.lngLat); } });
 })();

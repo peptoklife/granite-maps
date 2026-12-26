@@ -54,7 +54,7 @@
       li.appendChild(t);
       key.appendChild(li);
     });
-    $('ski-note').textContent = show === 'ski' ? 'Arrows point downhill. Summer trails and small roads are hidden here. Unofficial: follow ski patrol, ropes and signs.' :
+    $('ski-note').textContent = show === 'ski' ? 'Arrows point downhill. Most summer trails and small roads are hidden here. Unofficial: follow ski patrol, ropes and signs.' :
       show === 'summer' ? 'Ski runs and lifts are hidden here.' : 'Everything at once: ski runs have arrows, summer trails are green dashes.';
   }
   function look() {

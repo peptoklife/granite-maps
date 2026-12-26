@@ -78,7 +78,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - More Idaho, western Montana and northern Nevada (25 Dec 2026): 20 more areas on the same grid, squares of 0.80 x 0.58 degrees (column edges from -117.40, row edges
   42.165, 42.745, 43.325 and so on), never overlapping `eaglecap`. Idaho: `mccall`, `yellowpine`, `middlefork`, `challis`, `stanley`, `ketchum`, `salmon`, `losttrail` (the last two
   are `("ID", "MT")`). Montana: `bitterroot`, `missoula`, `philipsburg`, `anaconda`, `butte`, `pioneer` (`tools/montana.py`). Nevada: `santarosa`, `mountaincity`, `jarbidge`,
-  `paradise`, `tuscarora`, `elko` (`tools/nevada.py`). The north and east of Idaho, the rest of western Montana and 21 squares of northern Nevada are still to do.
+  `paradise`, `tuscarora`, `elko` (`tools/nevada.py`). 21 squares of northern Nevada are still to do.
   - A server can send an empty answer without an error: every fetch must check it against the server's own count.
   - The MVUM service has almost no routes for the Beaverhead-Deerlodge National Forest (`philipsburg`, `anaconda`, `butte`, `pioneer`): keep the warning.
   - Nevada has no property lines (the state's parcel layer forbids copying; no public county service found) and no BLM route records.
@@ -86,6 +86,14 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - USGS lists routes over snow among its trails (`trailtype` "Snow Trail"): `fetch_trails.py` leaves them out, or they would show as hiking trails.
   - A route can have two seasons (`01/01-10/14,12/02-12/31`): `js/ride.js` reads one or two. Checked for all 366 days.
   - Names with marks the map font lacks (many Indigenous creek names) are drawn without the mark; `vendor/fonts/.../768-1023.pbf` and `8192-8447.pbf` are empty on purpose, so the request does not fail.
+- The rest of Idaho and the Montana beside it (26 Dec 2026): 49 more areas, 81 in all, on the same grid (`cambridge` fills the strip between `weiser`, `eaglecap` and `mccall`). Still missing in Idaho: the strip south of 42.165.
+  - Build an area with `python3 tools/make_area.py <ids>` (`--at-once 4`; it goes on where it stopped; marks in `~/.cache/trailcheat/steps/<area>/`: delete a mark to run that tool again, and then `build_layers` and `build_routes` too).
+    `--only build_layers build_routes` builds again without fetching. Then `build_names.py`, `build_cell.py`, `make_sitemap.py` if a page was added, and `check_area.py <ids>`: a FAIL must be fixed, a LOOK read.
+  - OpenStreetMap is read from state files on the computer (`tools/osm_local.py`, Geofabrik, all of one day), not from the crowded Overpass servers: same answers, checked on one area. `OSM=overpass` asks the server.
+  - Python with shapely and the rest: `~/.cache/trailcheat/venv/bin/python`.
+  - `"states"` picks an area's sources; `"shown_as"` says under which states the list of places shows it when that differs.
+  - Idaho land held in trust (most of Fort Hall) is marked "OTHER / BIA" in BLM Idaho's records; Montana's land source has no tribal entry, so BLM's national map fills it in. Idaho National Laboratory is "access restricted": the planner warns there as on military land.
+  - Motor route records are missing, not closed, for the Nez Perce side (`grangeville`, `craigmountain`, `elkcity`, `riggins`, `warren`, `selway`) and for Beaverhead-Deerlodge roads. 27 Idaho counties have no public parcels here.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,
@@ -110,6 +118,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Hosting: Vercel, linked to this repo. Both are named `trailcheat` since 26 Dec 2026 (before: `granite-maps`; the old GitHub links and granite-maps.vercel.app still work). The folder on the owner's computer is `trailcheat` too; a link stays at the old folder name. `workshop/` (never committed) holds the ski map projects, the finished ski maps (`workshop/ski-maps-overnight/finished/<slug>`) and the side copies of this repo. Never make a new repository with the old name: that breaks its redirects. Every merge to `main` goes live. The address is trailcheat.com (bought by the owner 25 Dec 2026 at Namecheap, connected in Vercel; `www` redirects to it).
 
 ## Design rules
+- The map draws a shape once when neighbouring areas hold the identical one, and holds at most 16 areas (`AT_MOST` in `js/map.js`).
 - Phone first. Test at 375 px wide before merging. Touch targets at least 44 px.
 - Uncluttered: icons for food, toilets, campgrounds and so on. Small names set off to the side
   of a line, never boxes over roads.
@@ -231,8 +240,8 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   (`tools/fetch_land.py` -> `data/land.geojson`, not drawn). Never "public lot".
 - Right-click, or press and hold on a phone, gives the spot's coordinates with a Copy button and the
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
-- Search looks through `layers/places.json` on the visitor's device: every name drawn on the map plus USGS
-  place names (`tools/fetch_places.py`), and pasted GPS coordinates. Nothing typed is sent anywhere.
+- Search works on the visitor's device: `layers/names.json` (landmarks of every area, `tools/build_names.py`) and `layers/<id>/places.json` (every name drawn on the map plus USGS
+  place names, `tools/fetch_places.py`) of the 9 areas nearest the middle of the map; "Look farther out" loads 12 more. Pasted GPS coordinates work too. Nothing typed is sent anywhere, and what is loaded never depends on it.
 - Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
   - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
   - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).

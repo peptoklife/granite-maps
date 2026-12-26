@@ -155,7 +155,7 @@ AREAS = {     # west, south, east, north
     "mountvernon": {"name": "Mount Vernon, Port Townsend and Whidbey Island", "box": (-123.00, 47.965, -122.20, 48.545), "states": ("WA",)},
     "bellingham": {"name": "Bellingham, Lynden and Orcas Island", "box": (-123.25, 48.545, -122.20, 49.00), "states": ("WA",)},
     "raymond": {"name": "Raymond, Pe Ell and the Willapa Hills", "box": (-123.80, 46.225, -123.00, 46.805), "states": ("WA",)},
-    "aberdeen": {"name": "Aberdeen, Westport and Ocean Shores", "box": (-124.60, 46.805, -123.80, 47.385), "states": ("WA",)},
+    "graysharbor": {"name": "Aberdeen, Westport and Ocean Shores", "box": (-124.60, 46.805, -123.80, 47.385), "states": ("WA",)},
     "longbeach": {"name": "Long Beach, Ilwaco and Willapa Bay", "box": (-124.60, 46.225, -123.80, 46.805), "states": ("WA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map

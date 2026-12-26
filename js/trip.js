@@ -136,7 +136,7 @@
     a.href = apple ? 'https://maps.apple.com/?dirflg=d&daddr=' + to : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to;
     a.target = '_blank'; a.rel = 'noopener noreferrer';
     document.body.appendChild(a); a.click(); a.remove();
-    B.toast('Opening ' + (apple ? 'Apple' : 'Google') + ' Maps. It may not know closed or rough forest roads: check the route on this map too.');
+    B.toast('Opening ' + (apple ? 'Apple' : 'Google') + ' Maps. Its route may use closed, rough or private roads: check signs, gates and closures.');
   } });
   B.actions.push({ icon: 'back', label: 'Way back to here', run: function (c) { follow({ lat: c.lngLat.lat, lng: c.lngLat.lng, name: c.name || 'the spot you picked' }, true); } });
   try {                                     // the page was closed or reloaded on the way: offer to go on

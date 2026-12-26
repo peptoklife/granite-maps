@@ -21,7 +21,7 @@ import fetch_osm_extra as osm
 OSMB = "https://services.arcgis.com/uUvqNMGPm7axC2dD/arcgis/rest/services/Boating_Access_Sites_OA/FeatureServer/0"
 IDFG = "https://gisportal-idfg.idaho.gov/hosting/rest/services/Access/IDFG_Fishing_and_Boating_Access_Sites_Public/FeatureServer/0"
 FS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_RecreationOpportunities_01/MapServer/0"
-OHV = re.compile(r"\b(ohv|atv|utv|orv|motorcycle|staging)\b", re.I)
+OHV = re.compile(r"\b(ohv|atv|utv|orv|motorcycle trail)\b", re.I)
 TODAY = datetime.date.today().strftime("%-d %b %Y")
 
 
@@ -65,19 +65,19 @@ def main():
             lanes = p.get("ramp_lanes")
             boat = "Trailer ramp" + (f", {lanes} lanes" if str(lanes).isdigit() and int(lanes) > 1 else "") if yes(p.get("RAMP")) else \
                 "Hand carry only" if hand or yes(p.get("HAND")) else ""
-            state = f" Listed as {p['oa_status'].lower()} when checked on {TODAY}." if p.get("oa_status") else ""
-            add(at, p["name"], "siteBoat", "Oregon State Marine Board record." + state + " Water levels, fees and closures change: check before you go.",
-                boat=boat, on=p.get("waterway_name"), fee="Use fee" if yes(p.get("USEFEE")) else "",
+            state = f"{p['oa_status'].capitalize()} on the Marine Board's list (checked {TODAY})" if p.get("oa_status") else ""
+            add(at, p["name"], "siteBoat", "Oregon State Marine Board record. Water levels, fees and closures change: check before you go.",
+                status=state, boat=boat, on=p.get("waterway_name"), fee="Use fee" if yes(p.get("USEFEE")) else "",
                 toilets="yes" if yes(p.get("SANITATION")) else "", season=" ".join((p.get("operating_dates") or "").split())[:90])
     if areas.IDAHO:
         for p, at in service(IDFG):
-            if str(p.get("status")).lower() != "active":
+            if str(p.get("status") or "").strip().lower() != "active":
                 continue
             ramp, dock = str(p.get("ramp") or "").lower(), yes(p.get("dock"))
             boat = ", ".join(x for x in ({"yes": "Boat ramp", "non-motorized": "Ramp for boats without motors"}.get(ramp, ""), "dock" if dock else "") if x)
             rest = str(p.get("rest") or "").lower()
             add(at, p["site_name"], "siteBoat" if boat else "siteInfo",
-                "Idaho Fish and Game access site. " + ("Camping is allowed by its record. " if yes(p.get("camp")) else "") + "Check rules and closures before you go.",
+                "Idaho Fish and Game access site. " + ("Its record lists camping. " if yes(p.get("camp")) else "") + "Check rules and closures before you go.",
                 boat=boat[:1].upper() + boat[1:], toilets="" if rest in ("no", "", "none") else "yes" if rest in ("yes", "ada") else rest)
     for p, at in service(FS, "markeractivity LIKE '%OHV%'"):
         p = {k.lower(): v for k, v in p.items()}

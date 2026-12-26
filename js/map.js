@@ -1546,10 +1546,12 @@
   function hiddenHere(at, source) {
     var off = window.BCM.layers ? window.BCM.layers.hiddenAt(at) : [];
     function any(test) { return off.some(function (x) { return test(x.source, x.properties); }); }
-    return (source || '').indexOf('mvum') < 0 && any(function (s) { return s.indexOf('mvum') === 0; })
-      ? 'A motor vehicle route (MVUM) here is switched off in Layers. Its rule and dates decide, not any other record shown here.'
-      : any(function (s, p) { return s === 'roads_added' && p.kind === 'closed'; }) ? 'A road listed as closed here is switched off in Layers.'
-      : any(function (s) { return /^(roads_added|trails|mvum_)/.test(s); }) ? 'A road or trail here is switched off in Layers.' : '';
+    var closed = any(function (s, p) { return s === 'roads_added' && p.kind === 'closed'; });
+    var said = [];
+    if ((source || '').indexOf('mvum') < 0 && any(function (s) { return s.indexOf('mvum') === 0; })) said.push('A motor vehicle route (MVUM) here is switched off in Layers. Its rule and dates decide, not any other record shown here.');
+    if (closed) said.push('A road listed as closed here is switched off in Layers.');
+    if (!said.length && any(function (s) { return /^(roads_added|trails|mvum_)/.test(s); })) said.push('A road or trail here is switched off in Layers.');
+    return said.join(' ');
   }
   function whatIs(e) {
     var pad = standing() ? 0 : 9;       // from the ground, a few dots can be a mile

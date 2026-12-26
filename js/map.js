@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-119.95, 40.3], [-111.4, 47.7]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-119.95, 40.3], [-110.65, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -25,8 +25,9 @@
   var NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage' +
     '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
-  var IDAHO = [-117.25, 40.0, -111.0, 49.01];      // and Nevada and Montana beside it
+  var IDAHO = [-117.25, 40.0, -110.65, 49.01];     // and Nevada and Montana beside it
   var NEVADA = [-120.1, 40.0, -117.25, 42.0];       // Nevada west of that box, south of the Oregon line
+  var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
   var ADA = 'https://gis.achdidaho.org/imagery/rest/services/Imagery/Ada_County_Imagery_2025/ImageServer/exportImage' +
@@ -138,7 +139,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'Oregon: Umatilla National Forest side only. Idaho, Montana and Nevada: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
+      note: 'Oregon: Umatilla National Forest side only. Idaho, Montana and Nevada: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon, Lima). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
@@ -150,10 +151,10 @@
       note: 'Forest Service, BLM, Oregon State Marine Board and Idaho Fish and Game sites. Fuel, clinics, lookouts, hot springs and some camps, ramps and parking are from OpenStreetMap volunteers. Check it is open before you go.',
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
-      note: 'Bogus Basin and Brundage Mountain so far. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
+      note: 'Only the ski areas that have a 3D map here. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties. In Montana, parcels of about 10 acres or more. None for the rest of Idaho or for Nevada: there a tap tells who manages the land in general, not where the boundary is.',
+      note: 'Approximate, not a survey. Shown when zoomed in. In Idaho and Montana: only parcels of about 10 acres or more, and in Idaho only Ada, Bear Lake, Boise, Camas, Gooding, Jerome, Lincoln, Minidoka, Nez Perce, Oneida, Teton, Valley and Washington counties. None for the rest of Idaho or for Nevada: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
@@ -182,7 +183,7 @@
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
-      note: 'Around Granite only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
+      note: 'Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
       samples: [S('gate')] },
     { id: 'springs', label: 'Springs', on: false,
       note: 'From USGS records. A spring can be dry, and the water is not tested: treat it before drinking.',
@@ -242,7 +243,7 @@
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD' },
         sat: {
-          type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18,
+          type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18, bounds: OREGON,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
         }
       },
@@ -322,15 +323,50 @@
     if (map.getPitch() > 0 || map.getBearing()) b = flatBounds();
     var pad = 0.05, hit = x[0] < b.getEast() + pad && x[2] > b.getWest() - pad && x[1] < b.getNorth() + pad && x[3] > b.getSouth() - pad;
     // zoomed far out, only the area under the middle of the screen loads
-    return hit && (map.getZoom() >= 8.5 || (c.lng > x[0] && c.lng < x[2] && c.lat > x[1] && c.lat < x[3]));
+    return hit && (map.getZoom() >= 8.5 || under(a, c));
+  }
+  // Each area owns its west and south edge, so a point on a line between areas, or on a corner, is in one of them.
+  function under(a, c) { return c.lng >= a.box[0] && c.lng < a.box[2] && c.lat >= a.box[1] && c.lat < a.box[3]; }
+  function away(a, c) {                      // how far an area is from a spot, in degrees of latitude; 0 inside it
+    var k = Math.cos(c.lat * Math.PI / 180);
+    return Math.hypot(Math.max(a.box[0] - c.lng, 0, c.lng - a.box[2]) * k, Math.max(a.box[1] - c.lat, 0, c.lat - a.box[3]));
+  }
+  // A big screen zoomed out can touch more areas than it can hold: the nearest ones win (and a "beside" pair stays together).
+  var AT_MOST = 16, seen = [];
+  function inReach(c) {
+    var all = AREAS.filter(inView).sort(function (a, b) { return away(a, c) - away(b, c); }), first = all.slice(0, AT_MOST);
+    return all.filter(function (a, i) { return i < AT_MOST || first.some(function (o) { return o.beside === a.id || a.beside === o.id; }); });
   }
   var parts = {}, redraw = {};      // parts[name][area] = features; a source shows the areas now held
+  // Each area's file holds the whole of a shape that crosses its edge, so neighbours bring the same wilderness, and see-through
+  // shades would add up. This tells whether two are the same: same properties, same shape. Worked out once a feature.
+  var twins = new WeakMap();
+  function twin(f) {
+    var k = twins.get(f), n = 0, x = 0, y = 0;
+    if (k) return k;
+    (function walk(c) {
+      if (typeof c[0] === 'number') { n++; x += c[0]; y += c[1]; return; }
+      for (var i = 0; i < c.length; i++) walk(c[i]);
+    })(f.geometry.coordinates);
+    var at = f.geometry.coordinates;
+    while (typeof at[0] !== 'number') at = at[0];
+    k = f.geometry.type + n + '/' + at[0] + ',' + at[1] + '/' + x.toFixed(5) + ',' + y.toFixed(5) + JSON.stringify(f.properties);
+    twins.set(f, k);
+    return k;
+  }
   function show(name) {
     if (redraw[name]) return;
     redraw[name] = setTimeout(function () {
       redraw[name] = 0;
       var all = [];
-      Object.keys(parts[name] || {}).forEach(function (id) { all = all.concat(parts[name][id]); });
+      var ids = Object.keys(parts[name] || {}), first = new Map();
+      ids.forEach(function (id) {
+        all = all.concat(ids.length < 2 ? parts[name][id] : parts[name][id].filter(function (f) {
+          var k = twin(f);
+          if (!first.has(k)) first.set(k, id);
+          return first.get(k) === id;
+        }));
+      });
       held[name] = { type: 'FeatureCollection', features: all };
       if (map.getSource(name)) map.getSource(name).setData(held[name]);
     }, 60);
@@ -338,9 +374,9 @@
   function fill() {
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
-    var here = AREAS.filter(function (a) { return c.lng > a.box[0] && c.lng < a.box[2] && c.lat > a.box[1] && c.lat < a.box[3]; })[0];
+    var here = AREAS.filter(function (a) { return under(a, c); })[0];
     if (tag && here) tag.textContent = here.name;
-    var seen = AREAS.filter(inView);
+    seen = inReach(c);
     // A phone cannot hold every area at once: an area that has left the screen is let go.
     AREAS.forEach(function (a) {
       if (seen.indexOf(a) >= 0) return;
@@ -360,7 +396,7 @@
         got[key] = 'asked';
         fresh('layers/' + key + '.json').then(function (r) { if (!r.ok) throw new Error(key); return r.json(); })
           .then(function (d) {
-            if (!wanted[name] || !inView(a)) { delete got[key]; return; }   // switched off or left while loading
+            if (!wanted[name] || !inView(a) || seen.indexOf(a) < 0) { delete got[key]; return; }   // switched off or left while loading
             got[key] = 'here';
             (parts[name] = parts[name] || {})[a.id] = d.features;
             show(name);
@@ -384,7 +420,7 @@
     fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         AREAS = d;
-        if (!find.hidden) search();            // Search was opened first: its list of areas can show now
+        if (!find.hidden) { loadNames(); search(); }            // Search was opened first: its list of areas can show now
         GROUPS.forEach(function (g) {        // no area has this layer yet: no switch for it
           if (!SOURCES[g.id].length) return;
           var some = SOURCES[g.id].some(function (n) { return d.some(function (a) { return a.files.indexOf(n) >= 0; }); });
@@ -1618,9 +1654,13 @@
   });
 
   // ---- Search: names already on the map, and GPS coordinates -------------------
-  // Everything is looked up on the visitor's device in layers/places.json. Nothing typed is sent anywhere.
+  // Everything is looked up on the visitor's device. Nothing typed is sent anywhere, and which files are asked for never
+  // depends on it. Two kinds of lists: layers/names.json, small, with the towns, lakes, summits and other landmarks of every
+  // area, and layers/<area>/places.json with every name, only for the areas nearest the middle of the map ("Look farther out"
+  // fetches the next ones).
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
-  var places = null, placesAsked = false, pin = null;
+  var pin = null, landmarks = null, lists = {}, waiting = 0, missed = '';
+  var NEAREST = 9, FARTHER = 12;
   var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
   var HELP = 'Search by name, road number or GPS.';
 
@@ -1648,19 +1688,53 @@
   }
   function inArea(c) { return c.lng >= AREA[0][0] && c.lng <= AREA[1][0] && c.lat >= AREA[0][1] && c.lat <= AREA[1][1]; }
 
-  function matches(text) {
-    var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [];
-    if (!places || !words.length) return out;
-    for (var i = 0; i < places.length; i++) {
-      var name = places[i][0].toLowerCase(), hay = name + ' ' + places[i][1].toLowerCase(), ok = true;
-      for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
-      if (!ok) continue;
-      var q = words.join(' ');
-      var score = name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
-      out.push({ p: places[i], s: score * 10 + (RANK[places[i][1]] === undefined ? 5 : RANK[places[i][1]]) });
+  function loadNames(farther) {
+    if (!AREAS) return;
+    var c = map.getCenter(), all = AREAS.filter(function (a) { return a.files.indexOf('places') >= 0; })
+      .sort(function (a, b) { return away(a, c) - away(b, c); });
+    if (!farther) all = all.slice(0, NEAREST);
+    all = all.filter(function (a) { return !lists[a.id]; });
+    if (farther) all = all.slice(0, FARTHER);
+    missed = '';
+    function get(url, keep) {
+      waiting++;
+      fresh(url).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(keep).then(done, function () { keep(null); done(); });
     }
-    out.sort(function (a, b) { return a.s - b.s || a.p[0].length - b.p[0].length || (a.p[0] < b.p[0] ? -1 : 1); });
-    return out.slice(0, 40).map(function (o) { return o.p; });
+    function done() {
+      if (--waiting || find.hidden) return;
+      search();
+      if (missed && !findBox.value.trim()) findNote.textContent = missed;
+    }
+    if (!landmarks) {
+      landmarks = {};
+      get('layers/names.json', function (d) { landmarks = d && !d.features ? d : null; });      // an extra: without it Search knows the areas below
+    }
+    all.forEach(function (a) {
+      lists[a.id] = 'asked';
+      get('layers/' + a.id + '/places.json', function (d) {
+        if (Array.isArray(d)) { lists[a.id] = d; return; }
+        delete lists[a.id];                  // asked for again when Search is opened again
+        missed = d ? 'No signal: Search knows every name only in the areas you saved.'       // sw.js hands out an empty layer
+          : 'Some lists of names did not load. Coordinates still work. Close and reopen to try again.';
+      });
+    });
+  }
+  function matches(text) {
+    var words = text.toLowerCase().split(/\s+/).filter(Boolean), out = [], q = words.join(' '), c = map.getCenter(), k = Math.cos(c.lat * Math.PI / 180);
+    if (!AREAS || !words.length) return out;
+    AREAS.forEach(function (a) {
+      var rows = Array.isArray(lists[a.id]) ? lists[a.id] : (landmarks || {})[a.id] || [];
+      for (var i = 0; i < rows.length; i++) {
+        var p = rows[i], name = p[0].toLowerCase(), hay = name + ' ' + p[1].toLowerCase(), ok = true;
+        for (var w = 0; w < words.length && ok; w++) ok = hay.indexOf(words[w]) >= 0;
+        if (!ok) continue;
+        var score = name === q ? 0 : name.indexOf(q) === 0 ? 1 : (' ' + name).indexOf(' ' + words[0]) >= 0 ? 2 : 3;
+        out.push({ p: p, a: a, s: score * 10 + (RANK[p[1]] === undefined ? 5 : RANK[p[1]]), d: Math.hypot((p[2] - c.lng) * k, p[3] - c.lat) });
+      }
+    });
+    // Many creeks share a name: the one nearest the middle of the map comes first
+    out.sort(function (a, b) { return a.s - b.s || a.p[0].length - b.p[0].length || a.d - b.d; });
+    return out.slice(0, 40);
   }
 
   function mark(lngLat, name, kind) {
@@ -1742,11 +1816,21 @@
       if (text.toLowerCase().split(/\s+/).every(function (t) { return hay.indexOf(t) >= 0; })) { skiEntry(s); n++; }
     });
     var found = matches(text);
-    found.forEach(function (p) { entry(p[0], p[1], function () { go(p); }); });
+    found.forEach(function (o) { entry(o.p[0], o.p[1] + ' (' + o.a.name.split(/,| \(/)[0] + ')', function () { go(o.p); }); });
     n += found.length;
+    var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
+    if (!c && rest && !waiting) {
+      entry('Look farther out', 'Roads, trails and creeks are listed for ' + known + ' of ' + AREAS.length + ' areas so far, the nearest ones', function () {
+        loadNames(true);
+        search();
+        $('find-close').focus();            // the button just pressed is gone; not the box, or a phone's keyboard comes up
+      });
+    }
     findNote.textContent = n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : c ? 'Those coordinates are outside this map.'
-      : !places ? 'Loading the list of names…'
+      : waiting || !AREAS ? 'Loading the lists of names…'
+      : missed ? missed
+      : rest ? 'Nothing by that name in the areas looked through so far. Try part of the name, or look farther out.'
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
   }
   function showFind(on, listFirst) {
@@ -1755,17 +1839,7 @@
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
     if (!on) return;
-    if (!placesAsked) {
-      placesAsked = true;
-      fresh('layers/areas.json').then(function (r) { if (!r.ok) throw 0; return r.json(); })
-        .then(function (as) {
-          return Promise.all(as.map(function (a) {
-            return fresh('layers/' + a.id + '/places.json').then(function (r) { if (!r.ok) throw 0; return r.json(); });
-          }));
-        })
-        .then(function (lists) { places = [].concat.apply([], lists); if (findBox.value.trim()) search(); })
-        .catch(function () { placesAsked = false; findNote.textContent = 'The list of names did not load. Coordinates still work. Close and reopen to try again.'; });
-    }
+    if (AREAS) loadNames(); else if (ready) loadAreas();
     search();
     if (listFirst) {                          // the list, not a phone's keyboard over it
       var first = findList.querySelector('button');

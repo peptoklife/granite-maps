@@ -83,9 +83,14 @@
     function hit(a) { return a.box[0] < box[2] && a.box[2] > box[0] && a.box[1] < box[3] && a.box[3] > box[1]; }
     return all.filter(function (a) { return hit(a) || all.some(function (o) { return o.beside === a.id && hit(o); }); });
   }
+  var NAMES = 'layers/names.json';
   function layerFiles(all, recs) {
     var out = ['layers/areas.json'];
-    all.forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });       // Search looks through every area
+    // Search: the landmarks of every area, and every name within about 35 miles (also the summits named in the standing view)
+    out.push(NAMES);
+    all.filter(function (a) {
+      return recs.some(function (r) { return a.box[0] < r.box[2] + 0.75 && a.box[2] > r.box[0] - 0.75 && a.box[1] < r.box[3] + 0.51 && a.box[3] > r.box[1] - 0.51; });
+    }).forEach(function (a) { out.push('layers/' + a.id + '/places.json'); });
     all.filter(function (a) { return recs.some(function (r) { return r.layers.indexOf(a.id) >= 0; }); }).forEach(function (a) {
       a.files.forEach(function (f) { if (f !== 'places') out.push('layers/' + a.id + '/' + f + '.json'); });
     });
@@ -199,7 +204,7 @@
       job.all = files.length;
       await each(files, async function (f) {
         var r = await get(ROOT + f, job, true);
-        if (r) { await put(lc, ROOT + f, r); job.done++; draw(); } else lost++;
+        if (r) { await put(lc, ROOT + f, r); job.done++; draw(); } else if (f !== NAMES) lost++;
       });
       if (!layersAt) layersAt = Date.now();
       rec.layersLost = lost;

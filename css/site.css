@@ -656,3 +656,101 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   .mapwin-cover { align-items: flex-start; padding-top: clamp(110px, 20vh, 192px); }
   .mapwin-loading { top: 22%; }
 }
+
+/* Field tools and spot inspection */
+.tools-body h3 { color:#89421e; font-size:12px; }
+.tools-body .tool-row:has(> #tool-track, > #tool-gpx-out) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
+}
+.tools-body button:has(svg):not([hidden]) {
+  display:flex; align-items:center; text-align:left; gap:7px; padding:6px 8px; font-size:14px;
+}
+.tools-body button svg { color:#a64415; flex:none; }
+.tools-body button:is(.go,[aria-pressed=true]) svg { color:inherit; }
+.tools-body .tool-row:has(#preset-all) { gap:5px; }
+.tools-body button[id^=preset-] { padding:0 9px; font-size:14px; flex:auto; border-radius:22px; }
+.maplibregl-popup-content:has(.pop) {
+  border-radius:16px; box-shadow:0 4px 20px #092e3240; padding:14px 14px 6px;
+}
+.pop { scrollbar-width:thin; }
+.pop h3 { font-size:18px; }
+.pop > p:not(.coords) { color:#425b52; font-size:13px; }
+.pop > h4 { margin-top:8px; font-size:11px; letter-spacing:.09em; }
+.pop > p.coords { font-size:15px; font-weight:600; }
+.pop .acts { gap:4px; margin-bottom:6px; }
+.pop .acts button.copy {
+  display:flex; align-items:center; justify-content:flex-start; gap:6px; padding:5px 7px;
+  background:#eaf0e8; text-align:left; border:0; border-radius:8px;
+}
+.pop .acts button.copy:hover { background:#d4e4d7; }
+.pop .coords + .acts button:nth-child(2) { color:white; background:var(--brand); }
+.pop .coords + .acts button:nth-child(2):hover { background:#21594c; }
+.pop > details { margin:0; border-top:1px solid var(--line); }
+.pop > details summary { font-size:13px; gap:8px; line-height:1.2; padding-right:4px; }
+.pop > details summary:hover { color:#90431d; }
+.pop > details summary::after {
+  content:''; width:7px; height:7px; flex:none; margin-left:auto;
+  border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+.pop > details[open] summary::after { transform:rotate(225deg); }
+.pop > details > .sheet { border-top:1px solid var(--line); font-size:13px; }
+.pop .acts button.copy::before,
+.pop > details summary::before, .pop > details[open] summary::before {
+  content:''; display:var(--display-icon,none); flex:none; width:18px; height:18px; margin:0;
+  background:currentColor; mask:var(--symbol) center/contain no-repeat;
+}
+.pop > details summary::before { color:#a64415; }
+.pop > details:nth-last-of-type(2) summary {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.3'/%3E%3C/svg%3E");
+}
+.pop > details:last-of-type summary {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17'/%3E%3C/svg%3E");
+}
+.pop .coords + .acts button:first-child {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M9 9h12v12H9zM5 15H3V3h12v2'/%3E%3C/svg%3E");
+}
+.pop .coords + .acts button:nth-child(2) {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M20 10Q20 15 12 22Q4 15 4 10A8 8 0 1 1 20 10M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'/%3E%3C/svg%3E");
+}
+body:has(#stand-switch) .pop .coords + .acts:has(> :is(:nth-child(6),:nth-child(7)):last-child) button:nth-child(3) {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 12Q12-3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'/%3E%3C/svg%3E");
+}
+body:has(#stand-switch) .pop .coords + .acts:has(> :is(:nth-child(6),:nth-child(7)):last-child) button:nth-child(4) {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3 4 21l8-4 8 4-8-18Z'/%3E%3C/svg%3E");
+}
+body:has(#stand-switch) .pop .coords + .acts:has(> :is(:nth-child(6),:nth-child(7)):last-child) button:nth-child(5) {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2'/%3E%3C/svg%3E");
+}
+body:has(#stand-switch) .pop .coords + .acts:has(> :is(:nth-child(6),:nth-child(7)):last-child) button:last-child {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'/%3E%3C/svg%3E");
+}
+body:has(#stand-switch) .pop .coords + .acts:has(> :is(:nth-child(6),:nth-child(7)):last-child) button:nth-child(6):not(:last-child) {
+  --display-icon:block;
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 20l7-12 3 5 4-8 6 15z'/%3E%3C/svg%3E");
+}
+.pop .coords + .acts button.copy { gap:4px; padding-inline:4px; text-wrap:balance; }
+.tools-body .tool-row:has(#preset-all) {
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
+}
+.tools-body button[id^=preset-] { grid-column:span 2; padding:0 4px; }
+.tools-body :is(#preset-all,#preset-winter) { grid-column:span 3; }
+.maplibregl-popup:has(.pop) { z-index:3; }
+.tools-body #tool-offline::before {
+  content:''; display:inline-block; vertical-align:middle; width:18px; height:18px;
+  margin-right:7px; background:#a64415;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+/* Keep the spot actions in script order. Optional climb precedes Sun. */
+.pop .coords + .acts { grid-template-columns: .96fr 1.04fr; }
+.pop .coords + .acts button.copy::before { width:16px; height:16px; }
+.pop:has(> .coords + .acts) { width:min(252px,calc(100vw - 56px)); }
+.pop .coords + .acts button:nth-child(odd):last-child { grid-column:1/-1; }
+.pop .coords + .acts button:nth-child(3) { text-wrap:wrap; }

@@ -66,7 +66,7 @@
     <button type="button" id="tools-close" class="icon-btn" aria-label="Close tools">✕</button>
   </div>
   <div class="tools-body">
-    <h3>Out there</h3>
+    <h3>Field tools</h3>
     <div class="tool-row field-tools">
       <button type="button" id="tool-ride"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18 10 5l4 8 3-4 5 9H3ZM8 10l3 1 1-2"/></svg>What can I ride today?</button>
       <button type="button" id="tool-truck"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16V6h11v10H8m6-7h4l3 4v3h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>Mark my truck or camp</button>
@@ -74,7 +74,7 @@
       <button type="button" id="tool-share"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>Share where I am</button>
       <button type="button" id="tool-sun"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sun and shade</button>
     </div>
-    <h3>Set the layers for</h3>
+    <h3>Layer presets</h3>
     <div class="tool-row">
       <button type="button" id="preset-rider">Riding</button>
       <button type="button" id="preset-hiker">Hiking</button>
@@ -83,18 +83,18 @@
       <button type="button" id="preset-all">Everything</button>
     </div>
     <h3>Track and measure</h3>
-    <div class="tool-row"><button type="button" id="tool-track">Record my track</button><button type="button" id="tool-measure">Measure a distance</button></div>
+    <div class="tool-row"><button type="button" id="tool-track"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 6h10a3 3 0 1 1 0 6H6a3 3 0 1 0 0 6h10"/></svg>Record my track</button><button type="button" id="tool-measure"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 16L16 2l6 6L8 22zM6 12l3 3m1-7 2 2m2-6 3 3"/></svg>Measure a distance</button></div>
     <p class="hint">How much does it climb? Tap a road or trail on the map, or measure a line, then “How much it climbs”.</p>
     <h3>GPX files</h3>
     <div class="tool-row">
-      <button type="button" id="tool-gpx-out">Save my markers</button>
-      <button type="button" id="tool-gpx-in">Show a GPX file</button>
-      <button type="button" id="tool-gpx-climb" hidden>How much it climbs</button>
-      <button type="button" id="tool-gpx-clear" hidden>Clear the GPX file</button>
+      <button type="button" id="tool-gpx-out"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>Save my markers</button>
+      <button type="button" id="tool-gpx-in"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>Show a GPX file</button>
+      <button type="button" id="tool-gpx-climb" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 20l7-12 3 5 4-8 6 15z"/></svg>How much it climbs</button>
+      <button type="button" id="tool-gpx-clear" hidden><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5l14 14M5 19 19 5"/></svg>Clear the GPX file</button>
       <input type="file" id="tool-gpx-file" hidden aria-label="GPX file">
     </div>
     <p class="hint">Files stay on your device: nothing is uploaded.</p>
-    <h3>Before you go: official pages</h3>
+    <h3>Official alerts and resources</h3>
     <ul class="tool-links">
       <li><a href="https://inciweb.wildfire.gov/" target="_blank" rel="noopener">Wildfires burning now (InciWeb)</a></li>
       <li><a href="https://www.fs.usda.gov/r06/wallowa-whitman/alerts" target="_blank" rel="noopener">Wallowa-Whitman forest alerts and closures</a></li>

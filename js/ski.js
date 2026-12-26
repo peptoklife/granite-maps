@@ -24,11 +24,11 @@
   function draw() {
     var inside = here && ring(here), noSummer = here && show === 'ski', noSki = here && show === 'summer';
     SUMMER.forEach(function (g) {
-      B.layers[g].forEach(function (id) {
+      B.drawn[g].forEach(function (id) {
         if (map.getLayer(id)) both(id, noSummer ? ['any', ['==', ['get', 'kind'], 'main'], ['!', ['within', inside]]] : null);
       });
     });
-    B.layers.ski.forEach(function (id) {
+    B.drawn.ski.forEach(function (id) {
       if (id !== 'ski-icon' && map.getLayer(id)) both(id, noSki ? ['!=', ['get', 'resort'], here.resort || here.name] : null);
     });
   }
@@ -74,6 +74,7 @@
       here = now;
       bar.hidden = !here;
       if (here) words();
+      B.layers.changed();
     }
     draw();
   }
@@ -85,6 +86,7 @@
     if (show !== 'ski') turnOn(['trails', 'roads']);
     B.closeSpot();
     words(); draw();
+    B.layers.changed();
   });
   function turnOn(ids) {                           // asked for by name, so it must appear even if its switch was off
     B.groups.forEach(function (g) { if (ids.indexOf(g.id) >= 0 && !g.on) B.setGroup(g.id, true); });

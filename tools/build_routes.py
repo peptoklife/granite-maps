@@ -122,7 +122,7 @@ def tidy(t):
 
 
 def name_of(t):
-    n, r = " ".join(t.get("name", "").split())[:60], t.get("ref", "").replace(";", ", ")[:24]
+    n, r = " ".join(t.get("name", "").split())[:60], " ".join(t.get("ref", "").replace(";", ", ").split())[:24]
     return f"{n} ({r})" if n and r and r not in n else n or r
 
 

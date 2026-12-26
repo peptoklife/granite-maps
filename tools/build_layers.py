@@ -108,6 +108,33 @@ def rings(poly):
     return [out if len(out) > 3 else poly[0]] + [r for r in (line(x) for x in poly[1:]) if len(r) > 3]
 
 
+def nearby(g, name):
+    """A long trail record, or a county's far-apart land in one record, keeps only what lies in or beside this area: the next one has the rest."""
+    (w, s, e, n), pad = areas.BOX, 0.03
+    t, c = g["type"], g["coordinates"]
+    if name == "tax_lots" and t == "Polygon" and len(c) > 1:
+        c = [r for r in c if min(p[0] for p in r) < e + pad and max(p[0] for p in r) > w - pad and min(p[1] for p in r) < n + pad and max(p[1] for p in r) > s - pad]
+        return {"type": t, "coordinates": c} if c else None
+    if name != "trails" or "Line" not in t:
+        return g
+    out, cut = [], False
+    for part in ([c] if t == "LineString" else c):
+        keep = [w - pad <= p[0] <= e + pad and s - pad <= p[1] <= n + pad for p in part]
+        keep = [k or any(keep[max(0, i - 1):i + 2]) for i, k in enumerate(keep)]          # and the point just past the edge
+        cut = cut or not all(keep)
+        run = []
+        for p, k in list(zip(part, keep)) + [(None, False)]:
+            if k:
+                run.append(p)
+            else:
+                if len(run) > 1:
+                    out.append(run)
+                run = []
+    if not cut:
+        return g
+    return {"type": "LineString", "coordinates": out[0]} if len(out) == 1 else {"type": "MultiLineString", "coordinates": out} if out else None
+
+
 def geom(g, fine=False, moved=False):
     if moved and "Line" in g["type"]:      # moved onto the photo: keep it there, to about 2 feet
         c = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
@@ -327,10 +354,13 @@ def main():
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
-            g = sound(geom(ft["geometry"], name == "tax_lots", ft.get("moved")))
+            g = nearby(ft["geometry"], name)
+            g = sound(geom(g, name == "tax_lots", ft.get("moved"))) if g else None
             if not g:
                 continue
             p = ft.get("properties") or {}
+            if name.startswith("mvum"):          # a blank for a date means not listed
+                p = {k: v.strip() if isinstance(v, str) else v for k, v in p.items()}
             props = {k: plain(p[k]) for k in keep if p.get(k) not in (None, "")}
             if name.startswith("mvum"):
                 props["seasonal"] = seasonal(p)

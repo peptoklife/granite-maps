@@ -339,6 +339,7 @@ def main():
             feats.append({"type": "Feature", "properties": props, "geometry": g})
         if areas.AREAS[areas.AREA].get("beside"):
             feats = not_twice(name, feats, areas.AREAS[areas.AREA]["beside"])
+            feats = [{**f, "geometry": g} for f in feats if (g := sound(f["geometry"]))]      # the cut can leave slivers
         path = os.path.join(OUT, name + ".json")
         with open(path, "w") as f:
             json.dump({"type": "FeatureCollection", "features": feats}, f,

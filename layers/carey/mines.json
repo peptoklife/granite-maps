@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Murray Copper Prospect","kind":"Prospect","ore":"copper","url":"https://mrdata.usgs.gov/mrds/show-mrds.php?dep_id=10144201"},"geometry":{"type":"Point","coordinates":[-114.1706,43.2766]}}]}

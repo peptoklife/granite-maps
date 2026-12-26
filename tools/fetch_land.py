@@ -22,7 +22,7 @@ BOX = areas.BOX_TEXT
 KIND = {"USFS": "National forest", "BLM": "BLM land", "BR": "Bureau of Reclamation land",
         "STW": "State wildlife area", "STP": "State park", "ST": "State land", "STF": "State forest",
         "NPS": "National Park Service land", "FWS": "National wildlife refuge", "LG": "Local government land",
-        **({"BIA": "Tribal land"} if areas.NEVADA else {})}
+        "BIA": "Tribal land"}
 FOREST = {"WALLOWA-WHITMAN NF": "Wallowa-Whitman National Forest", "UMATILLA NF": "Umatilla National Forest",
           "UMATILLA NATIONAL FOREST": "Umatilla National Forest", "MALHEUR NF": "Malheur National Forest",
           "WHITMAN NF": "Wallowa-Whitman National Forest"}
@@ -34,7 +34,7 @@ ID_KIND = {"USFS": "National forest", "BLM": "BLM land", "BOR": "Bureau of Recla
            "STATE": "State land", "STATEFG": "State wildlife area", "STATEPR": "State park",
            "NWR": "National wildlife refuge", "NPS": "National Park Service land", "MIL": "Military land",
            "COE": "Army Corps of Engineers land", "PRIVATE": "Private land",
-           **({"IR": "Tribal land"} if areas.NEVADA else {})}          # Duck Valley lies on both sides of the line
+           "IR": "Tribal land"}
 FORESTS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0/query?"
 
 

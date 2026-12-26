@@ -96,10 +96,7 @@ def main():
         gates.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": spot(el)},
                       "properties": {"kind": kind, **({"name": t["name"]} if t.get("name") else {}),
                                      **({"state": ". ".join(x for x in (access, locked) if x)} if access or locked else {})}})
-    if areas.IDAHO:                          # city gates, like city driveways, are left to the base map
-        m = areas.METRO
-        gates = [g for g in gates if not (m[0] <= g["geometry"]["coordinates"][0] <= m[2] and m[1] <= g["geometry"]["coordinates"][1] <= m[3])]
-    if areas.MONTANA:
+    if areas.IDAHO or areas.MONTANA:         # city gates, like city driveways, are left to the base map
         gates = [g for g in gates if not areas.in_metro(g["geometry"]["coordinates"])]
     save("gates", gates)
 

@@ -47,6 +47,55 @@ AREAS = {     # west, south, east, north
     "anaconda": {"name": "Anaconda, Georgetown Lake and the Pintlers", "box": (-113.40, 45.645, -112.60, 46.225), "states": ("MT",)},
     "butte": {"name": "Butte, Whitehall and Pipestone", "box": (-112.60, 45.645, -111.80, 46.225), "states": ("MT",)},
     "pioneer": {"name": "Pioneer Mountains, Dillon and Wise River", "box": (-113.40, 45.065, -112.60, 45.645), "states": ("MT",)},
+    # The rest of Idaho, same grid. The west edge stops at -117.05, near the Washington line, until Washington's sources are in.
+    "coeurdalene": {"name": "Coeur d'Alene, Post Falls and Hayden Lake", "box": (-117.05, 47.385, -116.60, 47.965), "states": ("ID",)},
+    "silvervalley": {"name": "Kellogg, Wallace and the Coeur d'Alene River", "box": (-116.60, 47.385, -115.80, 47.965), "states": ("ID",)},
+    "thompsonfalls": {"name": "Thompson Falls, Trout Creek and Lookout Pass", "box": (-115.80, 47.385, -115.00, 47.965), "states": ("ID", "MT")},
+    "priestriver": {"name": "Priest River, Spirit Lake and Priest Lake", "box": (-117.05, 47.965, -116.60, 48.545), "states": ("ID",)},
+    "sandpoint": {"name": "Sandpoint, Clark Fork and Lake Pend Oreille", "box": (-116.60, 47.965, -115.80, 48.545), "states": ("ID", "MT")},
+    "libby": {"name": "Libby, Noxon and the Cabinet Mountains", "box": (-115.80, 47.965, -115.00, 48.545), "states": ("MT",)},
+    "upperpriest": {"name": "Upper Priest Lake and the Selkirk Crest", "box": (-117.05, 48.545, -116.60, 49.0), "states": ("ID",)},
+    "bonnersferry": {"name": "Bonners Ferry, Moyie Springs and the Purcells", "box": (-116.60, 48.545, -115.80, 49.0), "states": ("ID", "MT")},
+    "yaak": {"name": "Yaak, Eureka and Lake Koocanusa", "box": (-115.80, 48.545, -115.00, 49.0), "states": ("MT",)},
+    "potlatch": {"name": "Potlatch, Plummer and the Palouse Range", "box": (-117.05, 46.805, -116.60, 47.385), "states": ("ID",)},
+    "stmaries": {"name": "St. Maries, Clarkia and Bovill", "box": (-116.60, 46.805, -115.80, 47.385), "states": ("ID",)},
+    "upperstjoe": {"name": "The upper St. Joe and the Bitterroot Divide", "box": (-115.80, 46.805, -115.00, 47.385), "states": ("ID", "MT")},
+    "superior": {"name": "Superior, Alberton and the Ninemile", "box": (-115.00, 46.805, -114.20, 47.385), "states": ("ID", "MT")},
+    "lewiston": {"name": "Lewiston, Moscow and Lapwai", "box": (-117.05, 46.225, -116.60, 46.805), "states": ("ID",)},
+    "orofino": {"name": "Orofino, Dworshak Reservoir and Weippe", "box": (-116.60, 46.225, -115.80, 46.805), "states": ("ID",)},
+    "northfork": {"name": "The North Fork Clearwater and Weitas Creek", "box": (-115.80, 46.225, -115.00, 46.805), "states": ("ID",)},
+    "lolopass": {"name": "Lolo Pass, Powell and the Great Burn", "box": (-115.00, 46.225, -114.20, 46.805), "states": ("ID", "MT")},
+    "craigmountain": {"name": "Craig Mountain and the lower Salmon River", "box": (-117.05, 45.65, -116.60, 46.225), "states": ("ID", "OR")},
+    "grangeville": {"name": "Grangeville, White Bird and Kooskia", "box": (-116.60, 45.65, -115.80, 46.225), "states": ("ID",)},
+    "elkcity": {"name": "Elk City, Lowell and the Selway River", "box": (-115.80, 45.645, -115.00, 46.225), "states": ("ID",)},
+    "selway": {"name": "The Selway-Bitterroot Wilderness", "box": (-115.00, 45.645, -114.20, 46.225), "states": ("ID", "MT")},
+    "riggins": {"name": "Riggins, Burgdorf and Marshall Mountain", "box": (-116.45, 45.065, -115.80, 45.65), "states": ("ID",)},
+    "warren": {"name": "Warren, Big Creek and the Salmon River", "box": (-115.80, 45.065, -115.00, 45.645), "states": ("ID",)},
+    "frankchurch": {"name": "The Frank Church Wilderness and Shoup", "box": (-115.00, 45.065, -114.20, 45.645), "states": ("ID",)},
+    "leadore": {"name": "Leadore, Gilmore and the Beaverhead Mountains", "box": (-113.40, 44.485, -112.60, 45.065), "states": ("ID", "MT")},
+    "centennial": {"name": "Lima, Monida and the Centennial Valley", "box": (-112.60, 44.485, -111.80, 45.065), "states": ("ID", "MT")},
+    "islandpark": {"name": "West Yellowstone, Henrys Lake and Island Park", "box": (-111.80, 44.485, -111.05, 45.065), "states": ("ID", "MT")},
+    "mackay": {"name": "Mackay and the Lost River Range", "box": (-114.20, 43.905, -113.40, 44.485), "states": ("ID",)},
+    "birchcreek": {"name": "Birch Creek and the southern Lemhi Range", "box": (-113.40, 43.905, -112.60, 44.485), "states": ("ID",)},
+    "dubois": {"name": "Dubois, Spencer and Camas Meadows", "box": (-112.60, 43.905, -111.80, 44.485), "states": ("ID",)},
+    "ashton": {"name": "Ashton, St. Anthony and Big Springs", "box": (-111.80, 43.905, -111.05, 44.485), "states": ("ID",)},
+    "copperbasin": {"name": "Copper Basin, Craters of the Moon and the Pioneer Mountains", "box": (-114.20, 43.325, -113.40, 43.905), "states": ("ID",)},
+    "arco": {"name": "Arco, Howe and the Big Desert", "box": (-113.40, 43.325, -112.60, 43.905), "states": ("ID",)},
+    "idahofalls": {"name": "Idaho Falls, Rigby and Menan", "box": (-112.60, 43.325, -111.80, 43.905), "states": ("ID",)},
+    "driggs": {"name": "Rexburg, Driggs and the Big Hole Mountains", "box": (-111.80, 43.325, -111.05, 43.905), "states": ("ID",)},
+    "gooding": {"name": "Gooding, Shoshone and Hagerman", "box": (-115.00, 42.745, -114.20, 43.325), "states": ("ID",)},
+    "carey": {"name": "Carey, Richfield and the Great Rift", "box": (-114.20, 42.745, -113.40, 43.325), "states": ("ID",)},
+    "aberdeen": {"name": "Aberdeen, American Falls Reservoir and the lava desert", "box": (-113.40, 42.745, -112.60, 43.325), "states": ("ID",)},
+    "pocatello": {"name": "Pocatello, Blackfoot and Fort Hall", "box": (-112.60, 42.745, -111.80, 43.325), "states": ("ID",)},
+    "grayslake": {"name": "Grays Lake, Caribou Mountain and Blackfoot Reservoir", "box": (-111.80, 42.745, -111.05, 43.325), "states": ("ID",)},
+    "owyheewest": {"name": "The Owyhee canyonlands and the Little Owyhee", "box": (-117.40, 42.165, -116.60, 42.745), "states": ("ID", "OR")},
+    "grasmere": {"name": "Grasmere, Riddle and Battle Creek", "box": (-116.60, 42.165, -115.80, 42.745), "states": ("ID",)},
+    "bruneaucanyon": {"name": "The Bruneau and Jarbidge canyons", "box": (-115.80, 42.165, -115.00, 42.745), "states": ("ID",)},
+    "twinfalls": {"name": "Twin Falls, Buhl and Salmon Falls Creek", "box": (-115.00, 42.165, -114.20, 42.745), "states": ("ID",)},
+    "burley": {"name": "Burley, Oakley and the Albion Mountains", "box": (-114.20, 42.165, -113.40, 42.745), "states": ("ID",)},
+    "malta": {"name": "Malta, Rockland and the Sublett Range", "box": (-113.40, 42.165, -112.60, 42.745), "states": ("ID",)},
+    "malad": {"name": "Malad, Lava Hot Springs and the Bannock Range", "box": (-112.60, 42.165, -111.80, 42.745), "states": ("ID",)},
+    "sodasprings": {"name": "Soda Springs, Montpelier and the Bear River Range", "box": (-111.80, 42.165, -111.05, 42.745), "states": ("ID",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -60,10 +109,13 @@ IDAHO, OREGON = "ID" in STATES, "OR" in STATES
 NEVADA = "NV" in STATES           # its sources are in nevada.py
 MONTANA = "MT" in STATES
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
+TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston
+         (-112.10, 43.43, -111.93, 43.56), (-112.52, 42.82, -112.38, 42.95),                        # Idaho Falls; Pocatello
+         (-114.53, 42.52, -114.41, 42.61), (-111.83, 43.79, -111.75, 43.85))                        # Twin Falls; Rexburg
 
 
 def in_metro(p):
-    return any(m[0] < p[0] < m[2] and m[1] < p[1] < m[3] for m in (METRO, MISSOULA))
+    return any(m[0] < p[0] < m[2] and m[1] < p[1] < m[3] for m in TOWNS)
 
 
 BOX_TEXT = ",".join(str(v) for v in BOX)

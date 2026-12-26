@@ -375,7 +375,16 @@
     if (!AREAS) return;
     var c = map.getCenter(), tag = document.querySelector('.bar .area');
     var here = AREAS.filter(function (a) { return under(a, c); })[0];
-    if (tag && here) tag.textContent = here.name;
+    if (tag && here) {
+      // Use the lead destination in the phone header. The directory keeps the full name.
+      var compact = here.name.split(/, | and | \(/)[0].replace(/^The /, '');
+      if (here.id === 'winom') compact = 'Winom-Frazier';
+      if (compact === 'upper St. Joe') compact = 'Upper St. Joe';
+      if (compact === 'Selway-Bitterroot Wilderness') compact = 'Selway-Bitterroot';
+      tag.textContent = window.matchMedia('(max-width: 699px)').matches ? compact : here.name;
+      tag.parentElement.title = here.name;
+      tag.parentElement.setAttribute('aria-label', 'Go to a place. Current area: ' + here.name);
+    }
     seen = inReach(c);
     // A phone cannot hold every area at once: an area that has left the screen is let go.
     AREAS.forEach(function (a) {
@@ -1914,11 +1923,13 @@
     n += found.length;
     var known = AREAS ? AREAS.filter(function (a) { return Array.isArray(lists[a.id]); }).length : 0, rest = AREAS && known < AREAS.length;
     if (!c && rest && !waiting) {
-      entry('Look farther out', 'Roads, trails and creeks are listed for ' + known + ' of ' + AREAS.length + ' areas so far, the nearest ones', function () {
+      var farther = entry('Look farther out', 'Search more areas for roads, trails and creeks. ' + known + ' of ' + AREAS.length + ' areas loaded.', function () {
         loadNames(true);
         search();
         $('find-close').focus();            // the button just pressed is gone; not the box, or a phone's keyboard comes up
       });
+      farther.className = 'find-farther';
+      farther.dataset.icon = 'search';
     }
     findNote.textContent = n ? n + (n === 1 ? ' result' : n >= 40 ? ' results or more: keep typing to narrow it' : ' results')
       : c ? 'Those coordinates are outside this map.'
@@ -1948,7 +1959,9 @@
   $('find-close').addEventListener('click', function () { showFind(false); findOpen.focus(); });
   findBox.addEventListener('input', search);
   findBox.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { var first = findList.querySelector('button'); if (first) first.click(); }
+    if (e.key !== 'Enter' || e.isComposing || !findBox.value.trim()) return;
+    var first = findList.querySelector('button:not(.find-farther)');
+    if (first) first.click();
   });
   find.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { showFind(false); findOpen.focus(); }

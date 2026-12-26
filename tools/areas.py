@@ -96,6 +96,67 @@ AREAS = {     # west, south, east, north
     "malta": {"name": "Malta, Rockland and the Sublett Range", "box": (-113.40, 42.165, -112.60, 42.745), "states": ("ID",)},
     "malad": {"name": "Malad, Lava Hot Springs and the Bannock Range", "box": (-112.60, 42.165, -111.80, 42.745), "states": ("ID",)},
     "sodasprings": {"name": "Soda Springs, Montpelier and the Bear River Range", "box": (-111.80, 42.165, -111.05, 42.745), "states": ("ID",)},
+    # Washington, on the same grid, best riding and hiking first, the east side first. "WA" picks its sources (tools/washington.py).
+    # Idaho's western squares stop at -117.05, so the strip from there to the grid line at -117.40 is six narrow squares of its own.
+    # South row: from 45.645, or 45.65 beside eaglecap and craigmountain; it holds a strip of Oregon. North row: to the border, 49.0.
+    # Still Oregon's to cover, on the row below: the Columbia shore south of 45.645 (Vancouver, Camas, Washougal), and Cathlamet.
+    # Clarkston, Asotin and the Snake's west bank lie inside lewiston and craigmountain: add "WA" to those two when they are next built.
+    "chewelah": {"name": "Chewelah, Loon Lake and Calispell Peak", "box": (-118.20, 47.965, -117.40, 48.545), "states": ("WA",)},
+    "colville": {"name": "Colville, Kettle Falls and Northport", "box": (-118.20, 48.545, -117.40, 49.00), "states": ("WA",)},
+    "republic": {"name": "Republic, Curlew and Sherman Pass", "box": (-119.00, 48.545, -118.20, 49.00), "states": ("WA",)},
+    "metaline": {"name": "Metaline Falls, Sullivan Lake and Salmo Mountain", "box": (-117.40, 48.545, -117.05, 49.00), "states": ("WA",)},
+    "usk": {"name": "Usk, Cusick and the Pend Oreille River", "box": (-117.40, 47.965, -117.05, 48.545), "states": ("WA",)},
+    "tonasket": {"name": "Tonasket, Oroville and Conconully", "box": (-119.80, 48.545, -119.00, 49.00), "states": ("WA",)},
+    "winthrop": {"name": "Winthrop, Twisp and Pateros", "box": (-120.60, 47.965, -119.80, 48.545), "states": ("WA",)},
+    "mazama": {"name": "Mazama and the Pasayten Wilderness", "box": (-120.60, 48.545, -119.80, 49.00), "states": ("WA",)},
+    "cleelum": {"name": "Cle Elum, Liberty and Easton", "box": (-121.40, 46.805, -120.60, 47.385), "states": ("WA",)},
+    "leavenworth": {"name": "Leavenworth, Lake Wenatchee and Stevens Pass", "box": (-121.40, 47.385, -120.60, 47.965), "states": ("WA",)},
+    "wenatchee": {"name": "Wenatchee, Entiat and Chelan", "box": (-120.60, 47.385, -119.80, 47.965), "states": ("WA",)},
+    "whitepass": {"name": "White Pass, Rimrock Lake and Naches", "box": (-121.40, 46.225, -120.60, 46.805), "states": ("WA",)},
+    "ellensburg": {"name": "Ellensburg, Vantage and Quincy", "box": (-120.60, 46.805, -119.80, 47.385), "states": ("WA",)},
+    "stehekin": {"name": "Stehekin, Holden and Rainy Pass", "box": (-121.40, 47.965, -120.60, 48.545), "states": ("WA",)},
+    "rosslake": {"name": "Ross Lake, Diablo and Harts Pass", "box": (-121.40, 48.545, -120.60, 49.00), "states": ("WA",)},
+    "dayton": {"name": "Dayton, Pomeroy and Starbuck", "box": (-118.20, 46.225, -117.40, 46.805), "states": ("WA",)},
+    "wenaha": {"name": "Tollgate, Troy and Oregon Butte", "box": (-118.20, 45.65, -117.40, 46.225), "states": ("WA", "OR")},
+    "mountspokane": {"name": "Mount Spokane, Spokane Valley and Liberty Lake", "box": (-117.40, 47.385, -117.05, 47.965), "states": ("WA",)},
+    "okanogan": {"name": "Omak, Okanogan and Bridgeport", "box": (-119.80, 47.965, -119.00, 48.545), "states": ("WA",)},
+    "spokane": {"name": "Spokane, Cheney and Deer Park", "box": (-118.20, 47.385, -117.40, 47.965), "states": ("WA",)},
+    "goldendale": {"name": "Goldendale, Klickitat and Lyle", "box": (-121.40, 45.645, -120.60, 46.225), "states": ("WA", "OR")},
+    "yakima": {"name": "Yakima, Toppenish and Sunnyside", "box": (-120.60, 46.225, -119.80, 46.805), "states": ("WA",)},
+    "bankslake": {"name": "Coulee City, Banks Lake and Mansfield", "box": (-119.80, 47.385, -119.00, 47.965), "states": ("WA",)},
+    "juniperdunes": {"name": "Kahlotus, Connell and Juniper Dunes", "box": (-119.00, 46.225, -118.20, 46.805), "states": ("WA",)},
+    "moseslake": {"name": "Moses Lake, Othello and Ephrata", "box": (-119.80, 46.805, -119.00, 47.385), "states": ("WA",)},
+    "anatone": {"name": "Anatone, Fields Spring and Flora", "box": (-117.40, 45.65, -117.05, 46.225), "states": ("WA", "OR")},
+    "wallawalla": {"name": "Walla Walla, Milton-Freewater and Pendleton", "box": (-119.00, 45.645, -118.20, 46.225), "states": ("WA", "OR")},
+    "nespelem": {"name": "Nespelem, Keller and the Sanpoil River", "box": (-119.00, 47.965, -118.20, 48.545), "states": ("WA",)},
+    "wilbur": {"name": "Wilbur, Creston and Almira", "box": (-119.00, 47.385, -118.20, 47.965), "states": ("WA",)},
+    "richland": {"name": "Richland, Pasco and the Hanford Reach", "box": (-119.80, 46.225, -119.00, 46.805), "states": ("WA",)},
+    "kennewick": {"name": "Kennewick, Umatilla and Hermiston", "box": (-119.80, 45.645, -119.00, 46.225), "states": ("WA", "OR")},
+    "bickleton": {"name": "Bickleton, Roosevelt and Arlington", "box": (-120.60, 45.645, -119.80, 46.225), "states": ("WA", "OR")},
+    "rocklake": {"name": "Sprague, St. John and Rock Lake", "box": (-118.20, 46.805, -117.40, 47.385), "states": ("WA",)},
+    "ritzville": {"name": "Ritzville, Odessa and Lind", "box": (-119.00, 46.805, -118.20, 47.385), "states": ("WA",)},
+    "tekoa": {"name": "Tekoa, Colfax and Palouse", "box": (-117.40, 46.805, -117.05, 47.385), "states": ("WA",)},
+    "pullman": {"name": "Pullman, Colton and Uniontown", "box": (-117.40, 46.225, -117.05, 46.805), "states": ("WA",)},
+    "mountadams": {"name": "Mount Adams, Trout Lake and Mount St. Helens", "box": (-122.20, 45.645, -121.40, 46.225), "states": ("WA", "OR")},
+    "packwood": {"name": "Packwood, Randle and the Goat Rocks", "box": (-122.20, 46.225, -121.40, 46.805), "states": ("WA",)},
+    "rainier": {"name": "Mount Rainier, Greenwater and Enumclaw", "box": (-122.20, 46.805, -121.40, 47.385), "states": ("WA",)},
+    "northbend": {"name": "North Bend, Index and Snoqualmie Pass", "box": (-122.20, 47.385, -121.40, 47.965), "states": ("WA",)},
+    "darrington": {"name": "Darrington, Marblemount and Granite Falls", "box": (-122.20, 47.965, -121.40, 48.545), "states": ("WA",)},
+    "mountbaker": {"name": "Mount Baker, Glacier and Baker Lake", "box": (-122.20, 48.545, -121.40, 49.00), "states": ("WA",)},
+    "capitolforest": {"name": "Capitol Forest, Shelton and Montesano", "box": (-123.80, 46.805, -123.00, 47.385), "states": ("WA",)},
+    "yacolt": {"name": "Yacolt, Battle Ground and Kalama", "box": (-123.00, 45.645, -122.20, 46.225), "states": ("WA", "OR")},
+    "kitsap": {"name": "Seattle, Bremerton and Belfair", "box": (-123.00, 47.385, -122.20, 47.965), "states": ("WA",)},
+    "hoodsport": {"name": "Hoodsport, Lake Cushman and Mount Olympus", "box": (-123.80, 47.385, -123.00, 47.965), "states": ("WA",)},
+    "portangeles": {"name": "Port Angeles, Sequim and Hurricane Ridge", "box": (-123.80, 47.965, -123.00, 48.545), "states": ("WA",)},
+    "forks": {"name": "Forks, La Push and Quinault", "box": (-124.75, 47.385, -123.80, 47.965), "states": ("WA",)},
+    "neahbay": {"name": "Neah Bay, Clallam Bay and Ozette", "box": (-124.75, 47.965, -123.80, 48.545), "states": ("WA",)},
+    "morton": {"name": "Morton, Chehalis and Castle Rock", "box": (-123.00, 46.225, -122.20, 46.805), "states": ("WA",)},
+    "olympia": {"name": "Olympia, Tacoma and Eatonville", "box": (-123.00, 46.805, -122.20, 47.385), "states": ("WA",)},
+    "mountvernon": {"name": "Mount Vernon, Port Townsend and Whidbey Island", "box": (-123.00, 47.965, -122.20, 48.545), "states": ("WA",)},
+    "bellingham": {"name": "Bellingham, Lynden and Orcas Island", "box": (-123.25, 48.545, -122.20, 49.00), "states": ("WA",)},
+    "raymond": {"name": "Raymond, Pe Ell and the Willapa Hills", "box": (-123.80, 46.225, -123.00, 46.805), "states": ("WA",)},
+    "aberdeen": {"name": "Aberdeen, Westport and Ocean Shores", "box": (-124.60, 46.805, -123.80, 47.385), "states": ("WA",)},
+    "longbeach": {"name": "Long Beach, Ilwaco and Willapa Bay", "box": (-124.60, 46.225, -123.80, 46.805), "states": ("WA",)},
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.
@@ -108,10 +169,15 @@ STATES = AREAS[AREA].get("states", ("OR",))
 IDAHO, OREGON = "ID" in STATES, "OR" in STATES
 NEVADA = "NV" in STATES           # its sources are in nevada.py
 MONTANA = "MT" in STATES
+WASHINGTON = "WA" in STATES       # its sources are in washington.py
 MISSOULA = (-114.12, 46.80, -113.92, 46.93)          # town streets are left to the base map here too
 TOWNS = (METRO, MISSOULA, (-117.05, 47.64, -116.72, 47.80), (-117.05, 46.37, -116.95, 46.44),       # Coeur d'Alene and Post Falls; Lewiston
          (-112.10, 43.43, -111.93, 43.56), (-112.52, 42.82, -112.38, 42.95),                        # Idaho Falls; Pocatello
-         (-114.53, 42.52, -114.41, 42.61), (-111.83, 43.79, -111.75, 43.85))                        # Twin Falls; Rexburg
+         (-114.53, 42.52, -114.41, 42.61), (-111.83, 43.79, -111.75, 43.85),                        # Twin Falls; Rexburg
+         (-122.45, 47.12, -122.08, 48.11), (-122.72, 47.50, -122.59, 47.68), (-122.97, 46.96, -122.74, 47.09),   # Seattle, Tacoma and Everett; Bremerton; Olympia
+         (-117.53, 47.58, -117.10, 47.78), (-122.78, 45.57, -122.45, 45.74), (-119.37, 46.15, -119.02, 46.35),   # Spokane; Vancouver; Richland, Pasco and Kennewick
+         (-120.62, 46.54, -120.42, 46.64), (-120.38, 47.37, -120.25, 47.49), (-122.54, 48.70, -122.41, 48.80),   # Yakima; Wenatchee; Bellingham
+         (-122.37, 48.39, -122.28, 48.49), (-123.02, 46.09, -122.87, 46.18), (-118.42, 46.03, -118.28, 46.09))   # Mount Vernon; Longview; Walla Walla
 
 
 def in_metro(p):

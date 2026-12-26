@@ -327,15 +327,15 @@
   function calm() {
     map.getLayersOrder().forEach(function (id) {
       if (map.getLayoutProperty(id, 'visibility') === 'none') return;
-      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['sat', 'naip', 'naip2', 'steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns'].indexOf(map.getLayer(id).source) < 0) return;
+      if (['symbol', 'hillshade'].indexOf(map.getLayer(id).type) < 0 && String(map.getLayer(id).source).indexOf('radar-') && ['sat', 'naip', 'naip2', 'naip3', 'steep', 'snowdepth', 'cell', 'tax_lots', 'plss', 'plss_towns'].indexOf(map.getLayer(id).source) < 0) return;
       map.setLayoutProperty(id, 'visibility', 'none');
       if (hidden.indexOf(id) < 0) hidden.push(id);
     });
   }
   function calmOff() {
     var photo = map.getLayoutProperty('satquick', 'visibility') !== 'none';
-    hidden.concat(['sat', 'naip', 'naip2']).forEach(function (id) {
-      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', (id !== 'sat' && id !== 'naip' && id !== 'naip2') || photo ? 'visible' : 'none');
+    hidden.concat(['sat', 'naip', 'naip2', 'naip3']).forEach(function (id) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', (id !== 'sat' && !/^naip/.test(id)) || photo ? 'visible' : 'none');
     });
     hidden = [];
   }

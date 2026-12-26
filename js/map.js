@@ -14,7 +14,7 @@
   }
 
   var TOWN = [-118.4175, 44.8097];            // town of Granite (USGS place name point)
-  var AREA = [[-119.95, 40.3], [-110.65, 49.25]]; // every area in layers/areas.json, and a little beyond
+  var AREA = [[-125.2, 40.3], [-110.65, 49.25]]; // every area in layers/areas.json, and a little beyond
 
   var TOPO = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}';
   // Oregon 2024, 1 ft. Asked for in small pieces: big requests come back partly black.
@@ -27,6 +27,7 @@
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
   var IDAHO = [-117.25, 40.0, -110.65, 49.01];     // and Nevada and Montana beside it
   var NEVADA = [-120.1, 40.0, -117.25, 42.0];       // Nevada west of that box, south of the Oregon line
+  var WASHINGTON = [-124.9, 45.5, -117.25, 49.01];  // 2023, 2 ft; Oregon's own photo lies over it south of the state line
   var OREGON = [-124.8, 41.9, -116.35, 46.35];      // the state's photo stops there: nothing is asked of its server elsewhere
   var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
   // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
@@ -240,6 +241,8 @@
           attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP' },
         naip2: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
           attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP' },
+        naip3: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: WASHINGTON,
+          attribution: 'Washington imagery: USDA NAIP' },
         ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
           attribution: 'Ada County 2025, ACHD' },
         sat: {
@@ -253,6 +256,7 @@
         { id: 'satquick', type: 'raster', source: 'satquick', layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: 'none' } },          // shown by askNaip()
         { id: 'naip2', type: 'raster', source: 'naip2', minzoom: 12, layout: { visibility: 'none' } },
+        { id: 'naip3', type: 'raster', source: 'naip3', minzoom: 12, layout: { visibility: 'none' } },
         { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
@@ -862,7 +866,7 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'naip2', 'ada', 'sat'].forEach(function (id) {
+    ['satquick', 'naip', 'naip2', 'naip3', 'ada', 'sat'].forEach(function (id) {
       map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
     askNaip();
@@ -900,12 +904,12 @@
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
-    return [IDAHO, NEVADA].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
+    return [IDAHO, NEVADA, WASHINGTON].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
   function showNaip(state, number) {
     var again = !!naipNumber || naipState === 'backup';
     naipState = state; naipNumber = number; naipErrors = 0;
-    if (again) ['naip', 'naip2'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
+    if (again) ['naip', 'naip2', 'naip3'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
     applyBase();
   }
   function askNaip() {
@@ -930,7 +934,7 @@
   var steepErrors = 0, snowErrors = 0;
   map.on('error', function (e) {
     var id = e && e.sourceId;
-    if (id === 'naip' || id === 'naip2') { if (++naipErrors === 3 && naipState === 'sharp') { naipAsked = Date.now(); showNaip('backup', ''); } return; }
+    if (/^naip/.test(id)) { if (++naipErrors === 3 && naipState === 'sharp') { naipAsked = Date.now(); showNaip('backup', ''); } return; }
     if (id === 'ada') return;                 // the 1 ft photo under it stays
     if (id === 'steep') { if (++steepErrors === 6) showToast('The steepness shading is not loading right now. Check your signal, or try again later.', true); return; }
     if (id === 'snowdepth') { if (++snowErrors === 1) showToast('The snow depth is not loading right now: no color does not mean no snow. Check your signal, or try again later.', true); return; }
@@ -1826,7 +1830,7 @@
   }
   function skiEntry(s) { entry(s.name + ' ski area', 'Ski runs and lifts, and the way into its 3D map', function () { goSki(s); }); }
   // The manifest puts the primary state first for areas crossing a border.
-  var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon' };
+  var stateNames = { ID: 'Idaho', MT: 'Montana', NV: 'Nevada', OR: 'Oregon', WA: 'Washington' };
   var browseHead = $('browse-head'), browseBack = $('browse-back'), jumps = $('browse-jumps');
   function browse(group) {
     var lists = {}, names = Object.assign({}, stateNames, { other: 'Other areas', ski: 'Ski areas' });

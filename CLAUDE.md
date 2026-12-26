@@ -1,7 +1,7 @@
 # Trailcheat: rules for anyone (or any AI) working on this site
 
-A free, public website of maps for about 50 miles in every direction from the town of
-Granite, Oregon. People open it on a phone, see where they are, switch between topo and
+A free, public trail map website: "Off road. Offline. On track." It is not about one town (the owner, 26 Dec 2026): never describe
+the site as maps of Granite, Oregon. Granite is one place on it. People open it on a phone, see where they are, switch between topo and
 satellite, turn layers on and off, and download maps for offline use. Public service: no ads,
 no charge. This repository is PUBLIC: everything committed here can be read by anyone.
 
@@ -107,7 +107,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   the old ones shaded private inholdings as national forest. Places, centers, sizes and phone numbers are in `tools/sheet_places.py`:
   `make_sheet.py --place <id>`, then `check_sheet.py --place <id>`. Idaho photos come from `tools/naip.py` (USDA NAIP 2025, 1 ft, public
   domain, Microsoft Planetary Computer, no account). Idaho sheets carry a table of routes open part of the year. Gates were filled in for every area on 25 Dec 2026 (inside `areas.METRO` they are left out).
-- Hosting: Vercel, linked to this repo. Every merge to `main` goes live. The address is trailcheat.com (bought by the owner 25 Dec 2026 at Namecheap, connected in Vercel; `www` redirects to it).
+- Hosting: Vercel, linked to this repo. Both are named `trailcheat` since 26 Dec 2026 (before: `granite-maps`; the old GitHub links and granite-maps.vercel.app still work). Never make a new repository with the old name: that breaks its redirects. Every merge to `main` goes live. The address is trailcheat.com (bought by the owner 25 Dec 2026 at Namecheap, connected in Vercel; `www` redirects to it).
 
 ## Design rules
 - Phone first. Test at 375 px wide before merging. Touch targets at least 44 px.

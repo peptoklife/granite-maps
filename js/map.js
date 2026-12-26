@@ -1,4 +1,4 @@
-/* Granite, Oregon map. Static site: no build step, no keys, no tracking.
+/* Trailcheat map. Static site: no build step, no keys, no tracking.
    Privacy rules (see CLAUDE.md): the map centers on the TOWN of Granite, and the
    visitor's location never leaves the device. */
 (function () {
@@ -971,7 +971,7 @@
   geo.on('outofmaxbounds', function () {
     setTimeout(stopTracking, 0);   // after the control has finished handling this position
     if (!opening) showToast('You are outside the area this map covers.');
-    else if (!EMBED) showToast('You are outside the area this map covers, so it opens on Granite, Oregon.');
+    else if (!EMBED) showToast('You are outside the area this map covers. Tap the place name at the top to pick a place.');
     opening = false;
   });
   geo.on('error', function (err) {

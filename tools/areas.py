@@ -96,6 +96,7 @@ AREAS = {     # west, south, east, north
     "malta": {"name": "Malta, Rockland and the Sublett Range", "box": (-113.40, 42.165, -112.60, 42.745), "states": ("ID",)},
     "malad": {"name": "Malad, Lava Hot Springs and the Bannock Range", "box": (-112.60, 42.165, -111.80, 42.745), "states": ("ID",)},
     "sodasprings": {"name": "Soda Springs, Montpelier and the Bear River Range", "box": (-111.80, 42.165, -111.05, 42.745), "states": ("ID",)},
+    "cambridge": {"name": "Cambridge and Brownlee Reservoir", "box": (-117.40, 44.485, -116.45, 44.70), "states": ("ID", "OR")},      # the strip between weiser, eaglecap and mccall
 }
 # Boise, Meridian, Nampa, Caldwell, Eagle, Kuna and Star: inside this box town streets are left to the base map
 # (a quarter of a million of them would swamp a phone). Tracks, main roads and back roads are still drawn.

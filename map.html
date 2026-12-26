@@ -69,6 +69,7 @@
     <h3>Field tools</h3>
     <div class="tool-row field-tools">
       <button type="button" id="tool-ride" data-icon="jeep">What are you driving?</button>
+      <button type="button" id="tool-plan" data-icon="trip">Plan a trip</button>
       <button type="button" id="tool-me" data-icon="pin">My icon on the map</button>
       <button type="button" id="tool-truck"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16V6h11v10H8m6-7h4l3 4v3h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>Mark my truck or camp</button>
       <button type="button" id="tool-back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 21l8-4 8 4-8-18Z"/></svg>Way back</button>
@@ -140,6 +141,16 @@
     <button type="button" id="track-save">Save GPX</button>
     <button type="button" id="track-climb">Climb</button>
     <button type="button" id="track-delete">Delete</button>
+  </div>
+</div>
+<div id="trip-bar" class="measure-bar top-bar" role="region" aria-label="Following your trip" hidden>
+  <p id="trip-out"></p>
+  <p id="trip-side" role="status" aria-live="polite"></p>
+  <p id="trip-sub" class="bar-small"></p>
+  <div class="tool-row">
+    <button type="button" id="trip-go" hidden>Carry on</button>
+    <button type="button" id="trip-plan">Plan</button>
+    <button type="button" id="trip-stop">Stop</button>
   </div>
 </div>
 <div id="way-bar" class="measure-bar top-bar" role="region" aria-label="Way back" hidden>
@@ -255,6 +266,74 @@
   </div>
 </div>
 
+<!-- Plan a trip (js/plan.js) -->
+<div id="plan-bar" class="measure-bar plan-bar" role="region" aria-label="Plan a trip" hidden>
+  <div id="plan-tap" hidden>
+    <p id="plan-tap-out" role="status" aria-live="polite"></p>
+    <div class="tool-row"><button type="button" id="plan-undo">Undo</button><button type="button" id="plan-tap-done" class="go">Done</button></div>
+  </div>
+  <div id="plan-main">
+    <div class="plan-head">
+      <p id="plan-title" class="plan-title">Plan a trip</p>
+      <input id="plan-name" class="plan-title" type="text" maxlength="60" placeholder="Name this trip" aria-label="Name of the trip" autocomplete="off" hidden>
+      <button type="button" id="plan-trips-open" hidden></button>
+    </div>
+    <p id="plan-out" role="status" aria-live="polite" hidden></p>
+    <p id="plan-sub" class="bar-small" hidden></p>
+    <p id="plan-help" class="bar-small"></p>
+    <ol id="plan-list" class="plan-list"></ol>
+    <div class="plan-rows">
+      <button type="button" id="plan-add-tap" data-icon="pin">Add by tapping the map</button>
+      <button type="button" id="plan-add-search" data-icon="search">Add a place by name or GPS</button>
+      <button type="button" id="plan-add-me" data-icon="me">Add where I am now</button>
+      <button type="button" id="plan-add-marks" data-icon="map" hidden>Add one of my markers</button>
+      <button type="button" id="plan-vehicle" class="plan-more" data-icon="jeep" aria-label="Vehicle and day"><span></span><small></small></button>
+    </div>
+    <ul id="plan-notes" class="plan-notes" hidden></ul>
+    <ul id="plan-key" class="ride-key plan-key" hidden>
+      <li data-kind="road"><i class="k-road"></i>Route along recorded roads and trails</li>
+      <li data-kind="bare"><i class="k-bare"></i>No clear record for your vehicle: check first</li>
+      <li data-kind="straight"><i class="k-straight"></i>Straight line, not a road or trail</li>
+    </ul>
+    <p id="plan-words" class="bar-small" hidden>Planned from OpenStreetMap records, not checked on the ground. Gates, snow, washouts, seasons and closures are not known. Signs and the Forest Service motor vehicle use map decide. Carry the offline map. This is a plan to follow on the map, not turn-by-turn or voice navigation.</p>
+    <div class="tool-row plan-do">
+      <button type="button" id="plan-follow" class="go">Follow</button>
+      <button type="button" id="plan-see">Show all</button>
+      <button type="button" id="plan-climb">Climb</button>
+      <button type="button" id="plan-gpx">Save GPX</button>
+      <button type="button" id="plan-send">Share</button>
+      <button type="button" id="plan-keep" hidden>Keep this trip</button>
+      <button type="button" id="plan-close">Close</button>
+    </div>
+  </div>
+  <div id="plan-trips" hidden>
+    <p class="plan-title">My trips</p>
+    <div class="plan-rows"><button type="button" id="plan-new" data-icon="plus">Plan a new trip</button></div>
+    <div id="plan-trips-list" class="plan-rows"></div>
+    <p class="bar-small">Kept in this browser only. They are not on your other devices.</p>
+    <div class="tool-row"><button type="button" class="plan-back">Back</button></div>
+  </div>
+  <div id="plan-marks" hidden>
+    <p class="plan-title">My markers</p>
+    <div id="plan-marks-list" class="plan-rows"></div>
+    <div class="tool-row"><button type="button" class="plan-back">Back</button></div>
+  </div>
+  <div id="plan-kind" hidden>
+    <p class="plan-title">How are you going?</p>
+    <div class="tool-row ride-kinds">
+      <button type="button" data-plan="car" aria-pressed="false" data-icon="jeep"><span>Jeep or truck</span></button>
+      <button type="button" data-plan="atv" aria-pressed="false" data-icon="atv"><span>ATV<small>50 in wide or less</small></span></button>
+      <button type="button" data-plan="utv" aria-pressed="false" data-icon="utv"><span>UTV<small>over 50 in wide</small></span></button>
+      <button type="button" data-plan="motorcycle" aria-pressed="false" data-icon="moto"><span>Dirt bike</span></button>
+      <button type="button" data-plan="bicycle" aria-pressed="false" data-icon="bike"><span>Bicycle</span></button>
+      <button type="button" data-plan="foot" aria-pressed="false" data-icon="hiker"><span>On foot</span></button>
+    </div>
+    <label class="ride-day">Day <input type="date" id="plan-day"></label>
+    <p class="bar-small">Roads marked private, closed or not for your vehicle are left out, where the records say so. Some Forest Service and BLM routes have dates: pick the day you go.</p>
+    <div class="tool-row"><button type="button" class="plan-back">Back</button></div>
+  </div>
+</div>
+
 <p id="toast" class="toast" role="status" aria-live="polite" hidden></p>
 
 <aside id="panel" class="panel" aria-label="Layers and legend" hidden>
@@ -285,6 +364,8 @@
       <li><strong>“Way back” points in a straight line.</strong> It is not a route: cliffs, creeks and private land can be in between, and a phone can be off by hundreds of feet under trees or in a canyon. Carry a paper map and a compass.</li>
       <li><strong>“What are you driving?” shows records, not today’s conditions.</strong> It goes by the dates and vehicle kinds the Forest Service and BLM publish. The current motor vehicle use map, closure orders and signs decide.</li>
       <li><strong>“Sun and shade” and “How much it climbs” are worked out on your device</strong> from USGS ground heights, which load from Amazon’s public data server: it can see which area you looked at. Trees, clouds, hills more than about 12 miles off (18 for the times at the pin), short steep pitches and cut banks are not in them. Not for judging avalanche or rockfall danger.</li>
+      <li><strong>“Plan a trip” is a plan, not proof that you can get through.</strong> The route comes from OpenStreetMap volunteers’ road records, with Forest Service and BLM records where they match. It has not been checked on the ground. Gates, snow, washouts, seasons and closures are not known, and an off-highway vehicle may not be allowed on highways and streets. Signs and the motor vehicle use map decide. It is not turn-by-turn navigation: watch the road, and carry the offline map.</li>
+      <li><strong>Your trips stay on your device.</strong> The way is worked out in your browser, and trips are kept in this browser only. A link you share holds every point of the trip: whoever has the link can see them.</li>
       <li><strong>“Directions” opens your maps app.</strong> The spot you picked goes to Apple or Google only when you tap it. Their maps may not know seasonal closures, locked gates or rough forest roads.</li>
       <li><strong>“Weather and snow” comes from the National Weather Service, NOAA and USDA.</strong> It loads only when you ask for it. The spot you picked, rounded to about 300 feet, then goes to their servers. Mountain weather changes fast and can differ from the forecast. It is not an avalanche forecast.</li>
       <li><strong>Radar can miss rain and snow.</strong> Mountains block its beams, and light snow or low clouds often do not show. Each picture is several minutes old: the time is on it. It loads from the National Weather Service while the layer is on, and their server can see which area you look at.</li>
@@ -294,7 +375,7 @@
     </ul>
 
     <h3>Credits</h3>
-    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks (2026 and 2027 hunting districts, retrieved 25 December 2026), Montana State Library (parcels and land managers), Nevada Department of Wildlife, National Weather Service radar, FCC National Broadband Map (cell coverage reported by carriers as of June 30, 2026, simplified), BLM Nevada (land records), National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, Oregon State Marine Board and Idaho Fish and Game boating access sites, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. Free public service: no ads, no charge.</p>
+    <p class="credits">USFS, USGS, BLM, ODFW, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks (2026 and 2027 hunting districts, retrieved 25 December 2026), Montana State Library (parcels and land managers), Nevada Department of Wildlife, National Weather Service radar, FCC National Broadband Map (cell coverage reported by carriers as of June 30, 2026, simplified), BLM Nevada (land records), National Interagency Fire Center, Oregon Explorer / OSIP 2024, USDA NAIP, USGS 3DEP elevations through Mapzen Terrain Tiles (AWS Open Data), NOAA World Magnetic Model 2025 (the compass), National Weather Service forecasts, NOAA snow analysis, USDA snow stations, Oregon State Marine Board and Idaho Fish and Game boating access sites, USA Structures by FEMA and Oak Ridge National Laboratory (building outlines, CC BY 4.0, changed: heights and roofs added), Oregon Department of Geology and Mineral Industries lidar (building heights), Grant, Baker and Wallowa counties, Idaho counties through the State of Idaho public parcel layer, © OpenStreetMap contributors. The road network of “Plan a trip” is derived from OpenStreetMap and stays under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Free public service: no ads, no charge.</p>
   </div>
 </aside>
 
@@ -328,6 +409,7 @@
 <script src="js/trip.js"></script>
 <script src="js/sun.js"></script>
 <script src="js/ride.js"></script>
+<script src="js/plan.js"></script>
 <script src="js/snow.js"></script>
 <script src="js/ski.js"></script>
 <script src="js/weather.js"></script>

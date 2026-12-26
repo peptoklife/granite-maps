@@ -125,6 +125,7 @@
     });
     hid = [];
   }
+  B.ride = function () { return on && kind ? { kind: kind, day: day.value } : null; };
   B.bars.ride = { hide: function () { if (!small || !kind) stop(); } };      // chosen: it stays while another tool is open
   $('panel-ride').addEventListener('click', function () { $('panel-close').click(); start(); });
   $('tool-ride').addEventListener('click', function () { B.tools(false); start(); });

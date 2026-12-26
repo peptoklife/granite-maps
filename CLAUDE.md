@@ -15,7 +15,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - A visitor's location stays on their device. No analytics, no tracking, no storing or sending
   of location. `localStorage` holds only the base map, the layer switches and
   the carrier and own icon picked, the visitor's own markers, way back spot and recorded track (added 24 and 25 Dec 2026 at the owner's request: on the device only, no login, never sent;
-  a track is recorded only after the visitor taps "Record my track").
+  a track is recorded only after the visitor taps "Record my track"), and the trips they plan with the one being followed (`trips`, `trip-now`: 25 Dec 2026, on the device only).
 - Every downloadable sheet is laid out on a grid anchored to the town point. Before publishing
   any map, check where its center falls, not only its labels. Publish only maps that are
   linked from `downloads.html`; ask the owner before publishing any other existing file.
@@ -209,6 +209,18 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
     joined by name, a measured line, the track, a GPX file; heights averaged over about 300 ft, checked against ski runs with known drops: 2 to 5 percent low).
   - `js/sun.js`: sun position (matches the astral library within 0.01 degree on four dates), sun times at the pin (hills to 30 km), shade map (hills to 20 km). No trees.
   - `js/heights.js` reads the 3D view's height tiles on the device, only when climb or sun is opened. Works offline inside a saved area.
+- Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
+  real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
+  - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).
+  - The roads are OpenStreetMap's, because they share points at junctions (the agencies' lines do not). The file is a derived database under the ODbL: keep the license line in it and in the credits.
+    Forest Service (MVUM, level 1 closed) and BLM records are matched onto it by position, heading and road number; a match under 80 percent, or with another number, only warns. Run it LAST for an area (it reads
+    that area's `mvum_*`, `trails`, `roads_added`, `land` and `wilderness`), then `--list` puts `routes` back in `areas.json` (`build_layers.py` also finds it by itself).
+  - `OSM_CACHE` keeps the Overpass answers; delete an area's file there to fetch it again. Areas join at shared points one step past the border. `WIDER` (in the tool and in `js/plan.js`: keep them the same)
+    carries Granite's and Eagle Cap's roads over the gaps to the next area. A new area not on the grid may need the same.
+  - Never say a route is open or legal. No record, private-looking ground, highways for off-highway vehicles, gates and fords are said; a road marked private, closed or not for the vehicle is left out.
+    No route: say so and offer a straight line, never invent a road. The warning words under the route, in the GPX and while following must stay.
+  - Driving time is a range for cars only: OSRM's published speeds by class, surface and grade, and one and a half times that. No time for other machines or on foot: nothing to base it on.
+  - The worker is loaded by a script, so it is named in `copySite()`; `routes.json` is saved with an area's other layers. `B.pick` hands a Search result to the trip, `B.busy` keeps taps for adding points.
 - Steep ground (25 Dec 2026, off until switched on): pictures from the USGS elevation server, like the base maps. Not on the sheets:
   it would hide the photo.
 - Wilderness is shaded, not only outlined. Rivers, creeks and lakes have their own switch
@@ -329,6 +341,7 @@ from town (property lines less).
 - Montana sources (checked 25 Dec 2026, addresses in `tools/montana.py`): State Library cadastral (parcels of 10 acres or more, shape only, never ask for the owner fields; land managers;
   "not a survey", not for mailing lists); Fish, Wildlife & Parks hunting districts (credit them, with the date); BLM's national roads, trails and recreation sites.
 - Nevada sources (checked 25 Dec 2026, addresses in `tools/nevada.py`): BLM Nevada land records (asks to be credited; known to be off in places); Department of Wildlife hunt units.
+- Trip planner roads: OpenStreetMap through Overpass, ODbL 1.0, asked one area at a time (`tools/build_routes.py`). Speeds: OSRM's `profiles/car.lua` (read 25 Dec 2026).
 - Not found yet: a sno-park list (try ODOT) and cell coverage (try the FCC broadband map).
   Leave a layer out rather than guess.
 

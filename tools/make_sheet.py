@@ -44,6 +44,9 @@ TO_GEO = Transformer.from_crs(26911, 4269, always_xy=True)
 
 DARK = (0.13, 0.10, 0.08)
 WHITE = (1, 1, 1)
+# the brand's colors, on the strip under the map only
+PINE, INK, ORANGE, RUST = (0.071, 0.235, 0.200), (0.129, 0.247, 0.216), (0.929, 0.439, 0.212), (0.573, 0.243, 0.098)
+CREAM, PAPER, SUN, RULE = (0.961, 0.937, 0.859), (0.988, 0.984, 0.965), (1.0, 0.686, 0.392), (0.80, 0.83, 0.79)
 
 
 LAND_KINDS = ("National forest", "BLM land", "State land", "State park", "State wildlife area", "Local government land")
@@ -684,117 +687,197 @@ class Sheet:
         sh.finish(color=None, fill=WHITE, closePath=True)
         sh.commit()
 
-    # ---- legend strip
+    # ---- legend strip: the approved Trailcheat design (cream band, pine access strip, five or six columns)
+    def words(self, x, y, text, size, color=INK, font="helv"):
+        self.page.insert_text((x, y), text, fontname=font, fontsize=size, color=color)
+
+    @staticmethod
+    def wrap(text, size, width, font="helv"):
+        lines, line = [], ""
+        for word in text.split():
+            longer = f"{line} {word}".strip()
+            if line and pymupdf.get_text_length(longer, fontname=font, fontsize=size) > width:
+                lines.append(line)
+                line = word
+            else:
+                line = longer
+        return lines + [line]
+
+    def heading(self, x, w, y, text, small=""):
+        pg = self.page
+        pg.draw_rect(pymupdf.Rect(x, y - 15, x + 5, y + 3), color=None, fill=ORANGE)
+        self.words(x + 16, y, text, 20, PINE, "hebo")
+        if small:
+            self.words(x + 28 + pymupdf.get_text_length(text, fontname="hebo", fontsize=20), y, small, 13, RUST, "hebo")
+        pg.draw_line((x, y + 9), (x + w, y + 9), color=RULE, width=1)
+
+    def sample(self, k, r):
+        """One legend sample, drawn the way the line or area is drawn on the map."""
+        pg, L, mid = self.page, self.legend, (r.y0 + r.y1) / 2
+        if k in ("mine", "gate", "spring"):
+            pg.draw_rect(r, color=RULE, fill=WHITE, width=0.8)
+            self.badge((r.x0 + r.x1) / 2, mid, 9, k)
+            return
+        pg.draw_rect(r, color=None, fill=(0.24, 0.30, 0.20))
+        if k == "number":
+            t = "312A" if self.place else "7355070"
+            self.words((r.x0 + r.x1 - pymupdf.get_text_length(t, fontname="hebo", fontsize=11)) / 2, mid + 4, t, 11, WHITE, "hebo")
+            return
+        e = L[k]
+        color = rgb(e["color"])
+        if e.get("fill"):
+            box = pymupdf.Rect(r.x0 + 12, r.y0 + 4, r.x1 - 12, r.y1 - 4)
+            if k == "lotPrivate":
+                pg.draw_rect(box, color=None, fill=(1.0, 0.77, 0.0), fill_opacity=0.35)
+            if k == "lake":
+                pg.draw_rect(box, color=None, fill=rgb(L["creek"]["color"]), fill_opacity=0.3)
+            if k == "wilderness":
+                pg.draw_rect(box, color=None, fill=color, fill_opacity=0.28)
+            if k in ("burn", "huntTravel", "huntAccess"):
+                pg.draw_rect(box, color=None, fill=color, fill_opacity=0.3)
+            if k.startswith("land"):
+                pg.draw_rect(box, color=None, fill=color, fill_opacity=0.16 if k == "landForest" else 0.24)
+            pg.draw_rect(box, color=color, width=1.6, dashes="[12 4 3 4] 0" if k == "wilderness" else None)
+        else:
+            wd = 4.0 if k == "roadMain" else 1.6 if k == "creek" else 2.8 if k.startswith("trail") else 3.4 if k.startswith("mvum") else 2.2
+            dsh = ("[9 5] 0" if k.startswith("mvum") else "[7 3.5] 0") if e.get("dash") else None
+            pg.draw_line((r.x0 + 6, mid), (r.x1 - 6, mid), color=DARK, width=wd + 1.5)
+            pg.draw_line((r.x0 + 6, mid), (r.x1 - 6, mid), color=color, width=wd, dashes=dsh)
+
+    def rows(self, keys, x, w, y, pitch, badges=False):
+        """Samples with their labels: one size for the whole group, the largest that keeps every label on one line."""
+        label = {k: self.legend[k]["label"] if k != "number" else
+                 ("Road and trail numbers, as the agencies list them" if self.place else "Road numbers: 7355070 is spur 070 off road 7355")
+                 for k in keys}
+        left = 34 if badges else 82 if w > 460 else 72
+        size = 15.0
+        while size > 13 and any(len(self.wrap(t, size, w - left)) > 1 for t in label.values()):
+            size -= 0.5
+        for k in keys:
+            mid = y + pitch / 2
+            if badges:
+                self.badge(x + 13, mid, 11.5, k)
+            else:
+                self.sample(k, pymupdf.Rect(x, mid - 11.5, x + left - 12, mid + 11.5))
+            lines = self.wrap(label[k], size, w - left)
+            if len(lines) * size * 1.12 > pitch + 2:
+                raise SystemExit(f"legend label does not fit: {label[k]}")
+            for i, t in enumerate(lines):
+                self.words(x + left, mid + size * 0.35 + (i - (len(lines) - 1) / 2) * size * 1.12, t, size)
+            y += pitch
+
+    def paragraphs(self, items, x, w, y, bottom, largest, smallest, what):
+        """Bulleted paragraphs in the largest size that fits; the first one is the warning in bold. Nothing is ever cut."""
+        size = largest
+        while True:
+            sets = [(self.wrap(t, size, w - 16, "hebo" if bold else "helv"), bold) for t, bold in items]
+            gap = size * 0.6
+            need = sum(len(s) for s, _ in sets) * size * 1.2 + gap * (len(sets) - 1)
+            if need <= bottom - y:
+                break
+            size -= 0.25
+            if size < smallest:
+                raise SystemExit(f"{what} does not fit")
+        gap += min(gap, (bottom - y - need) / max(1, len(sets) - 1))
+        y += size
+        for lines, bold in sets:
+            self.page.draw_rect(pymupdf.Rect(x, y - size * 0.55, x + 5, y - size * 0.55 + 5), color=None, fill=ORANGE)
+            for t in lines:
+                self.words(x + 16, y, t, size, RUST if bold else INK, "hebo" if bold else "helv")
+                y += size * 1.2
+            y += gap
+        return size
+
     def legend_strip(self):
-        pg, W, top, L = self.page, self.map, self.map, self.legend
-        pg.draw_rect(pymupdf.Rect(0, top, W, top + LEGEND_H), color=None, fill=WHITE)
-        pg.draw_line((0, top), (W, top), color=DARK, width=1.5)
-        a = self.a
-        m = a.miles
-        detail = "USGS topographic base" if a.base == "topo" else f"satellite, {a.ft:g} foot detail"
-        mile = 1609.344 / (self.x1 - self.x0) * W
-        sx, sy = W - 24 - mile, top + 30
-        title = f"{a.title}: {m:g} x {m:g} miles, {detail}"
-        warning = ("A line shows that a road exists or existed. It is not permission to drive it. "
-                   "For planning only; carry the official Forest Service motor vehicle use map.")
-        x_text = brand.add_brand(pg, top, sx, title, warning, os.path.join(ROOT, "assets", "brand"))
-        pg.insert_text((x_text, top + 42), title, fontname="hebo", fontsize=26, color=(0, 0, 0))
-        pg.insert_text((x_text, top + 62), warning, fontname="helv", fontsize=11.5, color=(0.65, 0, 0))
+        pg, W, top, a = self.page, self.map, self.map, self.a
+        band = lambda y0, y1, color: pg.draw_rect(pymupdf.Rect(0, top + y0, W, top + y1), color=None, fill=color)
+        band(0, LEGEND_H, PAPER)
+        band(0, 154, CREAM)
+        band(154, 204, PINE)
+        band(LEGEND_H - 36, LEGEND_H, CREAM)
+        band(0, 5, PINE)
 
-        # scale bar: one mile, split in half
-        pg.draw_rect(pymupdf.Rect(sx, sy, sx + mile / 2, sy + 7), color=(0, 0, 0), fill=(0, 0, 0), width=0.8)
-        pg.draw_rect(pymupdf.Rect(sx + mile / 2, sy, sx + mile, sy + 7), color=(0, 0, 0), fill=WHITE, width=0.8)
-        for d, t in ((0, "0"), (mile / 2, "0.5"), (mile, "1 mile")):
-            pg.insert_text((sx + d - (0 if d == 0 else 8 if d < mile else 28), sy + 22), t, fontname="helv", fontsize=11)
-        pg.insert_text((sx, sy - 8), "North is up", fontname="helv", fontsize=11)
+        # logo, title, picture, north and scale
+        brand.place_svg(pg, "trailcheat.svg", pymupdf.Rect(34, top + 23, 414, top + 103))
+        url = "trailcheat.com"
+        self.words(224 - pymupdf.get_text_length(url, fontname="hebo", fontsize=23) / 2, top + 126, url, 23, PINE, "hebo")
+        pg.draw_line((460, top + 28), (460, top + 130), color=RULE, width=1.5)
+        span = max(0.5, a.miles / 6)                      # miles on the scale bar: the bar is then the same length on every sheet
+        bar = span * 1609.344 / (self.x1 - self.x0) * W
+        sx = W - 34 - bar
+        north = sx - 98
+        size = 80.0
+        while pymupdf.get_text_length(a.title, fontname="tibo", fontsize=size) > north - 60 - 502 - 430:
+            size -= 1
+        self.words(502, top + 90, a.title, size, PINE, "tibo")
+        detail = "USGS TOPOGRAPHIC BASE" if a.base == "topo" else f"SATELLITE, {a.ft:g} FOOT DETAIL"
+        under = f"{a.miles:g} × {a.miles:g} MILES     /     {detail}"
+        self.words(507, top + 128, under, 20, RUST, "hebo")
+        left = 502 + max(pymupdf.get_text_length(a.title, fontname="tibo", fontsize=size),
+                         pymupdf.get_text_length(under, fontname="hebo", fontsize=20) + 5) + 24
+        wide = min(1079.0, north - 40 - left)
+        if wide >= 300:
+            right = north - 40
+            brand.place_svg(pg, "panorama.svg", pymupdf.Rect(right - wide, top + 154 - wide * 149 / 1079, right, top + 154))
+        for color, side in ((PINE, -1), (ORANGE, 1)):
+            sh = pg.new_shape()
+            sh.draw_polyline([(north, top + 32), (north + side * 34, top + 104), (north, top + 86), (north, top + 32)])
+            sh.finish(color=None, fill=color, closePath=True)
+            sh.commit()
+        self.words(north - pymupdf.get_text_length("North is up", fontname="hebo", fontsize=14) / 2, top + 127, "North is up", 14, PINE, "hebo")
+        self.words(sx, top + 52, "DISTANCE IN MILES", 16, PINE, "hebo")
+        pg.draw_rect(pymupdf.Rect(sx, top + 70, sx + bar, top + 83), color=PINE, fill=PAPER, width=1.5)
+        pg.draw_rect(pymupdf.Rect(sx, top + 70, sx + bar / 2, top + 83), color=PINE, fill=PINE, width=1.5)
+        end = f"{span:g} mile" + ("s" if span > 1 else "")
+        for d, t, k in ((0, "0", 0), (bar / 2, f"{span / 2:g}", 0.5), (bar, end, 1)):
+            self.words(sx + d - k * pymupdf.get_text_length(t, fontname="hebo", fontsize=18), top + 111, t, 18, PINE, "hebo")
 
-        cols = [
-            ("ROADS", ["roadMain", "roadOpen", "roadClosed", "roadUnclear", "roadOther", "number"]),
-            ("MOTOR VEHICLE ROUTES (MVUM, national forest only)" if self.place else "MOTOR VEHICLE ROUTES (MVUM, Umatilla side only)",
-             ["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"]),
-            ("TRAILS AND LAND", ["trailWilderness", "trailMotor", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
-                                 "lotPrivate", "lotPublic", "creek", "lake"]),
-            ("FOR REFERENCE", ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow", "gate", "spring", "section"]),
-        ]
-        extra = {
-            "number": ("Road and trail numbers, as the agencies list them" if self.place else
-                       "Road numbers: 7355070 is spur 070 off road 7355", None, None, 0),
-        }
-        green = (0.18, 0.29, 0.21)
-        chip = (0.24, 0.30, 0.20)
-        cw = (W - 48) / 4
-        y0 = top + 86
-        for ci, (head, keys) in enumerate(cols):
-            if ci == 3:                                   # the reference block sits under the roads
-                y0 += 32 + 6 * 33 + 8
-            x = 24 + (ci % 3) * cw
-            pg.draw_rect(pymupdf.Rect(x, y0, x + cw - 14, y0 + 22), color=None, fill=green)
-            pg.insert_text((x + 8, y0 + 15.5), head, fontname="hebo", fontsize=11.5, color=WHITE)
-            y = y0 + 32
-            for k in keys:
-                r = pymupdf.Rect(x, y, x + 78, y + 26)
-                pg.draw_rect(r, color=None, fill=chip)
-                mid = y + 13
-                if k in ("mine", "gate", "spring"):
-                    pg.draw_rect(r, color=None, fill=WHITE)
-                    self.badge(x + 39, mid, 9, k)
-                    text = L[k]["label"]
-                elif k in extra:
-                    text, color, dsh, wd = extra[k]
-                    pg.insert_text((x + 12, mid + 4), "312A" if self.place else "7355070", fontname="hebo", fontsize=11, color=WHITE)
-                else:
-                    e = L[k]
-                    text, color = e["label"], rgb(e["color"])
-                    if e.get("fill"):
-                        box = pymupdf.Rect(x + 14, y + 5, x + 64, y + 21)
-                        if k == "lotPrivate":
-                            pg.draw_rect(box, color=None, fill=(1.0, 0.77, 0.0), fill_opacity=0.35)
-                        if k == "lake":
-                            pg.draw_rect(box, color=None, fill=rgb(L["creek"]["color"]), fill_opacity=0.3)
-                        if k == "wilderness":
-                            pg.draw_rect(box, color=None, fill=color, fill_opacity=0.28)
-                        if k in ("burn", "huntTravel", "huntAccess"):
-                            pg.draw_rect(box, color=None, fill=color, fill_opacity=0.3)
-                        if k.startswith("land"):
-                            pg.draw_rect(box, color=None, fill=color, fill_opacity=0.16 if k == "landForest" else 0.24)
-                        pg.draw_rect(box, color=color, width=1.6, dashes="[12 4 3 4] 0" if k == "wilderness" else None)
-                    else:
-                        wd = 4.0 if k == "roadMain" else 1.6 if k == "creek" else 2.8 if k.startswith("trail") else 3.4 if k.startswith("mvum") else 2.2
-                        dsh = None
-                        if e.get("dash"):
-                            dsh = "[9 5] 0" if k.startswith("mvum") else "[7 3.5] 0"
-                        pg.draw_line((x + 6, mid), (x + 72, mid), color=DARK, width=wd + 1.5)
-                        pg.draw_line((x + 6, mid), (x + 72, mid), color=color, width=wd, dashes=dsh)
-                pg.insert_textbox(pymupdf.Rect(x + 88, y + 1, x + cw - 16, y + 30), text, fontname="helv",
-                                  fontsize=11.5, color=(0, 0, 0))
-                y += 33
-            if ci == 1:                                   # places, two to a row, under the motor routes
-                y += 6
-                pg.draw_rect(pymupdf.Rect(x, y, x + cw - 14, y + 22), color=None, fill=green)
-                pg.insert_text((x + 8, y + 15.5), "PLACES", fontname="hebo", fontsize=11.5, color=WHITE)
-                y += 32
-                for i, k in enumerate(k for k in L if k.startswith("site")):
-                    bx, by = x + (i % 2) * (cw - 14) / 2, y + (i // 2) * 33
-                    self.badge(bx + 13, by + 13, 12, k)
-                    pg.insert_textbox(pymupdf.Rect(bx + 34, by + 1, bx + (cw - 14) / 2 - 4, by + 30), L[k]["label"],
-                                      fontname="helv", fontsize=11.5, color=(0, 0, 0))
+        # access warning
+        self.words(36, top + 187, "ACCESS", 20, SUN, "hebo")
+        self.words(156, top + 187, "A line shows that a road exists or existed. It is not permission to drive it. "
+                   "For planning only; carry the official Forest Service motor vehicle use map.", 20, PAPER, "hebo")
+        tag = "Off Road. Offline. On track."
+        self.words(W - 34 - pymupdf.get_text_length(tag, fontname="tibo", fontsize=24), top + 188, tag, 24, CREAM, "tibo")
 
-        y0 = top + 86
-        x = 24 + 3 * cw
-        pg.draw_rect(pymupdf.Rect(x, y0, x + cw, y0 + 22), color=None, fill=green)
-        pg.insert_text((x + 8, y0 + 15.5), "BEFORE YOU GO", fontname="hebo", fontsize=11.5, color=WHITE)
-        notes = ("No MVUM data exists for the Whitman or Malheur sides, including the forest just east of Granite. "
-                 "A missing route there does not mean open or closed. Ask first: Whitman Ranger District, 541-523-4476.\n\n"
-                 "Tan roads may be private, gated or grown over.\n\n"
-                 "Hunting lines are for reference: ODFW regulations decide. Old mines are dangerous: stay out.\n\n"
-                 "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
-                 "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
-                 "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
-        if self.place:
-            notes = self.idaho_notes()
-            self.season_table(24 + 2 * cw, y0 + 32 + 12 * 33 + 10, 2 * cw, top + LEGEND_H - 30)
-        pg.insert_textbox(pymupdf.Rect(x + 4, y0 + 30, x + cw, y0 + 32 + 12 * 33 if self.place else top + LEGEND_H - 30), notes, fontname="helv",
-                          fontsize=11.5, color=(0, 0, 0))
+        # columns: a sheet with seasonal routes has a sixth one for their dates
+        gap = 44
+        widths = [456, 446, 438, 262, 508] if self.place and self.seasons else [540, 520, 500, 330]
+        widths.append(W - 68 - sum(widths) - gap * len(widths))
+        xs = [34 + sum(widths[:i]) + gap * i for i in range(len(widths))]
+        for x in xs[1:]:
+            pg.draw_line((x - gap / 2, top + 224), (x - gap / 2, top + 624), color=RULE, width=1)
+        y0, y1, head = top + 260, top + 626, top + 242
+        self.heading(xs[0], widths[0], head, "Roads")
+        self.rows(["roadMain", "roadOpen", "roadClosed", "roadUnclear", "roadOther", "number"], xs[0], widths[0], y0, 26)
+        self.heading(xs[0], widths[0], top + 450, "Motor vehicle routes", "MVUM, national forest only" if self.place else "MVUM, Umatilla side only")
+        self.rows(["mvumAll", "mvumHighway", "mvumTrail50", "mvumMoto", "mvumSpecial", "mvumSeasonal"], xs[0], widths[0], top + 467, 26)
+        self.heading(xs[1], widths[1], head, "Trails and land")
+        land = ["trailWilderness", "trailMotor", "trailOther", "wilderness", "landForest", "landBLM", "landState", "landOther",
+                "lotPrivate", "lotPublic", "creek", "lake"]
+        self.rows(land, xs[1], widths[1], y0, (y1 - y0) / len(land))
+        self.heading(xs[2], widths[2], head, "For reference")
+        ref = ["huntUnit", "huntTravel", "huntAccess", "burn", "mine", "trailSnow", "gate", "spring", "section"]
+        self.rows(ref, xs[2], widths[2], y0, (y1 - y0) / len(ref))
+        self.heading(xs[3], widths[3], head, "Places")
+        sites = [k for k in self.legend if k.startswith("site")]
+        self.rows(sites, xs[3], widths[3], y0, (y1 - y0) / len(sites), badges=True)
+        self.heading(xs[4], widths[4], head, "Before you go")
+        notes = self.idaho_notes() if self.place else (
+            "No MVUM data exists for the Whitman or Malheur sides, including the forest just east of Granite. "
+            "A missing route there does not mean open or closed. Ask first: Whitman Ranger District, 541-523-4476.\n\n"
+            "Tan roads may be private, gated or grown over.\n\n"
+            "Hunting lines are for reference: ODFW regulations decide. Old mines are dangerous: stay out.\n\n"
+            "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
+            "Property lines are approximate, not a survey. In town they were moved to fit the photo; elsewhere they can sit tens of feet off.\n\n"
+            "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
+        got = self.paragraphs([(t, i == 0) for i, t in enumerate(notes.split("\n\n"))], xs[4], widths[4], y0, y1, 17, 11.5, "Before you go")
+        print(f"notes at {got} pt")
+        if len(xs) > 5:
+            self.heading(xs[5], widths[5], head, "Open only part of the year", "MVUM dates")
+            table = [(f"{when}: " + ", ".join(sorted(names)), False) for when, names in sorted(self.seasons.items())]
+            got = self.paragraphs(table, xs[5], widths[5], y0, y1, 14, 9, "the table of seasonal dates")
+            print(f"seasonal routes listed: {sum(map(len, self.seasons.values()))} at {got} pt")
+
         if a.base == "topo":
             base = "Topographic base: USGS The National Map. "
         elif self.place:
@@ -806,8 +889,7 @@ class Sheet:
         credit = (base + "Roads and routes: USFS, USGS, BLM, © OpenStreetMap contributors. " + lots +
                   "Land type: USFS and BLM. Sites: USFS, BLM and © OpenStreetMap. Survey grid: BLM. "
                   f"Made {time.strftime('%B %Y')}. NAD83 / UTM zone 11N. Free public service: no charge.")
-        size = min(9.5, 9.5 * (W - 48) / pymupdf.get_text_length(credit, fontname="helv", fontsize=9.5))
-        pg.insert_text((24, top + LEGEND_H - 12), credit, fontname="helv", fontsize=size, color=(0.3, 0.3, 0.3))
+        self.words(34, top + LEGEND_H - 13, credit, min(14, 14 * (W - 68) / pymupdf.get_text_length(credit, fontname="helv", fontsize=14)))
 
     def idaho_notes(self):
         p = self.place
@@ -824,21 +906,6 @@ class Sheet:
                 + ("Gates are not mapped yet on part or all of this sheet: expect some. " if self.no_gates else "") +
                 "Fuel, clinics, lookouts and gates come from OpenStreetMap volunteers: many are missing. A spring may be dry or unsafe to drink.\n\n"
                 "Every name and number on this map is real text: use your viewer's search to find a road or creek.")
-
-    def season_table(self, x, y, w, bottom):
-        """Every seasonal motor route on the sheet with its dates, so a trail too winding for its label still has them."""
-        if not self.seasons:
-            return
-        pg = self.page
-        pg.draw_rect(pymupdf.Rect(x, y, x + w, y + 22), color=None, fill=(0.18, 0.29, 0.21))
-        pg.insert_text((x + 8, y + 15.5), "OPEN ONLY PART OF THE YEAR (MVUM dates, month/day)", fontname="hebo", fontsize=11.5, color=WHITE)
-        text = "\n".join(f"{when}: " + ", ".join(sorted(names)) for when, names in sorted(self.seasons.items()))
-        size = 10.5
-        while size > 5 and pg.insert_textbox(pymupdf.Rect(x + 4, y + 28, x + w, bottom), text, fontname="helv", fontsize=size, color=(0, 0, 0)) < 0:
-            size -= 0.5                                   # nothing is printed until it all fits
-        if size <= 5:
-            raise SystemExit("the table of seasonal dates does not fit")
-        print(f"seasonal routes listed: {sum(map(len, self.seasons.values()))} at {size} pt")
 
     # ---- georeference (ISO 32000 geospatial viewport), so map apps can show your position
     def georeference(self):

@@ -17,3 +17,11 @@ def add_brand(page, top, scale_left, title, warning, assets):
     pos = 119 - pymupdf.get_text_length(url, fontname='hebo', fontsize=14)/2
     page.insert_text((pos,top+66),url,fontname='hebo',fontsize=14,color=(18/255,60/255,51/255))
     return x
+
+
+def place_svg(page, name, box):
+    """Draw one of assets/brand/*.svg into a box on the page, as shapes (it stays sharp at any zoom)."""
+    path = Path(__file__).resolve().parent.parent / 'assets' / 'brand' / name
+    with pymupdf.open(stream=path.read_bytes(), filetype='svg') as svg:
+        with pymupdf.open(stream=svg.convert_to_pdf(), filetype='pdf') as art:
+            page.show_pdf_page(box, art, 0)

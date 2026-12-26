@@ -50,7 +50,7 @@
     L.forEach(function (k) {
       var li = document.createElement('li'), t = document.createElement('span');
       li.appendChild(B.sample(k));
-      t.textContent = { skiLift: 'Lift', skiEasy: 'Easiest run', skiMore: 'More difficult', skiMost: 'Most difficult', skiExpert: 'Experts only', trailOther: 'Summer trail', roadOther: 'Road' }[k];
+      t.textContent = { skiLift: 'Lift: the chair shows how many ride', skiEasy: 'Easiest run', skiMore: 'More difficult', skiMost: 'Most difficult', skiExpert: 'Experts only', trailOther: 'Summer trail', roadOther: 'Road' }[k];
       li.appendChild(t);
       key.appendChild(li);
     });

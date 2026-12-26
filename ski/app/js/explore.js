@@ -149,7 +149,7 @@
 
     /* ---------- 3D */
     // The land is drawn this many times taller than real, so it looks steep. Buildings and trees are real height. Only the picture: every number stays real.
-    var TALL = 1.5, hasDem = false, ground = null;
+    var TALL = 1.5, hasDem = false, ground = null, cables = null;
     function tilt(on, quiet) {
       if (on && !hasDem) return;
       is3d = on;
@@ -161,12 +161,15 @@
       // Seen at a slant, names stand up so they can be read and arrows are a bit bigger.
       ['run-names', 'lift-names'].forEach(function (l) { map.setLayoutProperty(l, 'text-pitch-alignment', on ? 'viewport' : 'auto'); });
       map.setLayoutProperty('run-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.27, 13, 0.38, 14, 0.54, 16, 0.74]);
-      map.setLayoutProperty('lift-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.32, 13, 0.44, 14, 0.6, 16, 0.8]);
+      map.setLayoutProperty('lift-arrows', 'icon-size', ['interpolate', ['linear'], ['zoom'], 12, 0.24, 13, 0.32, 14, 0.42, 16, 0.6]);
       // The whole mountain on a phone is a far view: the arrows must still be there.
       ['run-arrows', 'lift-arrows', 'lift-signs', 'ends', 'end-names'].forEach(function (l) { map.setLayerZoomRange(l, 11.5, 24); });
       $('go-3d').querySelector('span').textContent = on ? 'Flat' : '3D';
       $('go-3d').setAttribute('aria-label', on ? 'Switch to the flat map' : 'Switch to the 3D view');
       ['shade', 'trees', 'walls', 'roofs'].forEach(function (l) { map.setLayoutProperty(l, 'visibility', on ? 'visible' : 'none'); });
+      cables.show(on);
+      ['lifts-case', 'lifts'].forEach(function (l) { map.setPaintProperty(l, 'line-opacity', on ? 0 : 1); });
+      map.setFilter('lift-signs', on ? ['==', ['get', 'seats'], null] : null);
       mark('flat', on ? null : '1');
       if (!quiet) map.easeTo(on ? { pitch: 60, duration: calm ? 0 : 900 } : { pitch: 0, bearing: 0, duration: calm ? 0 : 500 });
     }
@@ -177,6 +180,8 @@
       map.addSource('shade', { type: 'raster-dem', tiles: ['dem://{z}/{x}/{y}'], tileSize: 512, encoding: 'terrarium', minzoom: 9, maxzoom: 14 });
       map.addLayer({ id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#0b1a26', 'hillshade-highlight-color': '#fff6e0', 'hillshade-accent-color': '#16242c', 'hillshade-illumination-anchor': 'map' } }, 'areas');
       map.addLayer(trees(o.base, get('trees'), TALL), 'run-arrows');
+      cables = window.SkiCable({ map: map, lifts: o.data.lifts.features, ground: ground, color: W.lift.line, signs: '/ski/app/img/' });
+      map.addLayer(cables, 'lift-names');
       map.addSource('built', { type: 'geojson', data: o.base + 'data/buildings.geojson', tolerance: 0, maxzoom: 17 });
       [['walls', 'wall', '#e3bd86'], ['roofs', 'roof', '#7a4a35']].forEach(function (b) {
         map.addLayer({ id: b[0], type: 'fill-extrusion', source: 'built', minzoom: 12.5, filter: ['==', ['get', 'k'], b[1]], paint: { 'fill-extrusion-color': b[2], 'fill-extrusion-base': ['get', 'lo'], 'fill-extrusion-height': ['get', 'hi'], 'fill-extrusion-vertical-gradient': b[1] === 'wall' } }, 'run-arrows');
@@ -207,7 +212,7 @@
     $('by-steep').addEventListener('click', function () { if (map.getLayer('steep')) paint('steep'); else o.toast('The steepness colors are still loading.'); });
     // Finer lines than the flat map site: in 3D the runs sit close together.
     var wide = function (k) { return ['interpolate', ['linear'], ['zoom'], 12, 0.95 * k, 14, 1.9 * k, 17, 4.2 * k]; }, round = { 'line-cap': 'round', 'line-join': 'round' };
-    [['runs-case', 1.75], ['runs', 1], ['runs-dash', 1], ['runs-route', 1], ['lifts-case', 1.9], ['lifts', 1.15], ['way-edge', 4.6], ['way', 3.7]].forEach(function (x) { if (map.getLayer(x[0])) map.setPaintProperty(x[0], 'line-width', wide(x[1])); });
+    [['runs-case', 1.75], ['runs', 1], ['runs-dash', 1], ['runs-route', 1], ['way-edge', 4.6], ['way', 3.7]].forEach(function (x) { if (map.getLayer(x[0])) map.setPaintProperty(x[0], 'line-width', wide(x[1])); });
     map.addSource('pick', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({ id: 'pick-edge', type: 'line', source: 'pick', layout: round, paint: { 'line-color': '#003b46', 'line-width': wide(4.4) } }, 'runs-case');
     map.addLayer({ id: 'pick', type: 'line', source: 'pick', layout: round, paint: { 'line-color': '#19e3ff', 'line-width': wide(3.5) } }, 'runs-case');
@@ -371,6 +376,6 @@
     under(); addEventListener('resize', under);
     paint('rating'); tab('runs');
     if (innerWidth > 900) o.sheet('list', true);
-    return { run: run };
+    return { run: run, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };
   };
 })();

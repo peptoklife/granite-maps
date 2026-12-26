@@ -87,7 +87,10 @@
     var line = { x1: 3, x2: 41, y1: 9, y2: 9, stroke: s.c, 'stroke-width': w, 'stroke-opacity': s.edge === 'white' ? 1 : 0.8 };
     if (s.dash) line['stroke-dasharray'] = (w * 2.6) + ' ' + (w * 1.5);
     put('line', line);
-    if (s.key === 'skiLift') [9, 22, 35].forEach(function (x) { put('line', { x1: x, x2: x, y1: 3, y2: 15, stroke: s.c, 'stroke-width': 2.4 }); });
+    if (s.key === 'skiLift') {             // the chair on it, with its riders
+      put('rect', { x: 11, y: 2, width: 22, height: 14, rx: 2.5, fill: '#fff', stroke: s.c, 'stroke-width': 1.6 });
+      [16, 22, 28].forEach(function (x) { put('circle', { cx: x, cy: 6.5, r: 1.8, fill: '#18222b' }); put('rect', { x: x - 2, y: 9, width: 4, height: 4.5, rx: 1.2, fill: '#18222b' }); });
+    }
     if (/^ski(Easy|More|Most|Expert)$/.test(s.key)) put('path', { d: 'M28 9 18 4l3 5-3 5z', fill: s.key === 'skiExpert' ? '#2b2118' : '#fff' });
     svg.setAttribute('viewBox', '0 0 44 18');
     svg.setAttribute('class', 'swatch-line');
@@ -500,11 +503,8 @@
         paint: { 'line-color': ['match', ['get', 'color'], 'expert', '#2b2118', '#ffffff'], 'line-opacity': 0.85, 'line-width': w(1.8) } });
       add('ski', { id: 'ski-runs', type: 'line', source: 'ski_runs', minzoom: 10, layout: ROUND,
         paint: { 'line-color': ['match', ['get', 'color'], 'green', L.skiEasy, 'blue', L.skiMore, 'expert', L.skiExpert, L.skiMost], 'line-width': w(1) } });
-      add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.85, 'line-width': w(2) } });
-      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': w(1.2) } });
-      // a lift is a red line with cross-ties, as on a printed trail map; a run has arrows that point downhill
-      add('ski', { id: 'ski-lift-ties', type: 'line', source: 'ski_lifts', minzoom: 11.5, paint: { 'line-color': L.skiLift,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 6, 13, 10, 17, 20], 'line-dasharray': [0.18, 1.5] } });
+      add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 12, 7] } });
+      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 12, 4] } });          // a lift: a plain red line of one width, with chairs on it; a run has arrows that point downhill
       ['light', 'dark'].forEach(function (k) {
         if (map.hasImage('run-' + k)) return;
         var c = document.createElement('canvas'), g = c.getContext('2d');
@@ -515,8 +515,24 @@
         map.addImage('run-' + k, g.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
       });
       add('ski', { id: 'ski-arrows', type: 'symbol', source: 'ski_runs', minzoom: 12.5, filter: ['>=', ['coalesce', ['get', 'drop_ft'], 0], 20],
-        layout: { 'symbol-placement': 'line', 'symbol-spacing': 95, 'icon-image': ['match', ['get', 'color'], 'expert', 'run-dark', 'run-light'],
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 220, 'icon-image': ['match', ['get', 'color'], 'expert', 'run-dark', 'run-light'],
           'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.5, 15, 0.85, 17, 1.1] } });
+      // along each chairlift: a chair with as many riders on it as it carries (tools/import_ski.py draws the same one for the 3D ski map)
+      [1, 2, 3, 4, 6, 8].forEach(function (n) {
+        if (map.hasImage('chair-' + n)) return;
+        var c = document.createElement('canvas'), g = c.getContext('2d'), wide = 13 * n + 11, i;
+        c.width = wide * 2; c.height = 80; g.scale(2, 2);
+        g.beginPath(); g.roundRect(1.25, 1.25, wide - 2.5, 37.5, 6); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = L.skiLift.color || L.skiLift; g.lineWidth = 2.5; g.stroke();
+        g.lineWidth = 2.4; g.beginPath(); g.moveTo(wide / 2, 2); g.lineTo(wide / 2, 9); g.rect(5, 9, wide - 10, 23); g.stroke();
+        g.fillStyle = '#18222b'; g.beginPath();
+        for (i = 0; i < n; i++) { g.moveTo(15.9 + 13 * i, 16); g.arc(12 + 13 * i, 16, 3.9, 0, 7); g.roundRect(7.5 + 13 * i, 20.8, 9, 10, 3); }
+        g.fill();
+        map.addImage('chair-' + n, g.getImageData(0, 0, wide * 2, 80), { pixelRatio: 2 });
+      });
+      add('ski', { id: 'ski-chairs', type: 'symbol', source: 'ski_lifts', minzoom: 11.5, filter: ['in', '-person chair', ['get', 'type']],
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 150, 'icon-allow-overlap': true, 'icon-padding': 0, 'icon-rotation-alignment': 'viewport',
+          'icon-image': ['concat', 'chair-', ['slice', ['get', 'type'], ['-', ['index-of', '-person chair', ['get', 'type']], 1], ['index-of', '-person chair', ['get', 'type']]]],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 13, 0.55, 15, 0.8, 17, 1] } });
       add('ski', { id: 'ski-lift-label', type: 'symbol', source: 'ski_lifts', minzoom: 12.8, filter: ['has', 'name'],
         layout: label({ 'text-field': ['concat', 'Lift: ', ['get', 'name']], 'text-size': 12, 'text-offset': [0, -1.1], 'symbol-spacing': 420 }),
         paint: { 'text-color': '#a30d18', 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });

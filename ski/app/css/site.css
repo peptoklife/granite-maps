@@ -115,3 +115,4 @@ noscript .warn{position:fixed;top:120px;left:16px;right:16px}
 [data-rating=eu] .core.park,[data-rating=eu] .arr.park{stroke-dasharray:none}[data-rating=eu] .core.park{stroke:var(--park)}[data-rating=eu] .arr.park{fill:var(--park);stroke:#fff}
 
 .sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}
+.x3d h1{position:relative}.x3d h1 a::after{content:"";position:absolute;inset:-6px -16px -6px -12px}

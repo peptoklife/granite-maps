@@ -38,8 +38,49 @@ ARROWS = [("""    return canvas(40, 40, function (g) {
       g.fillStyle = fill; g.fill();
     });""", 1), ("'symbol-spacing': 110, 'icon-rotation-alignment': 'map'", "'symbol-spacing': 120, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport'", 1)]
 ARROWS_3D = [("12, on ? 0.46 : 0.38, 13, on ? 0.56 : 0.44, 16, on ? 0.95 : 0.78", "12, 0.27, 13, 0.38, 14, 0.54, 16, 0.74", 1),
-             ("12, on ? 0.55 : 0.45, 13, on ? 0.66 : 0.52, 16, on ? 1.1 : 0.92", "12, 0.32, 13, 0.44, 14, 0.6, 16, 0.8", 1)]
+             ("12, on ? 0.55 : 0.45, 13, on ? 0.66 : 0.52, 16, on ? 1.1 : 0.92", "12, 0.24, 13, 0.32, 14, 0.42, 16, 0.6", 1)]
+# Lifts must not look like runs (the owner's ask, 25 Dec 2026): no arrows, a plain red line of one width at every zoom, with chairs on it.
+# In 3D they hang in the air as straight cables: tools/ski_cable.js. The lift-arrows layer stays, unseen, because the ski page's own code names it.
+LIFTS = [("'icon-image': 'arrow-lift',", "visibility: 'none', 'icon-image': 'arrow-lift',", 1),
+         ("paint: { 'line-color': '#fff', 'line-width': wide(2.1) }", "paint: { 'line-color': '#fff', 'line-width': 7 }", 1),
+         ("paint: { 'line-color': COLOR.lift, 'line-width': wide(1.3) }", "paint: { 'line-color': COLOR.lift, 'line-width': 4 }", 1),
+         ("        if (hit) show1(ev.lngLat, hit.source, whole(hit));",
+          "        var lift = (!hit || hit.source !== 'places') && explore && explore.cable && explore.cable(p, ev.lngLat);\n"
+          "        if (lift) show1(ev.lngLat, 'lifts', lift); else if (hit) show1(ev.lngLat, hit.source, whole(hit));", 1),
+         # Run arrows: fewer, the map was too busy. Seen from far away only the longer runs have them.
+         ("'symbol-spacing': 120,", "'symbol-spacing': 300,", 1),
+         ("'icon-image': ['concat', 'arrow-', ['get', 'color']]", "'icon-image': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'length_ft'], 0], 1500], ['concat', 'arrow-', ['get', 'color']], ''], 14, ['concat', 'arrow-', ['get', 'color']]]", 1)]
+LIFTS_3D = [("['lifts-case', 1.9], ['lifts', 1.15], ", "", 1),
+            ("      map.addSource('built',", "      cables = window.SkiCable({ map: map, lifts: o.data.lifts.features, ground: ground, color: W.lift.line, signs: '/ski/app/img/' });\n"
+             "      map.addLayer(cables, 'lift-names');\n      map.addSource('built',", 1),
+            ("      mark('flat', on ? null : '1');", "      cables.show(on);\n"
+             "      ['lifts-case', 'lifts'].forEach(function (l) { map.setPaintProperty(l, 'line-opacity', on ? 0 : 1); });\n"
+             "      map.setFilter('lift-signs', on ? ['==', ['get', 'seats'], null] : null);\n      mark('flat', on ? null : '1');", 1),
+            ("    return { run: run };", "    return { run: run, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };", 1),
+            ("hasDem = false, ground = null;", "hasDem = false, ground = null, cables = null;", 1)]
+LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
+             ('lift-2.svg" alt="" width="22" height="22">2-person chair', 'lift-2.svg" alt="" width="37" height="40">Chair for 2: count the riders', 1),
+             ('lift-4.svg" alt="" width="22" height="22">4-person chair', 'lift-4.svg" alt="" width="63" height="40">Chair for 4', 1),
+             ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
+# Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
+CHAIRS = [("map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 0, 0, 48, 48); }), { pixelRatio: 2 });",
+           "var w = icons[k].naturalWidth || 48, h = icons[k].naturalHeight || 48, z = h === 48 ? 1 : 2;\n"
+           "        map.addImage(k, canvas(w * z, h * z, function (g) { g.drawImage(icons[k], 0, 0, w * z, h * z); }), { pixelRatio: 2 });", 1),
+          ("layout: { 'symbol-placement': 'line-center', 'icon-image': ['step'", "layout: { 'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0, 'icon-image': ['step'", 1),
+          ("'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap'", "'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap'", 1)]
+
+
+def chair_svg(n):
+    w = 13 * n + 11
+    riders = "".join(f'<circle cx="{12 + 13 * i}" cy="16" r="3.9"/><rect x="{7.5 + 13 * i}" y="20.8" width="9" height="10" rx="3"/>' for i in range(n))
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} 40" width="{w}" height="40">'
+            f'<rect x="1.25" y="1.25" width="{w - 2.5}" height="37.5" rx="6" fill="#fff" stroke="#d5101f" stroke-width="2.5"/>'
+            f'<path d="M{w / 2} 2v7M5 32V9h{w - 10}v23z" fill="none" stroke="#d5101f" stroke-width="2.4"/><g fill="#18222b">{riders}</g></svg>\n')
+
+
 KEY_ARROWS = "\n.sw{overflow:visible}.arr{stroke-width:2.6;paint-order:stroke;filter:drop-shadow(0 0 .7px #111) drop-shadow(0 0 .5px #111)}\n"
+# The way back to the main map is small print: a finger gets the title under it too (44 px and more).
+BACK_LINK = ".x3d h1{position:relative}.x3d h1 a::after{content:\"\";position:absolute;inset:-6px -16px -6px -12px}\n"
 
 
 def swap(text, *pairs):
@@ -82,9 +123,12 @@ def main():
     write(read(src, "js/route.js"), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1)), app, "js/extras.js")
-    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D), app, "js/explore.js")
-    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS), app, "js/map.js")
-    write(read(app, "css/site.css") + KEY_ARROWS, app, "css/site.css")
+    write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D), app, "js/explore.js")
+    write(swap(read(src, "js/map.js"), ("'/img/'", "'/ski/app/img/'", 1), ("'/vendor/fonts/", "'/ski/app/fonts/", 1), *ARROWS, *LIFTS, *CHAIRS), app, "js/map.js")
+    write(read(app, "css/site.css") + KEY_ARROWS + BACK_LINK, app, "css/site.css")
+    shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(app, "js", "cable.js"))
+    for n in (1, 2, 3, 4, 6, 8):
+        write(chair_svg(n), app, "img", f"lift-{n}.svg")
     # The worker's own name and reach. Its script sits beside the folder, so that it also covers the address without a last slash.
     write("/* Starts the part of a ski map that works with no signal. The page says which one. */\n"
           "(function () {\n  'use strict';\n  if (!('serviceWorker' in navigator)) return;\n"
@@ -101,16 +145,17 @@ def main():
         html = re.sub(r'<a class="btn main pdf"[^>]*>[^<]*</a>', "", html)
         if re.search(r"pdf", html, re.I):
             raise SystemExit("the page still speaks of a PDF")
+    html = swap(html, *LIFTS_KEY)
     html = swap(html, (f'data-base="/{slug}/"', f'data-base="{at}"', 1), ('"/img/favicon.svg"', '"/favicon.svg"', 1),
                 ('"/img/icon-180.png"', '"/icons/icon-180.png"', 1), ('"/manifest.webmanifest"', f'"{at}manifest.webmanifest"', 1),
-                ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 5), ('"/img/', '"/ski/app/img/', 1),
-                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trail Cheat map</a>', 1),
+                ('"/css/', '"/ski/app/css/', 2), ('"/js/', '"/ski/app/js/', 6), ('"/img/', '"/ski/app/img/', 1),
+                ('<a href="https://awesome-ski-maps.vercel.app/">Awesome Ski Maps</a>', f'<a href="/map#go={slug}">‹ Trailcheat map</a>', 1),
                 ('<meta name="robots" content="noindex">\n', "", 1), ('d="M36 8 25 3l3 5-3 5z"', 'd="M42 8 22 0l5 8-5 8z"', 1))
     shutil.rmtree(out, ignore_errors=True)
     for k in ("data", "dem", "photo", "topo"):
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
     write(html, out, "index.html")
-    write(json.dumps({"name": f"{name} ski map, Trail Cheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
+    write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
                       "icons": [{"src": f"/icons/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1),
           out, "manifest.webmanifest")

@@ -144,7 +144,8 @@
       });
 
       Object.keys(icons).filter(function (k) { return k.indexOf('lift-') === 0; }).forEach(function (k) {
-        map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 0, 0, 48, 48); }), { pixelRatio: 2 });
+        var w = icons[k].naturalWidth || 48, h = icons[k].naturalHeight || 48, z = h === 48 ? 1 : 2;
+        map.addImage(k, canvas(w * z, h * z, function (g) { g.drawImage(icons[k], 0, 0, w * z, h * z); }), { pixelRatio: 2 });
       });
       var round = { 'line-cap': 'round', 'line-join': 'round' };
       var color = ['match', ['get', 'color'], 'green', COLOR.green, 'blue', COLOR.blue, 'expert', COLOR.expert, 'park', COLOR.park, 'red', COLOR.red, 'route', COLOR.route, COLOR.black];
@@ -175,16 +176,16 @@
       map.addLayer({ id: 'runs', type: 'line', source: 'runs', filter: on, layout: round, paint: { 'line-color': color, 'line-width': wide(1) } });
       map.addLayer({ id: 'runs-dash', type: 'line', source: 'runs', filter: off, paint: { 'line-color': color, 'line-width': wide(1), 'line-dasharray': [2, 1.5] } });
       if (W.eu) map.addLayer({ id: 'runs-route', type: 'line', source: 'runs', filter: ['all', ['==', ['get', 'on_resort_map'], true], ['==', ['get', 'color'], 'route']], paint: { 'line-color': color, 'line-width': wide(1), 'line-dasharray': [3, 1.6] } });
-      map.addLayer({ id: 'lifts-case', type: 'line', source: 'lifts', layout: round, paint: { 'line-color': '#fff', 'line-width': wide(2.1) } });
-      map.addLayer({ id: 'lifts', type: 'line', source: 'lifts', layout: round, paint: { 'line-color': COLOR.lift, 'line-width': wide(1.3) } });
+      map.addLayer({ id: 'lifts-case', type: 'line', source: 'lifts', layout: round, paint: { 'line-color': '#fff', 'line-width': 7 } });
+      map.addLayer({ id: 'lifts', type: 'line', source: 'lifts', layout: round, paint: { 'line-color': COLOR.lift, 'line-width': 4 } });
       map.addLayer({ id: 'hit', type: 'line', source: 'runs', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 26 } });
       map.addLayer({ id: 'hit-lifts', type: 'line', source: 'lifts', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 26 } });
 
-      var arrows = { 'symbol-placement': 'line', 'symbol-spacing': 120, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
+      var arrows = { 'symbol-placement': 'line', 'symbol-spacing': 300, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
       map.addLayer({ id: 'run-arrows', type: 'symbol', source: 'runs', minzoom: 13, filter: ['==', ['get', 'arrow'], true],
-        layout: Object.assign({ 'icon-image': ['concat', 'arrow-', ['get', 'color']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows) });
+        layout: Object.assign({ 'icon-image': ['step', ['zoom'], ['case', ['>=', ['coalesce', ['get', 'length_ft'], 0], 1500], ['concat', 'arrow-', ['get', 'color']], ''], 14, ['concat', 'arrow-', ['get', 'color']]], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.95] }, arrows) });
       map.addLayer({ id: 'lift-arrows', type: 'symbol', source: 'lifts', minzoom: 12.5,
-        layout: Object.assign({ 'icon-image': 'arrow-lift', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 16, 1.2] }, arrows) });
+        layout: Object.assign({ visibility: 'none', 'icon-image': 'arrow-lift', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.7, 16, 1.2] }, arrows) });
       // Later layers get label room first, so the order below is areas, runs, lifts, places.
       map.addLayer({ id: 'area-names', type: 'symbol', source: 'areas', minzoom: 15, layout: { 'text-field': ['get', 'name'], 'text-font': FONT, 'text-size': 12 }, paint: Object.assign({ 'text-color': '#5b3a00' }, halo) });
       map.addLayer({ id: 'run-names', type: 'symbol', source: 'runs', minzoom: 13.5, filter: ['!=', ['get', 'name'], null],
@@ -192,7 +193,7 @@
       map.addLayer({ id: 'lift-names', type: 'symbol', source: 'lifts', minzoom: 12,
         layout: name(['concat', ['get', 'name'], ', ', ['get', 'short']], ['interpolate', ['linear'], ['zoom'], 12, 10, 17, 15], -1.2), paint: Object.assign({ 'text-color': W.lift.text }, halo) });
       map.addLayer({ id: 'lift-signs', type: 'symbol', source: 'lifts', minzoom: 12.5,
-        layout: { 'symbol-placement': 'line-center', 'icon-image': ['step', ['zoom'], ['case', ['!=', ['get', 'seats'], null], ['get', 'sign'], ''], 15.5, ['get', 'sign']], 'icon-rotation-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap': ['step', ['zoom'], false, 13.5, true] } });
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 130, 'icon-padding': 0, 'icon-image': ['step', ['zoom'], ['case', ['!=', ['get', 'seats'], null], ['get', 'sign'], ''], 15.5, ['get', 'sign']], 'icon-rotation-alignment': 'viewport', 'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap': ['step', ['zoom'], false, 13.5, true] } });
       map.addLayer({ id: 'ends', type: 'circle', source: 'ends', minzoom: 13,
         paint: { 'circle-radius': 8, 'circle-color': ['match', ['get', 'end'], 'B', '#fff', COLOR.lift], 'circle-stroke-width': 2, 'circle-stroke-color': ['match', ['get', 'end'], 'B', COLOR.lift, '#fff'],
           'circle-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1], 'circle-stroke-opacity': ['step', ['zoom'], ['case', ['get', 'chair'], 1, 0], 15.5, 1] } });
@@ -212,7 +213,8 @@
           hit = map.queryRenderedFeatures([[p.x - pad, p.y - pad], [p.x + pad, p.y + pad]], { layers: [id] })[0];
           return hit;
         });
-        if (hit) show1(ev.lngLat, hit.source, whole(hit));
+        var lift = (!hit || hit.source !== 'places') && explore && explore.cable && explore.cable(p, ev.lngLat);
+        if (lift) show1(ev.lngLat, 'lifts', lift); else if (hit) show1(ev.lngLat, hit.source, whole(hit));
       });
       TAP.forEach(function (id) {
         map.on('mouseenter', id, function () { map.getCanvas().style.cursor = 'pointer'; });

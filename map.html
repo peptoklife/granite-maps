@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trail Cheat: Granite, Oregon</title>
+<title>Trailcheat: Granite, Oregon</title>
 <meta name="description" content="Free topo and satellite maps around Granite, Oregon: roads, motor vehicle routes, hiking trails, wilderness and property lines, with maps to download for offline use.">
-<meta name="theme-color" content="#1f3a2b">
+<meta name="theme-color" content="#123c33">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -15,12 +15,18 @@
 <body class="map-page">
 
 <header class="bar">
-  <h1><span class="brand">Trail Cheat</span><button type="button" id="area-open" aria-expanded="false" aria-controls="find" aria-label="Go to a place"><span class="area">Granite, Oregon</span></button></h1>
+  <h1>
+    <a href="./" class="home-link">
+      <img class="compact-mark" src="assets/brand/mountain.svg" width="36" height="30" alt="Trailcheat">
+      <img class="wordmark" src="assets/brand/trailcheat.svg" width="190" height="40" alt="Trailcheat">
+    </a>
+    <button type="button" id="area-open" aria-expanded="false" aria-controls="find" aria-label="Go to a place"><span class="area">Granite, Oregon</span></button>
+  </h1>
   <div class="seg" role="group" aria-label="Base map">
     <button type="button" id="base-topo" aria-pressed="true">Topo</button>
     <button type="button" id="base-sat" aria-pressed="false">Satellite</button>
   </div>
-  <a class="bar-link" href="downloads.html">Downloads</a>
+  <a class="bar-link" href="downloads.html"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></svg><span>Downloads</span></a>
 </header>
 
 <main id="map" aria-label="Map of the Granite, Oregon area"></main>
@@ -61,12 +67,12 @@
   </div>
   <div class="tools-body">
     <h3>Out there</h3>
-    <div class="tool-row">
-      <button type="button" id="tool-ride">What can I ride today?</button>
-      <button type="button" id="tool-truck">Mark my truck or camp</button>
-      <button type="button" id="tool-back">Way back</button>
-      <button type="button" id="tool-share">Share where I am</button>
-      <button type="button" id="tool-sun">Sun and shade</button>
+    <div class="tool-row field-tools">
+      <button type="button" id="tool-ride"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 18 10 5l4 8 3-4 5 9H3ZM8 10l3 1 1-2"/></svg>What can I ride today?</button>
+      <button type="button" id="tool-truck"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16V6h11v10H8m6-7h4l3 4v3h-2M8 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm11 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>Mark my truck or camp</button>
+      <button type="button" id="tool-back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3 4 21l8-4 8 4-8-18Z"/></svg>Way back</button>
+      <button type="button" id="tool-share"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 15V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>Share where I am</button>
+      <button type="button" id="tool-sun"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>Sun and shade</button>
     </div>
     <h3>Set the layers for</h3>
     <div class="tool-row">

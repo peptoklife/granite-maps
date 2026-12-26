@@ -3,21 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trail Cheat: free maps of the Granite, Oregon backcountry</title>
+<title>Trailcheat: free maps of the Granite, Oregon backcountry</title>
 <meta name="description" content="Free maps for jeeps, UTVs, ATVs, hikers and hunters around Granite, Oregon: a live map and geotagged PDFs that work offline.">
-<meta name="theme-color" content="#1f3a2b">
+<meta name="theme-color" content="#123c33">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/site.css">
 </head>
-<body>
+<body class="site index">
 <header class="bar">
-  <h1><a href="./"><span class="brand">Trail Cheat</span><span class="area">Granite, Oregon</span></a></h1>
+  <h1><a href="./"><img class="wordmark" src="assets/brand/trailcheat.svg" width="190" height="40" alt="Trailcheat"></a></h1>
   <a class="bar-link" href="downloads.html">Downloads</a>
+  <a class="bar-link" href="#map-notes">Map notes</a>
 </header>
 
+<div class="intro">
+  <div class="scenery">
+    <canvas width="1800" height="840" aria-hidden="true"></canvas>
+    <button type="button" class="motion-toggle" hidden aria-label="Pause animation">Ⅱ</button>
+  </div>
+  <div class="intro-copy">
+    <h2>Off Road. Offline.<br>On track.</h2>
+    <p><strong>Drive. Ride. Hike. Ski. Hunt.</strong></p>
+    <p>Backcountry maps, with or without a signal.</p>
+    <a class="btn" href="map.html">Open live map <span aria-hidden="true">→</span></a>
+  </div>
+</div>
+
 <section class="mapwin" id="mapwin" aria-label="Live map">
+  <h2 class="map-title">Live map</h2>
   <div class="mapwin-frame">
     <iframe id="mapwin-map" src="map.html?embed=1" title="Live map of the Granite, Oregon backcountry" allow="geolocation"></iframe>
     <p id="mapwin-loading" class="mapwin-loading" role="status">Loading the map…</p>
@@ -101,7 +116,7 @@
 
   </details>
 
-  <div class="callout">
+  <div class="callout" id="map-notes">
     <strong>Please read before you go</strong>
     <ul>
       <li><strong>A line on the map is not permission.</strong> It shows that a road or trail exists or existed. Roads may be gated, private, washed out, grown over or closed for the season.</li>
@@ -121,5 +136,6 @@
   <p>Your location stays on your device. The map asks for it when it opens, so it can start where you are; say no and it opens on Granite. This site has no accounts, no ads and no tracking. Markers you drop, and a track if you choose to record one, are saved only in your own browser, and so are areas you save for offline. Map pictures load from USGS and State of Oregon servers, which can see which area is being viewed. If you switch on the 3D view, heights also load from Amazon’s public data server, which can see it too.</p>
 </main>
 <script src="js/front.js"></script>
+<script defer src="js/motion.js"></script>
 </body>
 </html>

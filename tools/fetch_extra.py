@@ -110,6 +110,9 @@ def main():
     if areas.MONTANA:      # deer and elk hunting districts, named by their elk management unit
         import montana
         units += [feature(p, g) for p, g in montana.districts()]
+    if areas.WASHINGTON:
+        import washington
+        units += [feature(p, g) for p, g in washington.units()]
     save("hunt_units", units)
 
     for f in (ask(TRAVEL, where="Display=1", fields="AREA_NUM,CLOSURE_NAME,HUNT_UNIT", offset_deg=0.00005) if areas.OREGON else []):
@@ -166,6 +169,9 @@ def main():
             name = tidy(p.get("trail_name"))
             name = re.sub(r"\bSnomo\b", "Snowmobile trail", name)
             snow.append(feature({"name": name, "id": p.get("trail_no")}, f["geometry"]))
+    if areas.WASHINGTON:
+        snow = [f for f in snow if not washington.SKI.search(f["properties"]["name"] or "")]      # the forest's list holds ski trails too
+        snow += [feature(p, g) for p, g in washington.snow_trails(snow)]
     save("snow_trails", snow)
 
 

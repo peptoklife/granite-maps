@@ -180,6 +180,9 @@ def main():
         if len(got) < 1000:
             break
         at += 1000
+    if areas.WASHINGTON:
+        import washington
+        washington.land(out, seen)               # after Idaho and Oregon: it cuts them off at the state line
     if areas.NEVADA:
         nevada.land(out, seen)                   # last: it cuts the others off at the state line
     with open(os.path.join(areas.DATA, "land.geojson"), "w") as fh:

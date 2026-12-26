@@ -57,6 +57,8 @@ def main():
         for short, full in ((r"\bCg\b", "Campground"), (r"\bTh\b", "Trailhead"), (r"\bRc\b", "Rental"),
                             (r"\bGs\b", "Guard Station"), (r"\bMc([a-z])", lambda m: "Mc" + m.group(1).upper())):
             name = re.sub(short, full, name)
+        if areas.WASHINGTON and re.search(r"\bcabins? creek\b", name, re.I):
+            name = "Sno-Park" if icon == "siteSno" else "Site"       # not "Creek Snow Park": that would be another place
         if re.search(r"\bcabins?\b", name, re.I):       # the sheets never print that word (see CLAUDE.md, privacy); "Cabinet Creek" is no such word
             name = re.sub(r"\s*\b(Rental )?Cabins?\b", "", name, flags=re.I).strip() + (" Rental" if icon == "siteCabin" else "")
         if p.get("site_subtype") == "OHV STAGING AREA" and (str(p.get("development_scale")) == "0" or not re.search("[A-Za-z]{3}", name)):
@@ -125,6 +127,9 @@ def main():
                      "url": url if url.startswith("https://www.blm.gov/") else "",
                      "note": "BLM site (%s). From BLM records. Seasons, fees and closures change: check before you go." % sub.split(" - ")[0].lower()}
             out.append({"type": "Feature", "properties": {k: v for k, v in props.items() if v}, "geometry": g})
+    if areas.WASHINGTON:
+        import washington
+        washington.sites(out, seen, skipped)
     with open(os.path.join(areas.DATA, "sites.geojson"), "w") as fh:
         json.dump({"type": "FeatureCollection", "features": out}, fh, separators=(",", ":"))
     kinds = {}

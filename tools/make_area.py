@@ -6,7 +6,7 @@
 
 Each finished step leaves a mark in ~/.cache/trailcheat/steps/<area>/, with what the tool printed. A step that fails is
 tried twice more, then the area is reported and left; run the same command again to go on from there. OpenStreetMap is
-asked by one program at a time (fetch_roads.one_at_a_time). Cell coverage is separate: run build_cell.py once at the end.
+asked by one program at a time (fetch_roads.one_at_a_time). Washington needs shapely: start this with ~/.cache/trailcheat/venv/bin/python. Cell coverage is separate: run build_cell.py once at the end.
 """
 import argparse
 import fcntl

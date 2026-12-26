@@ -593,17 +593,16 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
   .site .bar { min-height: 56px; gap: 4px; }
   .site .bar-link { font-size: 14px; padding: 0 5px; }
   .site .wordmark { width: 146px; }
-  .intro-copy { padding: 20px 0 0; grid-area: 1/1; }
-  .intro h2 { font-size: min(10.4vw, 50px); margin-bottom: 10px; }
-  .intro p { font-size: 15px; }
-  .intro-copy .btn { margin-top: 8px; }
-  .scenery { width: 100%; grid-area: 2/1; }
-  .scenery canvas { width: 142%; margin-left: -42%; mask-image: none; }
+  .intro-copy { padding: 22px 0 0; grid-area: 1/1; text-align: center; z-index: 1; }
+  .intro h2 { font-size: min(10.8vw, 50px); margin-bottom: 12px; }
+  .intro p { font-size: 16px; }
+  .intro-copy .btn { margin-top: 10px; min-height: 48px; padding-inline: 22px; }
+  .scenery { width: 100%; grid-area: 2/1; margin-top: -12px; }
+  .scenery canvas { width: 120%; margin-left: -20%; mask-image: none; }
   .map-title { font-size: 24px; margin: 14px 0 10px; }
 }
 @media (min-width: 560px) and (max-width: 850px) {
-  .scenery { width: 74%; }
-  .scenery canvas { mask-image: linear-gradient(90deg,transparent 30%,black 39%); }
+  .scenery canvas { width: 100%; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -1115,4 +1114,23 @@ html.mapwin-open, html.mapwin-open body { overflow: hidden; }
 @media (max-height: 540px) {
   .find { max-height: calc(100dvh - var(--bar-h) - 20px - env(safe-area-inset-top, 0px)); overflow-y: auto; }
   .find-list { min-height: 96px; }
+}
+
+/* Plain destination rows keep the full name and a generous tap target. */
+.region-links a, .ski-directory .start .btn {
+  display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 8px 2px;
+  background: transparent; border: none; border-bottom: 1px solid var(--line);
+  color: var(--brand); text-decoration: none; font-weight: 600; border-radius: 0;
+}
+.region-links span { margin-left: auto; color: var(--muted); font-weight: 400; text-align: right; }
+.region-links a::after, .ski-directory .btn::after {
+  content: ''; width: 8px; height: 8px; flex: none; margin-right: 6px;
+  border: solid #185344; border-width: 2px 2px 0 0; transform: rotate(45deg);
+}
+.ski-directory .start { display: grid; gap: 0 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.ski-directory .btn::after { margin-left: auto; }
+.region-links a:hover, .ski-directory .start .btn:hover { background: #e8efe5; }
+.ski-directory h4 { margin: 20px 0 0; font: bold 20px Georgia, serif; }
+.index .doc a[href^="tel:"], .index .fold p > a:not(.btn) {
+  display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; overflow-wrap: anywhere;
 }

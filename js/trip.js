@@ -39,6 +39,7 @@
     }, function (e) { if (e.code === 1 || !best) end(e); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
     timer = setTimeout(end, 30000);
   }
+  B.whereAmI = whereAmI;
   function within(m) { return 'within about ' + num(Math.max(10, m * FT)) + ' ft'; }
 
   // ---- Way back: an arrow and a distance to a marked spot ---------------------
@@ -357,6 +358,7 @@
         { padding: { top: 90, left: 40, right: 70, bottom: 290 }, maxZoom: 16 });
     }).catch(function (e) { if (mine === job) { cout.textContent = e.message; } });
   }
+  B.climb = climb;
   B.bars.climb = { hide: function () {
     job++; cbar.hidden = true; shape = null;
     if (dot) dot.remove();

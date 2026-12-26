@@ -107,6 +107,7 @@
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 30000);
   }
+  B.saveFile = saveFile; B.esc = esc;
   $('tool-gpx-out').addEventListener('click', function () {
     var marks = B.marks();
     if (!marks.length) { B.toast('No markers yet. Press and hold the map, then "Drop a marker here".', true); return; }

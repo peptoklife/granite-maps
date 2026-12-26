@@ -147,7 +147,7 @@
 
   // ---- The site's own files, as one whole copy: a half-made copy is never used, and a new one replaces the old at once.
   async function copySite(job) {
-    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT], seen = {};
+    var name = 'bcm-site-' + Date.now(), c = await caches.open(name), files = [FONT, 'js/plan-worker.js'], seen = {};
     try {
       var pages = ['map.html', 'index.html', 'downloads.html'];
       for (var i = 0; i < pages.length; i++) {

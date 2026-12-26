@@ -1592,6 +1592,8 @@
     pin = marker;
   }
   function go(p) {
+    var pick = window.BCM.pick;
+    if (pick) { window.BCM.pick = null; showFind(false); pick(p.length === 4 ? { lng: p[2], lat: p[3] } : { lng: (p[2] + p[4]) / 2, lat: (p[3] + p[5]) / 2 }, p[0]); return; }      // js/plan.js
     showFind(false);
     if (p.length === 4) {
       map.flyTo({ center: [p[2], p[3]], zoom: Math.max(map.getZoom(), 14) });
@@ -1602,6 +1604,8 @@
     }
   }
   function goCoords(c) {
+    var pick = window.BCM.pick;
+    if (pick) { window.BCM.pick = null; showFind(false); pick(c, ''); return; }
     showFind(false);
     map.flyTo({ center: [c.lng, c.lat], zoom: Math.max(map.getZoom(), 15) });
     mark(new maplibregl.LngLat(c.lng, c.lat), 'Coordinates', '');
@@ -1715,11 +1719,12 @@
       var want = parts.length > 1 ? ['all'].concat(parts) : parts[0] || null;
       if (JSON.stringify(want) !== JSON.stringify(map.getFilter(id) || null)) map.setFilter(id, want);
     },
-    // One bar at the bottom at a time. The way back is only put aside, and comes back when the other bar closes.
+    find: showFind, pick: null,               // js/plan.js: a place found by Search goes to the trip
+    // One bar at the bottom at a time. The way back and a trip being planned are only put aside, and come back when the other bar closes.
     only: function (id) {
       var bars = this.bars;
       Object.keys(bars).forEach(function (k) { if (k !== id) bars[k].hide(); });
-      if (!id && bars.way) bars.way.back();
+      if (!id) Object.keys(bars).forEach(function (k) { if (bars[k].back) bars[k].back(); });
     },
     map: map, geo: geo, groups: GROUPS, font: FONT, toast: showToast, measuring: false,
     marks: function () { return marks.slice(); },
@@ -1748,7 +1753,7 @@
   // The map opens where the visitor is (the owner's ask, 25 Dec 2026): the browser asks them first, and the position stays on
   // the device. A link to a spot or a place wins. Without a position it stays on Granite, and it never pulls the map away
   // from someone who has started to look around.
-  if (!/^#(at|go)=/.test(window.location.hash) && 'geolocation' in navigator) {
+  if (!/^#(at|go|trip)=/.test(window.location.hash) && 'geolocation' in navigator) {
     var from = map.getCenter(), tries = 0;
     var zoomed = map.getZoom();
     map.on('moveend', function (e) {

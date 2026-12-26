@@ -9,6 +9,7 @@ attributes, and writes compact JSON. Standard library only.
 import json
 import math
 import os
+import re
 
 import areas
 
@@ -27,7 +28,7 @@ KEEP = {
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],
-    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note"],   # campgrounds, trailheads, cabins
+    "sites": ["name", "icon", "fee", "toilets", "water", "url", "reserve", "note", "boat", "on", "season", "motor"],   # campgrounds, trailheads, cabins
     "hunt_units": ["name", "num"],           # ODFW wildlife management units, Idaho Fish and Game units
     "hunt_areas": ["kind", "name", "num", "unit"],
     "burns": ["name", "year", "acres"],
@@ -201,6 +202,64 @@ def separate(features):
     return out
 
 
+def parking_and_boats(sites):
+    """Join sites_access (fetch_access.py) to the agencies' sites: a place both know is drawn once, the agency's words first.
+    OHV parking gets its own badge, and a camp or parking area says how far the nearest motor trail is."""
+    def at(f):
+        return f["geometry"]["coordinates"]
+
+    def metres(a, b):
+        return math.hypot((a[0] - b[0]) * math.cos(math.radians(a[1])), a[1] - b[1]) * 111320
+
+    out = [{**f, "properties": dict(f["properties"])} for f in sites]
+    for f in out:
+        p = f["properties"]
+        if p.get("icon") == "siteCabin" and re.search(r"cabins", p.get("name", ""), re.I):      # the word is never printed (CLAUDE.md)
+            p["name"] = re.sub(r"\s*\bcabins\b", "", p["name"], flags=re.I).strip()
+            p["name"] = p["name"].title() if p["name"].split()[0].isupper() else p["name"]
+        if p.get("icon") == "siteTrailhead" and (re.search(r"\b(OHV|ATV|UTV|ORV|Motorcycle|Staging)\b", p.get("name", ""), re.I)
+                                                 or re.search(r"\((staging area|ohv)", p.get("note", ""))):
+            p["icon"] = "siteOhv"
+    path = os.path.join(SRC, "sites_access.geojson")
+    if os.path.exists(path):
+        with open(path) as fh:
+            for f in json.load(fh)["features"]:
+                p, twin = f["properties"], None
+                same = {"siteOhv": ("siteOhv", "siteTrailhead"), "siteInfo": ("siteBoat", "siteInfo")}.get(p["icon"], (p["icon"],))
+                near = {"siteBoat": 250, "siteOhv": 400, "siteInfo": 250}.get(p["icon"], 300)
+                for g in out:
+                    if g["properties"].get("icon") in same and metres(at(f), at(g)) < near:
+                        twin = g["properties"]
+                        break
+                if not twin:
+                    out.append({**f, "properties": dict(p)})
+                    continue
+                if p["icon"] == "siteOhv":
+                    twin["icon"] = "siteOhv"
+                for k in ("boat", "on", "season", "toilets", "fee"):
+                    if p.get(k) and not twin.get(k):
+                        twin[k] = p[k]
+    grid = {}
+    motor = [f for f in roads.load("mvum_trails")] + [f for f in roads.load("trails") if f["properties"].get("motor")]
+    for f in motor:
+        g = f.get("geometry") or {}
+        for line in [g["coordinates"]] if g.get("type") == "LineString" else g.get("coordinates", []):
+            for a, b in zip(line, line[1:]):
+                n = max(1, int(metres(a, b) / 60))
+                for i in range(n + 1):
+                    q = (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)
+                    grid.setdefault((int(q[0] * 50), int(q[1] * 50)), []).append(q)
+    for f in out:
+        p = f["properties"]
+        if p.get("icon") not in ("siteCamp", "siteOhv"):
+            continue
+        x, y = at(f)[:2]
+        d = min((metres((x, y), q) for i in (-1, 0, 1) for j in (-1, 0, 1) for q in grid.get((int(x * 50) + i, int(y * 50) + j), ())), default=9e9)
+        if d < 1609:
+            p["motor"] = "right here" if d < 160 else f"{d / 1609.34:.1f} mi away"
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
@@ -228,6 +287,7 @@ def main():
                 if os.path.exists(more):
                     with open(more) as fh:
                         src["features"] += json.load(fh)["features"]
+            src["features"] = parking_and_boats(src["features"])
         else:
             src = {"features": roads.on_photo(roads.load(name))}
         feats = []

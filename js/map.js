@@ -145,8 +145,8 @@
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
-    { id: 'sites', label: 'Campgrounds, trailheads, fuel and services', on: true,
-      note: 'Forest Service and BLM sites; fuel, clinics, ranger stations, lookouts and hot springs are from OpenStreetMap volunteers. Check it is open before you go.',
+    { id: 'sites', label: 'Camping, OHV parking, boats and services', on: true,
+      note: 'Forest Service, BLM, Oregon State Marine Board and Idaho Fish and Game sites. Fuel, clinics, lookouts, hot springs and some camps, ramps and parking are from OpenStreetMap volunteers. Check it is open before you go.',
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Bogus Basin so far. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
@@ -1006,6 +1006,10 @@
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
+      row(el, 'Boats', p.boat);
+      row(el, 'On', p.on);
+      row(el, 'Season', p.season);
+      row(el, 'Nearest motor trail', p.motor && p.motor + '. Ask whether you may ride from here.');
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);

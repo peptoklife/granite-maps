@@ -112,6 +112,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
   same badge (`tools/fetch_sites.py`, Forest Service recreation sites; private recreation residences are left out).
   Forest Service rentals are named "... Rental": the word "cabin" is never printed, and `check_sheet.py` fails a sheet that has it.
+- OHV parking, boats and camping (the owner's ask, 25 Dec 2026): `tools/fetch_access.py` -> `data/<id>/sites_access.geojson` (Oregon State Marine Board, Idaho Fish and Game,
+  Forest Service OHV trailheads, OpenStreetMap), joined by `parking_and_boats()` in `build_layers.py`: one badge where two sources know a place, `siteOhv` for OHV parking,
+  and the distance from a camp to the nearest motor trail (a distance, never "you may ride from camp"). Run it for every new area. Closed ramps carry the date they were checked: refetch now and then.
+- "Directions" (`js/trip.js`): opens Apple Maps on iPhones, Google Maps elsewhere, only on a tap. No routing of our own: the roads still have gaps where two agencies' lines do not meet.
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`

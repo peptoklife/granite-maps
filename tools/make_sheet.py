@@ -639,7 +639,7 @@ class Sheet:
                 mines += 1
         print(f"mines: {mines}")
         n = 0
-        for f in load("sites") + extra("sites_more") + extra("sites_osm"):                       # campgrounds, trailheads, cabins: the legend's badges
+        for f in load("sites") + extra("sites_more") + extra("sites_osm") + extra("sites_access"):                       # campgrounds, trailheads, cabins: the legend's badges
             lon, lat = f["geometry"]["coordinates"][:2]
             x, y = self.xy(lon, lat)
             if 12 < x < self.map - 12 and 12 < y < self.map - 12:

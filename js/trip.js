@@ -128,6 +128,16 @@
     if (!to) { B.toast('Nothing marked yet. Tap “Mark my truck or camp” first, or drop a marker on the map.', true); return; }
     follow(to, true);
   });
+  // Driving directions: handed to the maps app the visitor already has. The spot is sent only on this tap.
+  // Those maps know little about forest roads, their seasons or locked gates: the visitor is told so.
+  B.actions.unshift({ icon: 'directions', label: 'Directions', run: function (c) {
+    var to = c.lngLat.lat.toFixed(5) + ',' + c.lngLat.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var a = document.createElement('a');
+    a.href = apple ? 'https://maps.apple.com/?dirflg=d&daddr=' + to : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to;
+    a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+    B.toast('Opening ' + (apple ? 'Apple' : 'Google') + ' Maps. It may not know closed or rough forest roads: check the route on this map too.');
+  } });
   B.actions.push({ icon: 'back', label: 'Way back to here', run: function (c) { follow({ lat: c.lngLat.lat, lng: c.lngLat.lng, name: c.name || 'the spot you picked' }, true); } });
   try {                                     // the page was closed or reloaded on the way: offer to go on
     var was = JSON.parse(window.localStorage.getItem('wayback') || 'null');

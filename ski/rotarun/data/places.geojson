@@ -1,1 +1,1 @@
-{"type":"FeatureCollection","attribution":"© OpenStreetMap contributors, ODbL 1.0, openstreetmap.org/copyright","features":[]}
+{"type":"FeatureCollection","attribution":"© OpenStreetMap contributors, ODbL 1.0, openstreetmap.org/copyright","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[-114.36503,43.497286,1668.3]},"properties":{"name":"Day lodge","food":true,"restrooms":true,"patrol":false,"approximate":true}}]}

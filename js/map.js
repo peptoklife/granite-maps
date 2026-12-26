@@ -1053,7 +1053,7 @@
     parent.appendChild(p);
   }
   var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
-  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : NO; }
+  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace(/-/g, ' to ').replace(/,/g, ' and ') : NO; }
   function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
     row(parent, k, v);
     var p = parent.lastChild, words = document.createElement('span');

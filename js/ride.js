@@ -15,7 +15,7 @@
   function today() { var d = new Date(), t = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + t(d.getMonth() + 1) + '-' + t(d.getDate()); }
   function dayNumber() { var p = (day.value || today()).split('-'); return +p[1] * 100 + +p[2]; }
 
-  // "06/16-09/14" in the data, or two seasons, "01/01-04/30,06/16-12/31": is the day in one? Dates may run over New Year.
+  // "06/16-09/14" in the data, or two or three seasons, "01/01-04/30,06/16-12/31": is the day in one? Dates may run over New Year.
   function open(field, d) {
     var v = ['coalesce', ['get', field], ''];
     function season(at) {
@@ -23,7 +23,7 @@
       var from = ['+', ['*', 100, n(0)], n(3)], to = ['+', ['*', 100, n(6)], n(9)];
       return ['case', ['<=', from, to], ['all', ['>=', d, from], ['<=', d, to]], ['any', ['>=', d, from], ['<=', d, to]]];
     }
-    return ['any', ['all', ['in', ['length', v], ['literal', [11, 23]]], season(0)], ['all', ['==', ['length', v], 23], season(12)]];
+    return ['any', ['all', ['in', ['length', v], ['literal', [11, 23, 35]]], season(0)], ['all', ['in', ['length', v], ['literal', [23, 35]]], season(12)], ['all', ['==', ['length', v], 35], season(24)]];
   }
   // BLM words like "Closed March 1 - June 15". A closure for part of the day counts as closed: better left out than wrong.
   function closedNote(note, d) {

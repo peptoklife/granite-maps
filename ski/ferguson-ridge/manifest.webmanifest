@@ -1,0 +1,21 @@
+{
+ "name": "Ferguson Ridge ski map, Trailcheat",
+ "short_name": "Ferguson Ridge",
+ "start_url": "/ski/ferguson-ridge/",
+ "scope": "/ski/ferguson-ridge",
+ "display": "standalone",
+ "background_color": "#1f3a2b",
+ "theme_color": "#1f3a2b",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

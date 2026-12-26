@@ -1,0 +1,21 @@
+{
+ "name": "Soldier Mountain ski map, Trailcheat",
+ "short_name": "Soldier Mountain",
+ "start_url": "/ski/soldier-mountain/",
+ "scope": "/ski/soldier-mountain",
+ "display": "standalone",
+ "background_color": "#1f3a2b",
+ "theme_color": "#1f3a2b",
+ "icons": [
+  {
+   "src": "/icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

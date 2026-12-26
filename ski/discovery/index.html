@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Discovery Ski Area 3D ski map (unofficial)</title>
+<meta name="description" content="Unofficial 3D ski map of Discovery Ski Area: runs, lifts, food, restrooms and directions.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/ski/discovery/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="theme-color" content="#1f3a2b">
+<link rel="stylesheet" href="/ski/app/css/site.css">
+<script src="/ski/app/js/app.js" defer></script>
+<link rel="stylesheet" href="/vendor/maplibre-gl/maplibre-gl.css">
+<link rel="stylesheet" href="/ski/app/css/explore.css">
+<script src="/vendor/maplibre-gl/maplibre-gl.js" defer></script>
+<script src="/ski/app/js/words.js" defer></script>
+<script src="/ski/app/js/route.js" defer></script>
+<script src="/ski/app/js/extras.js" defer></script>
+<script src="/ski/app/js/snow.js" defer></script>
+<script src="/ski/app/js/cable.js" defer></script>
+<script src="/ski/app/js/explore.js" defer></script>
+<script src="/ski/app/js/map.js" defer></script>
+</head>
+<body class="mapview x3d">
+<header class="top"><div class="wrap"><h1><a href="/map#go=discovery">‹ Trailcheat map</a><span>Discovery Ski Area</span></h1><button id="share" type="button">Share</button></div></header>
+<p class="strip">Unofficial. Follow ski patrol, ropes and signs.</p>
+<div id="stage"><main id="map" data-base="/ski/discovery/" data-turn="138" aria-label="Map of Discovery Ski Area"></main>
+<div id="over"><div class="seg" role="group" aria-label="Color the runs by"><button id="by-rating" type="button" aria-pressed="true">Rating</button><button id="by-steep" type="button" aria-pressed="false">Steepness</button></div>
+<button id="go-find" type="button" aria-expanded="false" aria-controls="find">Key</button><button id="home" type="button" aria-label="See the whole mountain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+<ul id="mini" class="slopes" hidden><li><i class="sl s0"></i>Under 10°</li><li><i class="sl s1"></i>10 to 20°</li><li><i class="sl s2"></i>20 to 30°</li><li><i class="sl s3"></i>30° +</li></ul></div></div>
+<nav id="bar" aria-label="Map tools">
+<button id="go-list" type="button" aria-expanded="false" aria-controls="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Explore</span></button>
+<button id="go-dir" type="button" aria-expanded="false" aria-controls="dir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7a4 4 0 0 1 4-4h10M14 4l5 5-5 5"/></svg><span>Directions</span></button>
+<button id="go-3d" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-11 4 6 2-3 6 8z"/></svg><span>3D</span></button>
+<button id="bg" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg><span>Topo</span></button>
+<button id="go-save" type="button" aria-expanded="false" aria-controls="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>Save</span></button></nav>
+<aside id="list" class="sheet" hidden aria-label="Runs, lifts and food">
+<button class="close" type="button" aria-label="Close">×</button><label for="q">Find a run, lift or place</label>
+<input id="q" type="search" autocomplete="off" placeholder="Type a name"><ul id="hits"></ul>
+<div id="lists"><p class="fine" data-snotel="850:MT:SNTL" data-zone="-8" data-place="Warm Springs, 4 miles away, near the height of the top" hidden></p><div class="two"><a class="btn" href="https://skidiscovery.com/trail-report/" target="_blank" rel="noopener">Open today ↗</a></div>
+<div class="tabs" role="group" aria-label="Lists"><button id="tab-runs" type="button">Runs</button><button id="tab-ways" type="button">Ways down</button><button id="tab-lifts" type="button">Lifts</button><button id="tab-places" type="button">Food and help</button></div>
+<div id="pane-runs"><p class="cap">How steep, over the steepest 300 ft</p><div id="steeps"></div><p class="cap">Rating</p><div id="chips"></div>
+<div class="sorter"><span id="count" role="status">Loading…</span><label>Sort <select id="sort"><option value="drop">Biggest drop</option><option value="ft">Longest</option><option value="max">Steepest</option><option value="name">Name</option></select></label></div><ul id="runs-list" class="rows"></ul><p class="fine">Not drawn: Easy Street, Lower Sapphire, Corridor, Stage Right, Granite, Sunnyvale Terrain Park. Dashed runs are not on the resort’s map.</p></div>
+<div id="pane-ways" hidden><p>Ways down that start at a lift top and end at a lift, with no lift ride between.</p><ul id="ways-list" class="rows"></ul><p class="fine">Worked out from the map lines. Some joins are short and unmarked. The map does not know what is open.</p></div>
+<div id="pane-lifts" hidden><ul id="lifts-list" class="rows"></ul></div>
+<div id="pane-places" hidden><p>Ski Patrol: <a class="tel" href="tel:+14065607741">406-560-7741</a> while lifts run. Outside operating hours call <a href="tel:911">911</a>.</p><ul id="places-list" class="rows"></ul><p class="fine">Days and hours change. Check <a href="https://skidiscovery.com/">skidiscovery.com</a>.</p></div></div></aside>
+<aside id="run" class="sheet" hidden aria-label="Run details"><button class="close" type="button" aria-label="Close">×</button><button id="back" type="button">‹ All runs</button><div id="run-body"></div><a class="btn" href="https://skidiscovery.com/trail-report/" target="_blank" rel="noopener">Open today ↗</a></aside>
+<aside id="dir" class="sheet" hidden aria-label="Directions">
+<button class="close" type="button" aria-label="Close">×</button><h2>Directions</h2>
+<label for="from">From</label><select id="from"></select>
+<label for="to">To</label><select id="to"></select>
+<label for="level">Runs I am happy on</label><select id="level"></select>
+<div id="steps" aria-live="polite"><p>Choose a start and where to go.</p></div>
+<button id="clear" type="button">Clear</button></aside>
+<aside id="save" class="sheet" hidden aria-label="Save for no signal">
+<button class="close" type="button" aria-label="Close">×</button><h2>Use it with no signal</h2>
+<p id="save-state" role="status">Checking…</p><progress id="save-bar" max="1" value="0" hidden></progress>
+<p id="ios" class="warn" hidden><strong>On iPhone, do this first:</strong> tap your browser’s Share button, then <strong>Add to Home Screen</strong>. Open the map from that new icon and save it there. Otherwise the phone may clear it after a week.</p>
+<button id="save-now" class="btn main" type="button" hidden></button><button id="save-drop" class="btn" type="button" hidden>Remove from this phone</button>
+</aside>
+<aside id="find" class="sheet" hidden aria-label="Key">
+<button class="close" type="button" aria-label="Close">×</button><h2>Key</h2>
+<div id="key-steep" hidden><p>Line color is how steep the run is there. Arrows keep the resort’s rating color.</p><ul class="slopes"><li><i class="sl s0"></i>Under 10°</li><li><i class="sl s1"></i>10 to 20°</li><li><i class="sl s2"></i>20 to 30°</li><li><i class="sl s3"></i>30° +</li></ul></div><p id="key-rating">Line color is the resort’s rating.</p>
+<ul class="legend"><li><svg class="sw" viewBox="0 0 60 16" aria-hidden="true"><line class="case green" x1="4" y1="8" x2="56" y2="8"/><line class="core green" x1="4" y1="8" x2="56" y2="8"/><path class="arr green" d="M42 8 22 0l5 8-5 8z"/></svg>Easiest</li><li><svg class="sw" viewBox="0 0 60 16" aria-hidden="true"><line class="case blue" x1="4" y1="8" x2="56" y2="8"/><line class="core blue" x1="4" y1="8" x2="56" y2="8"/><path class="arr blue" d="M42 8 22 0l5 8-5 8z"/></svg>More difficult</li><li><svg class="sw" viewBox="0 0 60 16" aria-hidden="true"><line class="case black" x1="4" y1="8" x2="56" y2="8"/><line class="core black" x1="4" y1="8" x2="56" y2="8"/><path class="arr black" d="M42 8 22 0l5 8-5 8z"/></svg>Most difficult</li><li><svg class="sw" viewBox="0 0 60 16" aria-hidden="true"><line class="case expert" x1="4" y1="8" x2="56" y2="8"/><line class="core expert" x1="4" y1="8" x2="56" y2="8"/><path class="arr expert" d="M42 8 22 0l5 8-5 8z"/></svg>Expert only</li>
+<li><svg class="sw" viewBox="0 0 60 16" aria-hidden="true"><line class="case blue" x1="4" y1="8" x2="56" y2="8"/><line class="core blue" x1="4" y1="8" x2="56" y2="8" stroke-dasharray="7 5"/></svg>Not on the resort's map</li>
+
+<li><svg class="sw" viewBox="0 0 60 16" aria-hidden="true"><line class="case lift" x1="4" y1="8" x2="56" y2="8"/><line class="core lift" x1="4" y1="8" x2="56" y2="8"/></svg>Lift: goes up from B to T</li>
+<li><span class="ends"><b class="b">B</b><b class="t">T</b></span>Lift bottom, lift top</li>
+<li><img src="/ski/app/img/lift-2.svg" alt="" width="37" height="40">Chair for 2: count the riders</li><li><img src="/ski/app/img/lift-3.svg" alt="" width="50" height="40">Chair for 3</li><li><img src="/ski/app/img/lift-carpet.svg" alt="" width="22" height="22">Carpet</li>
+<li><img src="/ski/app/img/food.svg" alt="" width="22" height="22"><img src="/ski/app/img/restroom.svg" alt="" width="22" height="22">Food, restrooms</li>
+<li><img src="/ski/app/img/patrol.svg" alt="" width="22" height="22">Ski Patrol</li></ul>
+<p>Run arrows point downhill. No arrow means nearly flat or very short. Zoom in to see more names and icons.</p>
+<p>In 3D the land is drawn one and a half times as tall as real, so it looks steeper. The heights, drops and degrees are the real ones. Buildings and trees are not stretched. Building shapes are from OpenStreetMap, and their heights are our estimate. Trees stand where the aerial photo looks like treetops. Their heights are from a tree height map (Meta and World Resources Institute, CC BY 4.0) or our guess. They are not each real tree. They are left out near runs and lifts so the lines show. Do not use them to judge a tree run.</p>
+<h2>The mountain</h2><dl class="facts"><div><dt>Top</dt><dd>8,160 ft</dd></div><div><dt>Bottom</dt><dd>5,710 ft</dd></div><div><dt>Drop</dt><dd>2,440 ft</dd></div><div><dt>Lifts</dt><dd>8</dd></div></dl>
+<svg class="bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="fill green" x="0.00" y="0" width="21.10" height="10"/><rect class="fill blue" x="21.10" y="0" width="41.54" height="10"/><rect class="fill black" x="62.64" y="0" width="23.58" height="10"/><rect class="fill expert" x="86.22" y="0" width="13.78" height="10"/></svg>
+<ul class="miles"><li><i class="dot green"></i>Easiest: 6.0 mi</li><li><i class="dot blue"></i>More difficult: 11.8 mi</li><li><i class="dot black"></i>Most difficult: 6.7 mi</li><li><i class="dot expert"></i>Expert only: 3.9 mi</li></ul>
+<p>28.4 miles of runs, measured along the lines on this map. The resort may count differently.</p>
+<h2>What this map is missing</h2><ul><li>The trail report uses one black diamond for all steep runs. The trail map marks 18 of them as experts only, so that is shown.</li><li>The Wright Stuff is blue in the trail report and black on the trail map. Black is shown.</li><li>Claim Jumper and Southern Cross are drawn whole. The trail report lists an upper and a lower part.</li><li>The Granite, Limelight and Silver Chief sides are steep and ungroomed. The ski area warns of avalanches there.</li><li>Dashed lines (To Berkeley, Traverse) are on OpenStreetMap but not on the ski area&#x27;s own list. Directions do not use them.</li><li>Dashed black and expert lines without a name are on OpenStreetMap only. Directions do not use them.</li><li>The ski area boundary is not drawn. Follow the ropes and signs.</li><li>Directions cannot lead to: Colter&#x27;s Escape, Good Finger, Reecer, Tea Cups, The Way West. They start from a hike, a gate or a way that is not in the map data.</li></ul>
+<p>Your location stays on your phone. GPS can be off by 30 ft or more. Directions do not know what is open or how the snow is.</p>
+<p>Not made or checked by Discovery Ski Area. Runs and lifts open and close daily.</p><p>The 3D ground and every number here are worked out from OpenStreetMap and USGS data.</p><p>Runs, lifts and places: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Aerial photo: USGS / USDA NAIP. Elevation: USGS. Tree cover on the topo map: <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta and World Resources Institute</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></aside>
+<div id="toast" role="status" hidden></div><noscript><p class="warn">The web map needs JavaScript.</p></noscript>
+
+</body>
+</html>

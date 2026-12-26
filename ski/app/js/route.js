@@ -182,9 +182,17 @@
   function longestDown(net, max) {
     var best = {}, busy = {}, ends = {}, tops = {}, top = null;
     net.lifts.forEach(function (L) { ends[L.bottom] = true; tops[L.top] = L; });
+    // Places with no way down to a lift are left out first: without this, many dead ends side by side took forever
+    function down(u, e) { return !(e.kind === 'lift' || e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2) || e.kind === 'walk' && !ends[e.to] && e.m > 30); }
+    var into = {}, live = {}, todo = Object.keys(ends).map(Number);
+    net.edges.forEach(function (es, u) { es.forEach(function (e) { if (down(u, e)) (into[e.to] = into[e.to] || []).push(u); }); });
+    todo.forEach(function (u) { live[u] = true; });
+    while (todo.length) (into[todo.pop()] || []).forEach(function (u) { if (!live[u]) { live[u] = true; todo.push(u); } });
+    var steps = 0;
     function from(u) {
       if (best[u]) return best[u];
       if (busy[u]) return null;
+      if (!live[u] || ++steps > 200000) return null;
       busy[u] = true;
       var b = null;
       net.edges[u].forEach(function (e) {
@@ -208,7 +216,7 @@
         if (n && (!top || n.m > top.m)) top = { m: n.m, t: t, first: e };
       });
     });
-    if (!top) return null;
+    if (!top || steps > 200000) return null;                          // the search was cut short: better none than a wrong one
     var path = [{ from: top.t, to: top.first.to, e: top.first }], u = top.first.to, seen = {};
     while (best[u] && !seen[u]) { seen[u] = true; path.push({ from: u, to: best[u].e.to, e: best[u].e }); if (ends[best[u].e.to]) return { lift: tops[top.t], path: path, end: best[u].e.to, steps: stepsOf(net, path) }; u = best[u].e.to; }
     return null;                                                      // it came back on itself: better none than a wrong one

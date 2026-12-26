@@ -58,8 +58,15 @@ LIFTS_3D = [("['lifts-case', 1.9], ['lifts', 1.15], ", "", 1),
              "      map.setFilter('lift-signs', on ? ['==', ['get', 'seats'], null] : null);\n      mark('flat', on ? null : '1');", 1),
             ("    return { run: run };", "    return { run: run, cable: function (p, at) { return is3d && cables ? cables.hit(p, at) : null; } };", 1),
             ("hasDem = false, ground = null;", "hasDem = false, ground = null, cables = null;", 1)]
+# A page could freeze while it looked for the longest way down (found 26 Dec 2026 at Jackson Hole). Same answers on all 94 finished resorts.
+LONGEST = [('    function from(u) {\n      if (best[u]) return best[u];\n      if (busy[u]) return null;',
+            "    // Places with no way down to a lift are left out first: without this, many dead ends side by side took forever\n    function down(u, e) { return !(e.kind === 'lift' || e.kind === 'run' && (net.RANK[e.f.properties.color] > max || net.nodes[e.to][2] > net.nodes[u][2] + 2) || e.kind === 'walk' && !ends[e.to] && e.m > 30); }\n    var into = {}, live = {}, todo = Object.keys(ends).map(Number);\n    net.edges.forEach(function (es, u) { es.forEach(function (e) { if (down(u, e)) (into[e.to] = into[e.to] || []).push(u); }); });\n    todo.forEach(function (u) { live[u] = true; });\n    while (todo.length) (into[todo.pop()] || []).forEach(function (u) { if (!live[u]) { live[u] = true; todo.push(u); } });\n    var steps = 0;\n    function from(u) {\n      if (best[u]) return best[u];\n      if (busy[u]) return null;\n      if (!live[u] || ++steps > 200000) return null;", 1),
+           ('    if (!top) return null;\n    var path = [', '    if (!top || steps > 200000) return null;                          // the search was cut short: better none than a wrong one\n    var path = [', 1)]
 # The USDA snow station at each resort and its clock (hours from UTC): js/snow.js shows its reading under the buttons.
-SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8, "Brundage Reservoir, 3 miles north")}     # station, its clock, where if not at the resort
+SNOTEL = {"bogus-basin": ("978:ID:SNTL", -8, ""), "brundage": ("370:ID:SNTL", -8, "Brundage Reservoir, 3 miles north"),
+          "lost-trail": ("727:MT:SNTL", -8, "Saddle Mountain, half a mile away"), "little-ski-hill": ("319:ID:SNTL", -8, "Bear Basin, 2 miles away"),
+          "soldier-mountain": ("769:ID:SNTL", -8, "Soldier Ranger Station, at the foot of the mountain"), "montana-snowbowl": ("901:MT:SNTL", -8, "Stuart Mountain, 4 miles away, near the height of the top"),
+          "discovery": ("850:MT:SNTL", -8, "Warm Springs, 4 miles away, near the height of the top")}     # station, its clock, where if not at the resort
 LIFTS_KEY = [('<path class="arr lift" d="M36 8 25 3l3 5-3 5z"/></svg>Lift, arrow points up', '</svg>Lift: goes up from B to T', 1),
              ('<script src="/js/explore.js" defer></script>', '<script src="/js/cable.js" defer></script>\n<script src="/js/explore.js" defer></script>', 1)]
 # Along each chairlift, again and again: a chair with as many riders on it as it carries (the owner's ask). js/map.js draws the same one.
@@ -177,7 +184,7 @@ def main():
     shutil.copytree(os.path.join(src, "css"), os.path.join(app, "css"))
     shutil.copytree(os.path.join(src, "vendor", "fonts"), os.path.join(app, "fonts"))
     shutil.copytree(os.path.join(src, "img"), os.path.join(app, "img"), ignore=shutil.ignore_patterns("favicon.svg", "icon-*"))
-    write(read(src, "js/route.js"), app, "js/route.js")
+    write(swap(read(src, "js/route.js"), *LONGEST), app, "js/route.js")
     write(read(src, "js/words.js"), app, "js/words.js")
     write(swap(read(src, "js/extras.js"), ("'/img/'", "'/ski/app/img/'", 1)), app, "js/extras.js")
     write(swap(read(src, "js/explore.js"), ("'/img/'", "'/ski/app/img/'", 2), *ARROWS_3D, *LIFTS_3D), app, "js/explore.js")
@@ -216,7 +223,7 @@ def main():
         first.append(1)
         return f'lift-{m[1]}.svg" alt="" width="{13 * int(m[1]) + 11}" height="40">Chair for {m[1]}' + (": count the riders" if len(first) == 1 else "")
     html = re.sub(r'lift-(\d)\.svg" alt="" width="22" height="22">\d-person chair', chair, html)
-    if not first:
+    if not first and any("chair" in str(f["properties"].get("type")) for f in json.loads(read(src, slug, "data", "lifts.geojson"))["features"]):      # a small hill may have tows only
         raise SystemExit("no chairlift in the page's key: its wording has changed")
     if slug in SNOTEL:
         html = swap(html, ('<script src="/js/cable.js" defer></script>', '<script src="/js/snow.js" defer></script>\n<script src="/js/cable.js" defer></script>', 1),

@@ -146,7 +146,7 @@ def valid_day(month, day):
 
 def dates(value):
     # ride.js slices at fixed offsets. A season can straddle New Year.
-    if not isinstance(value, str) or len(value) not in (11, 23):
+    if not isinstance(value, str) or len(value) not in (11, 23, 35):
         return False
     for interval in value.split(","):
         m = DATE.fullmatch(interval)
@@ -195,14 +195,14 @@ def check_blm(report, use, note):
         report.look("unreadable BLM limit")
 
 
-def check_name(report, name, point=False, sourced=False):
+def check_name(report, name, point=False, sourced=False, town=False):
     if not isinstance(name, str) or UNSAFE.search(name):
         report.fail("invalid name, markup or control character")
     elif point and PRIVATE.search(name):
         # A bare/private label is different from a public geographic name.
         # Longer names without provenance need inspection. Never echo either.
         personal = re.search(r"(?:\b(?:my|our)|['’]s)\s+(?:home|cabins?)\b", name, re.I)
-        if (personal and not sourced) or re.fullmatch(r"(?:the\s+)?(?:home|cabins?)[.!]?", name.strip(), re.I):
+        if (personal and not sourced) or (not town and re.fullmatch(r"(?:the\s+)?(?:home|cabins?)[.!]?", name.strip(), re.I)):          # Home, Washington, is a town
             report.fail("private point label")
         elif not sourced or personal:
             report.look("check point label for home/cabin")
@@ -430,7 +430,7 @@ def places(r, data, box):
         point = p == q
         geographic = len(row) == 4 and isinstance(row[1], str) and row[1] in GEOGRAPHIC
         # The six-column rows repeat labels already checked on the features.
-        check_name(r, row[0], point, geographic or len(row) == 6)
+        check_name(r, row[0], point, geographic or len(row) == 6, geographic and row[1] == "Town or place")
         check_name(r, row[1], point)
         if not valid_point(p) or not valid_point(q) or p[0] > q[0] or p[1] > q[1]:
             r.fail("bad search lon/lat or reversed bounds")

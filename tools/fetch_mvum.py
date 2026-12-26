@@ -24,8 +24,8 @@ def main():
             seen.add(key)
             out.append({"type": "Feature", "geometry": g, "properties": {
                 "id": p.get("id"), "name": p.get("name"), "symbol": str(p.get("symbol") or ""),
-                "rule": p.get("mvum_symbol_name"), "car": p.get("passengervehicle_datesopen"),
-                "motorcycle": p.get("motorcycle_datesopen"), "atv": p.get("atv_datesopen")}})
+                "rule": p.get("mvum_symbol_name"), "car": (p.get("passengervehicle_datesopen") or "").strip(),
+                "motorcycle": (p.get("motorcycle_datesopen") or "").strip(), "atv": (p.get("atv_datesopen") or "").strip()}})
         path = os.path.join(areas.DATA, name + ".geojson")
         if out:
             with open(path, "w") as fh:

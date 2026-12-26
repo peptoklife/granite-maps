@@ -63,6 +63,9 @@ def overpass(query, tries=12):
     if os.environ.get("OSM") == "skip":      # a first build from agency data alone, while Overpass is down: run again without it
         print("OpenStreetMap skipped: this file is not complete")
         return []
+    import osm_local
+    if osm_local.ready():                    # the state files on this computer hold the same data
+        return osm_local.answer(query)
     err = None
     for n in range(tries):
         for host in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"):

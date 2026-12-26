@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STEPS = os.path.expanduser("~/.cache/trailcheat/steps")
 AGENCIES = "fetch_land fetch_lakes fetch_sites fetch_places fetch_creeks fetch_mvum fetch_extra fetch_plss fetch_springs fetch_lots".split()
 IN_ORDER = "fetch_trails fetch_osm_names fetch_osm_extra fetch_access fetch_roads".split()
+ONLY = []
 BUILD = "build_layers build_routes".split()          # these write layers/areas.json: one area at a time
 
 
@@ -43,8 +44,15 @@ def step(area, tool):
 
 
 def area(name):
+    if ONLY:                                             # just these, also when they were done before
+        for t in ONLY:
+            if os.path.exists(os.path.join(STEPS, name, t + ".done")):
+                os.remove(os.path.join(STEPS, name, t + ".done"))
+        good = all(step(name, t) for t in ONLY)
+        print(f"{time.strftime('%H:%M')} {name}: {'BUILT' if good else 'STOPPED, see ' + os.path.join(STEPS, name)}", flush=True)
+        return good
     with ThreadPoolExecutor(4) as pool:
-        good = all(list(pool.map(lambda t: step(name, t), AGENCIES)))
+        good = step(name, "fetch_land") and all(list(pool.map(lambda t: step(name, t), AGENCIES)))      # the lots read the land
     good = good and all(step(name, t) for t in IN_ORDER)
     if good:
         with open(os.path.join(STEPS, "build.lock"), "w") as f:
@@ -58,7 +66,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("areas", nargs="+")
     ap.add_argument("--at-once", type=int, default=1)
+    ap.add_argument("--only", nargs="+", default=[], help="run just these tools again, such as build_layers build_routes")
     a = ap.parse_args()
+    ONLY = a.only
     os.makedirs(STEPS, exist_ok=True)
     with ThreadPoolExecutor(a.at_once) as pool:
         sys.exit(0 if all(list(pool.map(area, a.areas))) else 1)

@@ -272,6 +272,27 @@ def parking_and_boats(sites):
     return out
 
 
+def sound(g):
+    """The shape without what thinning squashed flat: rings that hold no ground, lines that go nowhere."""
+    def ring(r):
+        return len(r) >= 4 and abs(sum((a[0] - r[0][0]) * (b[1] - r[0][1]) - (b[0] - r[0][0]) * (a[1] - r[0][1]) for a, b in zip(r, r[1:]))) > 1e-12
+
+    def poly(rings):
+        return [rings[0]] + [r for r in rings[1:] if ring(r)] if rings and ring(rings[0]) else None
+
+    def line(c):
+        return c if len({tuple(p[:2]) for p in c}) > 1 else None
+
+    one = {"Polygon": poly, "LineString": line}.get((g or {}).get("type", "").replace("Multi", ""))
+    if not one:
+        return g
+    if not g["type"].startswith("Multi"):
+        c = one(g["coordinates"])
+        return {**g, "coordinates": c} if c else None
+    c = [x for x in map(one, g["coordinates"]) if x]
+    return {**g, "coordinates": c} if c else None
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, keep in KEEP.items():
@@ -306,7 +327,7 @@ def main():
         for ft in src["features"]:
             if not ft.get("geometry"):
                 continue
-            g = geom(ft["geometry"], name == "tax_lots", ft.get("moved"))
+            g = sound(geom(ft["geometry"], name == "tax_lots", ft.get("moved")))
             if not g:
                 continue
             p = ft.get("properties") or {}
@@ -328,10 +349,14 @@ def main():
     for a, d in areas.AREAS.items():
         folder = os.path.join(ROOT, "layers", a)
         if os.path.isdir(folder):
-            index.append({"id": a, "name": d["name"], "box": list(d["box"]), **({"beside": d["beside"]} if d.get("beside") else {}),
+            index.append({"id": a, "name": d["name"], "box": list(d["box"]),
+                          "states": list(d.get("shown_as") or d.get("states", ("OR",))),      # the state it is mostly in comes first
+                          **({"beside": d["beside"]} if d.get("beside") else {}),
                           "files": sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json"))})
-    with open(os.path.join(ROOT, "layers", "areas.json"), "w") as f:
+    path = os.path.join(ROOT, "layers", "areas.json")
+    with open(f"{path}.{os.getpid()}", "w") as f:       # swapped in whole: another area may be built at the same time
         json.dump(index, f, separators=(",", ":"))
+    os.replace(f.name, path)
 
 
 def not_twice(name, feats, other):
@@ -449,7 +474,9 @@ def places():
             rows.append([n, kind] + [round(v, 5) for v in box])
     with open(os.path.join(areas.DATA, "places.geojson")) as f:
         for ft in json.load(f)["features"]:
-            p, c = ft["properties"], flat(ft["geometry"])[0]
+            p, all_c, b = ft["properties"], flat(ft["geometry"]), areas.BOX
+            # a creek's entry holds several spots, its mouth first: take the first that lies in this area
+            c = next((q for q in all_c if b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3]), all_c[0])
             if p["kind"] not in ("Lake", "Reservoir") or not any(r[0] == p["name"] and r[1] == "Lake" for r in rows):
                 rows.append([p["name"], p["kind"], round(c[0], 5), round(c[1], 5)])
     rows.sort(key=lambda r: r[0].lower())

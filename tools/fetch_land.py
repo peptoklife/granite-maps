@@ -34,7 +34,16 @@ ID_KIND = {"USFS": "National forest", "BLM": "BLM land", "BOR": "Bureau of Recla
            "STATE": "State land", "STATEFG": "State wildlife area", "STATEPR": "State park",
            "NWR": "National wildlife refuge", "NPS": "National Park Service land", "MIL": "Military land",
            "COE": "Army Corps of Engineers land", "PRIVATE": "Private land",
-           "IR": "Tribal land"}
+           "IR": "Tribal land", "BIA": "Tribal land",
+           "LU_DOI": "BLM land", "LU_USDA": "National forest",       # old land-use project lands: BLM's national map gives them to BLM and the Forest Service
+           "DOE": "Other federal land"}
+# "OTHER" is told by the record's second field. BIA there is land held in trust, most of the Fort Hall Reservation included.
+ID_OTHER = {"BIA": "Tribal land", "BLM": "BLM land", "USDA": "Other federal land", "FAA": "Other federal land",
+            "FHA": "Other federal land", "DOI": "Other federal land", "GSA": "Other federal land"}
+ID_NAME = {"DOE": "US Department of Energy (access restricted)", "USDA": "US Department of Agriculture",
+           "FAA": "Federal Aviation Administration", "FHA": "Federal Highway Administration", "DOI": "US Department of the Interior",
+           "GSA": "General Services Administration"}
+# left out on purpose: HSTRCWTR, old river and lake beds, whose owner the record does not say
 FORESTS = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_ForestSystemBoundaries_01/MapServer/0/query?"
 
 
@@ -59,6 +68,18 @@ def inside(p, ring):
     return c
 
 
+def forest_name(poly, forests, n=9):
+    """The forest a piece of land lies in, from a grid of spots inside the piece (its corners will not do: they follow the
+    forest's own edge). No name when two forests turn up, or when most of the piece lies outside any."""
+    xs, ys = [p[0] for p in poly[0]], [p[1] for p in poly[0]]
+    x0, y0, dx, dy = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+    spots = [(x0 + dx * (i + 0.5) / n, y0 + dy * (j + 0.5) / n) for i in range(n) for j in range(n)]
+    spots = [p for p in spots if sum(inside(p, r) for r in poly) % 2] or poly[0][:-1]
+    got = [next((nm for nm, rings in forests if sum(inside(p, r) for r in rings) % 2), "") for p in spots]
+    names = set(got) - {""}
+    return names.pop() if len(names) == 1 and 2 * got.count("") <= len(got) else ""
+
+
 def idaho(out, seen):
     """A big shape is cut to the area's box by the service, so a square holds only its own piece."""
     w, s, e, n = areas.BOX
@@ -71,30 +92,28 @@ def idaho(out, seen):
             forests.append((f["properties"]["forestname"],
                             [r for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) for r in poly]))
 
-    def forest(ring):
-        """The forest every sampled corner of the piece lies in; none when they disagree or lie outside."""
-        names = {next((nm for nm, rings in forests if sum(inside(p, r) for r in rings) % 2), "")
-                 for p in ring[::max(1, len(ring) // 12)]}
-        return names.pop() if len(names) == 1 else ""
-
     ids = json.load(urllib.request.urlopen(ID_URL + urllib.parse.urlencode(
         {"where": "1=1", "geometry": BOX, "geometryType": "esriGeometryEnvelope", "inSR": 4326, "returnIdsOnly": "true", "f": "json"}),
         timeout=180)).get("objectIds") or []
+    if not ids:
+        raise SystemExit("BLM Idaho sent no land records: they cover the state, so ask again")
     for k in range(0, len(ids), 40):
-        q = {"objectIds": ",".join(map(str, ids[k:k + 40])), "outSR": 4326, "outFields": "MGMT_AGNCY",
+        q = {"objectIds": ",".join(map(str, ids[k:k + 40])), "outSR": 4326, "outFields": "MGMT_AGNCY,AGNCY_NAME",
              "maxAllowableOffset": 0.0003, "geometryPrecision": 4, "f": "json"}
         req = urllib.request.Request(ID_URL[:-1], data=urllib.parse.urlencode(q).encode())
         got = json.load(urllib.request.urlopen(req, timeout=300))
         if "features" not in got:
             raise SystemExit(f"BLM Idaho did not answer: {str(got)[:200]}")
+        if len(got["features"]) != len(ids[k:k + 40]):
+            raise SystemExit("BLM Idaho did not send every record")
         for f in got["features"]:
-            status = f["attributes"]["MGMT_AGNCY"]
-            kind, rings = ID_KIND.get(status), (f.get("geometry") or {}).get("rings") or []
+            status, agency = f["attributes"]["MGMT_AGNCY"], f["attributes"]["AGNCY_NAME"]
+            kind, rings = ID_OTHER.get(agency) if status in ("OTHER", None) else ID_KIND.get(status), (f.get("geometry") or {}).get("rings") or []
             if not kind or not rings:
                 seen[status] = seen.get(status, 0) + 1
                 continue
             for ring in clip(rings, areas.BOX):
-                out.append({"type": "Feature", "properties": {"kind": kind, "name": forest(ring[0]) if status == "USFS" else ""},
+                out.append({"type": "Feature", "properties": {"kind": kind, "name": forest_name(ring, forests) if kind == "National forest" else ID_NAME.get(agency, "")},
                             "geometry": {"type": "Polygon", "coordinates": ring}})
 
 

@@ -3,6 +3,8 @@
 - Land: Montana Public Lands, and parcels: Montana Parcels, both in the Montana State Library's Cadastral Framework.
   Terms: for information only, not a legal survey, no warranty; not to be used to make a mailing list (Montana Code
   2-6-1017). The parcel layer has owner fields: never ask for them. Only the shape and the record number are asked for.
+- Tribal land: the State Library's public land layer has none, so it comes from BLM's national Surface Management Agency map
+  (its Bureau of Indian Affairs layer): land held in trust, not the private lots inside a reservation. Checked 26 Dec 2026.
 - Roads and trails: BLM's national Ground Transportation layers. Terms: "as is", not a legal record, cite BLM and say what
   was changed (here: lines thinned, limits put into the site's own words). They hold the routes BLM lists for the public,
   so a road that is missing may be closed or just not listed.
@@ -21,6 +23,7 @@ import areas
 CADASTRAL = "https://services.arcgis.com/qnjIrwR8z5Izc0ij/arcgis/rest/services/Montana_Cadastral_Framework/FeatureServer/"
 PARCELS, LANDS = CADASTRAL + "1", CADASTRAL + "2"
 PARCEL_WHERE = "GISAcres>=10"
+TRIBAL = "https://gis.blm.gov/arcgis/rest/services/lands/BLM_Natl_SMA_LimitedScale/MapServer/27"
 GTLF = "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_Natl_GTLF_"
 ROADS = ("Public_Motorized_Roads/FeatureServer/3", "Limited_Public_Motorized_Roads/FeatureServer/0")
 TRAILS = ("Public_Managed_Trails/FeatureServer/2", "Public_Not_Assessed_Trails/FeatureServer/7")
@@ -162,12 +165,6 @@ def land(out, seen):
             forests.append((f["properties"]["forestname"],
                             [r for poly in ([g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]) for r in poly]))
 
-    def forest(ring):              # these pieces are big and follow the forest's own edge, so some corners fall just outside it
-        got = [next((nm for nm, rings in forests if sum(fetch_land.inside(p, r) for r in rings) % 2), "")
-               for p in ring[::max(1, len(ring) // 40)]]
-        names = set(got) - {""}    # named only when a single forest turns up, at half the corners or more
-        return names.pop() if len(names) == 1 and 2 * got.count("") <= len(got) else ""
-
     if not forests:
         raise SystemExit("the Forest Service sent no forest names: every one of these areas has national forest, so ask again")
     for f in everything(LANDS, "OWNER,Acreage", maxAllowableOffset=0.0003, geometryPrecision=4):
@@ -178,8 +175,11 @@ def land(out, seen):
             seen[who] = seen.get(who, 0) + 1
             continue
         for ring in fetch_land.clip(rings, areas.BOX):
-            out.append({"type": "Feature", "properties": {"kind": kind, "name": forest(ring[0]) if who == "US Forest Service" else name},
+            out.append({"type": "Feature", "properties": {"kind": kind, "name": fetch_land.forest_name(ring, forests) if who == "US Forest Service" else name},
                         "geometry": {"type": "Polygon", "coordinates": ring}})
+    for f in everything(TRIBAL, "OBJECTID", "ADMIN_ST='MT'", 5, maxAllowableOffset=0.0003, geometryPrecision=4):
+        for ring in fetch_land.clip((f.get("geometry") or {}).get("rings") or [], areas.BOX):
+            out.append({"type": "Feature", "properties": {"kind": "Tribal land", "name": ""}, "geometry": {"type": "Polygon", "coordinates": ring}})
 
 
 def districts():

@@ -5,19 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Trailcheat: free maps of the Granite, Oregon backcountry</title>
 <meta name="description" content="Free maps for jeeps, UTVs, ATVs, hikers and hunters around Granite, Oregon: a live map and geotagged PDFs that work offline.">
-<meta name="theme-color" content="#1f3a2b">
+<meta name="theme-color" content="#123c33">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="css/site.css">
 </head>
-<body>
+<body class="site index">
 <header class="bar">
-  <h1><a href="./"><span class="brand">Trailcheat</span><span class="area">Granite, Oregon</span></a></h1>
+  <h1><a href="./"><img class="wordmark" src="assets/brand/trailcheat.svg" width="190" height="40" alt="Trailcheat"></a></h1>
   <a class="bar-link" href="downloads.html">Downloads</a>
+  <a class="bar-link" href="#map-notes">Map notes</a>
 </header>
 
+<div class="intro">
+  <div class="scenery">
+    <canvas width="1800" height="840" aria-hidden="true"></canvas>
+    <button type="button" class="motion-toggle" hidden aria-label="Pause animation">Ⅱ</button>
+  </div>
+  <div class="intro-copy">
+    <h2>Off Road. Offline.<br>On track.</h2>
+    <p><strong>Drive. Ride. Hike. Ski. Hunt.</strong></p>
+    <p>Backcountry maps, with or without a signal.</p>
+    <a class="btn" href="map.html">Open live map <span aria-hidden="true">→</span></a>
+  </div>
+</div>
+
 <section class="mapwin" id="mapwin" aria-label="Live map">
+  <h2 class="map-title">Live map</h2>
   <div class="mapwin-frame">
     <iframe id="mapwin-map" src="map.html?embed=1" title="Live map of the Granite, Oregon backcountry" allow="geolocation"></iframe>
     <p id="mapwin-loading" class="mapwin-loading" role="status">Loading the map…</p>
@@ -32,7 +47,7 @@
 
 <main class="doc doc-after-map">
   <h2>Free backcountry map for Granite, Oregon</h2>
-  <p class="lede">Roads, motor routes, trails, wilderness, public land, campgrounds, creeks and property lines, on topo or satellite. For jeeps, UTVs, ATVs, hikers and hunters. No ads, no charge, no sign-up. The Eagle Cap Wilderness and the Wallowas are on the map too, and so is the country 60 miles around Boise, Idaho: the foothills, the Owyhee Front, Idaho City and the Boise National Forest. So are McCall, the Sawtooths, Salmon and Challis in Idaho, Missoula, the Bitterroot, Butte and the Pioneer Mountains in Montana, and Jarbidge, the Ruby Mountains and the Santa Rosa Range in Nevada. More areas are on the way.</p>
+  <p class="lede">Roads, motor routes, trails, wilderness, public land, campgrounds, OHV parking, boat ramps, creeks and property lines, on topo or satellite. For jeeps, UTVs, ATVs, hikers and hunters. No ads, no charge, no sign-up. The Eagle Cap Wilderness and the Wallowas are on the map too, and so is the country 60 miles around Boise, Idaho: the foothills, the Owyhee Front, Idaho City and the Boise National Forest. So are McCall, the Sawtooths, Salmon and Challis in Idaho, Missoula, the Bitterroot, Butte and the Pioneer Mountains in Montana, and Jarbidge, the Ruby Mountains and the Santa Rosa Range in Nevada. More areas are on the way.</p>
 
   <p class="start">
     <a class="btn" href="map.html">Open the live map</a>
@@ -53,7 +68,7 @@
   <h3>Made for being out there</h3>
   <p>Under Tools on the map, or tap any spot:</p>
   <ul>
-    <li><strong>What can I ride today?</strong> Pick your machine and the day: green shows the motor routes the records list as open to it.</li>
+    <li><strong>What are you driving?</strong> Jeep, UTV, ATV, dirt bike or bicycle: pick it and the day. Routes listed as open turn green, and those listed as closed to you are hidden.</li>
     <li><strong>Way back.</strong> Mark your truck or camp, then follow an arrow and a distance back to it.</li>
     <li><strong>How much it climbs.</strong> Tap a road or trail for its ups, downs and steepest part.</li>
     <li><strong>Sun and shade.</strong> When the sun reaches a spot, and which ground the hills keep dark.</li>
@@ -97,30 +112,31 @@
 
   <details class="fold">
     <summary>Where the maps come from</summary>
-  <p>Every map here was compiled from publicly available data. The maps are free to download, use, share and print, as long as the credits stay on them. Sources: US Forest Service, US Geological Survey, Bureau of Land Management, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks, the Montana State Library, Nevada Department of Wildlife, BLM Nevada (land records), the National Interagency Fire Center, Oregon Explorer (Oregon Statewide Imagery Program 2024), USDA NAIP imagery, USGS 3DEP elevations through Mapzen Terrain Tiles on AWS Open Data (the 3D view), Grant, Baker and Wallowa counties in Oregon, the State of Idaho public parcel layer (Ada, Boise, Washington, Valley, Camas and Gooding counties), and © OpenStreetMap contributors, whose data is available under the Open Database License (<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>
+  <p>Every map here was compiled from publicly available data. The maps are free to download, use, share and print, as long as the credits stay on them. Sources: US Forest Service, US Geological Survey, Bureau of Land Management, Oregon State Marine Board, Oregon Department of Fish and Wildlife, Idaho Fish and Game, Montana Fish, Wildlife &amp; Parks, the Montana State Library, Nevada Department of Wildlife, BLM Nevada (land records), the National Interagency Fire Center, Oregon Explorer (Oregon Statewide Imagery Program 2024), USDA NAIP imagery, USGS 3DEP elevations through Mapzen Terrain Tiles on AWS Open Data (the 3D view), Grant, Baker and Wallowa counties in Oregon, the State of Idaho public parcel layer (Ada, Boise, Washington, Valley, Camas and Gooding counties), and © OpenStreetMap contributors, whose data is available under the Open Database License (<a href="https://www.openstreetmap.org/copyright" rel="noopener">openstreetmap.org/copyright</a>). Each source keeps its own terms. This site is a volunteer public service and is not connected with any of those agencies.</p>
 
   </details>
 
-  <div class="callout">
+  <div class="callout" id="map-notes">
     <strong>Please read before you go</strong>
     <ul>
       <li><strong>A line on the map is not permission.</strong> It shows that a road or trail exists or existed. Roads may be gated, private, washed out, grown over or closed for the season.</li>
       <li><strong>Access can change.</strong> What is shown as open or closed comes from the latest public data we had when the map was made. For what is legal today, ask whoever manages the land. On national forest land the Forest Service motor vehicle use maps are the legal authority. On BLM, state, county or private land, ask that agency or the owner. Whitman Ranger District: <a href="tel:+15415234476">541-523-4476</a>.</li>
       <li><strong>Missing does not mean open or closed.</strong> The public motor route data has no routes for the Whitman or Malheur sides, so this map cannot show legal motor access there. In Idaho, Montana and Nevada the motor routes are the Forest Service's; on Idaho BLM land the map shows what BLM lists, and the BLM field office decides. Do not read an unmarked road as open, or as closed. The Forest Service publishes almost no routes for the Beaverhead-Deerlodge National Forest in Montana (Butte, Anaconda, Philipsburg, Dillon) in this data: a missing route there does not mean open or closed. Get that forest’s own motor vehicle use map. In Nevada there are no property lines and no BLM route records: BLM publishes none for this part of the state, so a missing road or trail there says nothing about access.</li>
-      <li><strong>Tribal land is not public land.</strong> You may need the tribe's permission to be there.</li>
+      <li><strong>Tribal land is not public land.</strong> The tribe's rules apply there: get its permission first.</li>
       <li><strong>Property lines are approximate.</strong> They are not a survey and can sit tens of feet off. Do not use them to settle a boundary. Respect private land and posted signs.</li>
       <li><strong>Wilderness is closed to motor vehicles and bicycles.</strong></li>
       <li><strong>Hunting:</strong> anything shown for hunting is for reference only. The state regulations decide: Oregon Department of Fish and Wildlife in Oregon, Idaho Fish and Game in Idaho, Montana Fish, Wildlife &amp; Parks in Montana, Nevada Department of Wildlife in Nevada.</li>
       <li><strong>Old mines are dangerous.</strong> Stay out of shafts, tunnels and old buildings.</li>
-      <li><strong>Fire, snow and weather are not shown.</strong> Check closures, fire restrictions and road conditions before you leave.</li>
+      <li><strong>Fires, closures and road conditions are not shown.</strong> Check them before you leave. The weather forecast and snow depth on the map are estimates from public agencies, not an avalanche forecast.</li>
       <li><strong>Do not rely on one map or one battery.</strong> Carry a paper map, tell someone your plan, and expect no cell signal.</li>
       <li><strong>No warranty.</strong> The maps can be wrong or out of date. You use them at your own risk.</li>
     </ul>
   </div>
 
   <h3>Your privacy</h3>
-  <p>Your location stays on your device. The map asks for it when it opens, so it can start where you are; say no and it opens on Granite. This site has no accounts, no ads and no tracking. Markers you drop, and a track if you choose to record one, are saved only in your own browser, and so are areas you save for offline. Map pictures load from USGS and State of Oregon servers, which can see which area is being viewed. If you switch on the 3D view, heights also load from Amazon’s public data server, which can see it too.</p>
+  <p>Your location stays on your device. The map asks for it when it opens, so it can start where you are; say no and it opens on Granite. This site has no accounts, no ads and no tracking. Markers you drop, and a track if you choose to record one, are saved only in your own browser, and so are areas you save for offline. “Directions” sends the spot you picked to Apple or Google Maps, only when you tap it. Map pictures load from USGS, State of Oregon, Microsoft (the federal Idaho photo) and Ada County servers, which can see which area is being viewed. If you ask for the weather or snow at a spot, that spot, rounded to about 300 feet, goes to the National Weather Service and NOAA. If you switch on the 3D view, heights also load from Amazon’s public data server, which can see it too.</p>
 </main>
 <script src="js/front.js"></script>
+<script defer src="js/motion.js"></script>
 </body>
 </html>

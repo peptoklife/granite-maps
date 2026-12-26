@@ -9,7 +9,7 @@
   var map = B.map, $ = function (id) { return document.getElementById(id); };
   var bar = $('ski-bar'), out = $('ski-name'), pdf = $('ski-pdf'), key = $('ski-key'), more = $('ski-more'), fold = $('ski-fold');
   var month = new Date().getMonth(), show = month >= 10 || month <= 3 ? 'ski' : 'summer';       // November to April
-  var here = null, was = {}, done = {}, PAD = 0.012;
+  var here = null, PAD = 0.012;
   var SUMMER = ['roads', 'mvum', 'trails'];
 
   function covers(s) {
@@ -20,13 +20,7 @@
     var x = s.box, w = x[0] - PAD, a = x[1] - PAD, e = x[2] + PAD, n = x[3] + PAD;
     return { type: 'Polygon', coordinates: [[[w, a], [e, a], [e, n], [w, n], [w, a]]] };
   }
-  function both(id, extra) {                       // the layer's own filter, with ours added
-    if (!(id in was)) was[id] = map.getFilter(id) || null;
-    var want = extra ? (was[id] ? ['all', was[id], extra] : extra) : was[id], mark = JSON.stringify(want);
-    if (done[id] === mark || (!extra && !(id in done))) return;
-    done[id] = mark;
-    map.setFilter(id, want);
-  }
+  function both(id, extra) { B.limit('ski', id, extra); }      // the layer's own filter, with ours added
   function draw() {
     var inside = here && ring(here), noSummer = here && show === 'ski', noSki = here && show === 'summer';
     SUMMER.forEach(function (g) {
@@ -38,7 +32,24 @@
       if (id !== 'ski-icon' && map.getLayer(id)) both(id, noSki ? ['!=', ['get', 'resort'], here.resort || here.name] : null);
     });
   }
+  var asked = {};
+  function snow() {                               // the snow station at the resort, asked at most every half hour
+    var s = here, p = $('ski-snow');
+    p.hidden = true;
+    if (!s.snotel || show === 'summer') return;
+    var a = asked[s.id];
+    if (!a || Date.now() - a.t > 1800000) a = asked[s.id] = { t: Date.now(), get: window.SnowReport(s.snotel, s.zone, s.station) };
+    a.get.then(function (r) {
+      if (here !== s || show === 'summer') return;
+      p.textContent = '';
+      var b = document.createElement('strong'), l = document.createElement('a');
+      b.textContent = r.main; p.appendChild(b); p.appendChild(document.createTextNode('. ' + r.more + '. '));
+      l.href = s.report; l.target = '_blank'; l.rel = 'noopener'; l.textContent = 'What is open'; p.appendChild(l);
+      p.hidden = false;
+    }, function () { delete asked[s.id]; });
+  }
   function words() {
+    snow();
     out.textContent = here.name;
     $('ski-3d').href = here.at;
     pdf.hidden = !here.pdf;
@@ -50,11 +61,11 @@
     L.forEach(function (k) {
       var li = document.createElement('li'), t = document.createElement('span');
       li.appendChild(B.sample(k));
-      t.textContent = { skiLift: 'Lift', skiEasy: 'Easiest run', skiMore: 'More difficult', skiMost: 'Most difficult', skiExpert: 'Experts only', trailOther: 'Summer trail', roadOther: 'Road' }[k];
+      t.textContent = { skiLift: 'Lift: the chair shows how many ride', skiEasy: 'Easiest run', skiMore: 'More difficult', skiMost: 'Most difficult', skiExpert: 'Experts only', trailOther: 'Summer trail', roadOther: 'Road' }[k];
       li.appendChild(t);
       key.appendChild(li);
     });
-    $('ski-note').textContent = show === 'ski' ? 'Arrows point downhill. Summer trails and small roads are hidden here. Unofficial: follow ski patrol, ropes and signs.' :
+    $('ski-note').textContent = show === 'ski' ? 'Arrows point downhill. Most summer trails and small roads are hidden here. Unofficial: follow ski patrol, ropes and signs.' :
       show === 'summer' ? 'Ski runs and lifts are hidden here.' : 'Everything at once: ski runs have arrows, summer trails are green dashes.';
   }
   function look() {

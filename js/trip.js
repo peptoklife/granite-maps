@@ -128,7 +128,17 @@
     if (!to) { B.toast('Nothing marked yet. Tap “Mark my truck or camp” first, or drop a marker on the map.', true); return; }
     follow(to, true);
   });
-  B.actions.push({ label: 'Way back to here', run: function (c) { follow({ lat: c.lngLat.lat, lng: c.lngLat.lng, name: c.name || 'the spot you picked' }, true); } });
+  // Driving directions: handed to the maps app the visitor already has. The spot is sent only on this tap.
+  // Those maps know little about forest roads, their seasons or locked gates: the visitor is told so.
+  B.actions.unshift({ icon: 'directions', label: 'Directions', run: function (c) {
+    var to = c.lngLat.lat.toFixed(5) + ',' + c.lngLat.lng.toFixed(5), apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    var a = document.createElement('a');
+    a.href = apple ? 'https://maps.apple.com/?dirflg=d&daddr=' + to : 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + to;
+    a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+    B.toast('Opening ' + (apple ? 'Apple' : 'Google') + ' Maps. It may not know closed or rough forest roads: check the route on this map too.');
+  } });
+  B.actions.push({ icon: 'back', label: 'Way back to here', run: function (c) { follow({ lat: c.lngLat.lat, lng: c.lngLat.lng, name: c.name || 'the spot you picked' }, true); } });
   try {                                     // the page was closed or reloaded on the way: offer to go on
     var was = JSON.parse(window.localStorage.getItem('wayback') || 'null');
     if (was && isFinite(was.lat) && isFinite(was.lng) && !B.embed) {
@@ -157,7 +167,7 @@
       function () { window.prompt('Copy this:', text); });
   }
   function spotWords(at) { return at[1].toFixed(6) + ', ' + at[0].toFixed(6); }
-  B.actions.push({ label: 'Share', run: function (c) { var at = [c.lngLat.lng, c.lngLat.lat]; send(at, (c.name || 'Meet here') + ': ' + spotWords(at)); } });
+  B.actions.push({ icon: 'share', label: 'Share location', run: function (c) { var at = [c.lngLat.lng, c.lngLat.lat]; send(at, (c.name || 'Meet here') + ': ' + spotWords(at)); } });
   var sbar = $('share-bar'), found = null;
   B.bars.share = { hide: function () { sbar.hidden = true; } };
   function mine() {
@@ -362,7 +372,7 @@
     told(); drawChart(); pointAt(0);
   });
   var LINES = { mvum_roads: 'Road', mvum_trails: 'Trail', trails: 'Trail', roads_added: 'Road', snow_trails: 'Snowmobile trail', ski_runs: 'Ski run' };
-  B.actions.push({ label: 'How much it climbs', show: function (c) { return !!LINES[c.source]; }, run: function (c) {
+  B.actions.push({ icon: 'climb', label: 'Elevation profile', show: function (c) { return !!LINES[c.source]; }, run: function (c) {
     var l = wholeLine(c.source, c.lngLat, c.props);
     if (l) climb([l], c.props.name || (LINES[c.source] + (c.props.id ? ' ' + c.props.id : '')));
     else B.toast('That line is not loaded any more. Tap it again.', true);

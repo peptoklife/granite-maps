@@ -22,6 +22,8 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 - Work-log entries here are public too: write "the owner", never a personal name.
 
 ## Making a map sheet
+Sizes (the owner's plan, 25 Dec 2026): 24x24 mile sheets for everywhere on the map (topo: it stays sharp at that size; not built yet), 12x12 for OHV and
+other good riding areas, 3x3 only for places the owner picks.
 Use the skill for its size: `map-3x3`, `map-6x6` or `map-12x12` (in `.claude/skills/`). They share
 the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finished sheet.
 `tools/fetch_roads.py` fills in roads from the Forest Service, USGS and OpenStreetMap.
@@ -92,7 +94,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   OSIP 2024 one-foot imagery (`exportImage`, small requests only: large ones come back partly
   black). If OSIP fails, the map falls back to USGS imagery.
   OSIP is asked for `format=jpgpng` so it is see-through past the Oregon line (plain jpg comes back black there).
-  East of -117.25 (Idaho) and zoomed in, USGS NAIP Plus (about 2 ft, `imagery.nationalmap.gov`, added 25 Dec 2026)
+  Idaho (east of -117.25), zoomed in, since 25 Dec 2026: USDA NAIP 2025 at 1 ft from Microsoft Planetary Computer (`askNaip()` in `js/map.js` first asks for a mosaic number, no key), and in Ada County from zoom 17 the 2025 3-inch photo of the Ada County Highway District (its service states no terms). The State of Idaho copy (ISU) and insideidaho.org were too slow or older. Backup when Microsoft does not answer: USGS NAIP Plus (about 2 ft, `imagery.nationalmap.gov`, added 25 Dec 2026)
   fills in; it refuses pieces in bursts, so `js/map.js` retries gently.
 - `vercel.json` sets a strict Content-Security-Policy. A new outside host (tiles, fonts) must
   be added there or the browser will block it.
@@ -123,6 +125,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   white picture). The pictures live in `js/legend.js` as plain shapes so the site, the panel and the PDFs draw the
   same badge (`tools/fetch_sites.py`, Forest Service recreation sites; private recreation residences are left out).
   Forest Service rentals are named "... Rental": the word "cabin" is never printed, and `check_sheet.py` fails a sheet that has it.
+- OHV parking, boats and camping (the owner's ask, 25 Dec 2026): `tools/fetch_access.py` -> `data/<id>/sites_access.geojson` (Oregon State Marine Board, Idaho Fish and Game,
+  Forest Service OHV trailheads, OpenStreetMap), joined by `parking_and_boats()` in `build_layers.py`: one badge where two sources know a place, `siteOhv` for OHV parking,
+  and the distance from a camp to the nearest motor trail (a distance, never "you may ride from camp"). Run it for every new area. Closed ramps carry the date they were checked: refetch now and then.
+- "Directions" (`js/trip.js`): opens Apple Maps on iPhones, Google Maps elsewhere, only on a tap. No routing of our own: the roads still have gaps where two agencies' lines do not meet.
 - Reference layers, added 25 Dec 2026 and OFF until switched on: hunting units with travel management and access
   areas (ODFW), past wildfires (100 acres or more since 1985), old mines and prospects (USGS MRDS; bare mineral
   "occurrences" and gravel pits left out), snowmobile trails (Forest Service snow trails). `tools/fetch_extra.py`
@@ -158,7 +164,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Keep: unofficial, follow ski patrol, ropes and signs; credits to OpenStreetMap (run and lift data stays under the ODbL), USGS / USDA NAIP, Meta / World Resources Institute.
 - Card over a ski area (`js/ski.js`, 25 Dec 2026, asked for by the owner): shows when the middle of the map is inside a resort's box, with "3D ski map", the PDF when the
   resort has a free one, and Ski / Trails & roads / Both. Ski is chosen November to April, otherwise trails and roads. It only filters lines wholly inside the resort (`within`); main roads always stay.
-  Lifts are red with cross-ties and "Lift:" names; runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
+  Lifts are plain red lines of one width with "Lift:" names and, along the line, a chair with as many riders on it as it carries (never run-style arrows, the owner's ask; the 3D ski map gets the same from `tools/import_ski.py`, where `tools/ski_cable.js` hangs them in the air as straight cables); runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);
@@ -182,7 +188,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
 - Five tools, added 25 Dec 2026 (the owner picked them): under Tools, and as buttons in every popup (`B.actions` in `js/map.js`: a script adds one with `B.actions.push`).
   They run off the layer files every area has, so a new area gets them by itself. One bar at the bottom at a time (`B.only(id)`, `B.bars`); the way back, the track and the chosen ride sit in
   `#top-bars` so the map's own buttons stay free.
-  - `js/ride.js`, "What can I ride today?": MVUM dates by vehicle and day; side-by-side means routes open to all vehicles; BLM trails by `use`; a BLM limit it cannot read is left out, a BLM motor trail with
+  - `js/ride.js`, "What are you driving?" (the owner's ask, 25 Dec 2026; also a button in Layers): Jeep, UTV over 50 in, ATV, dirt bike, bicycle. Listed open turns green, listed closed is hidden, no record keeps its own color and says so. Bicycle only hides wilderness trails (no agency record on bicycles). It stays on while other tools are used. Layers shared with the ski card are thinned only through `B.limit(who, layer, condition)`. MVUM dates by vehicle and day; UTVs (the owner's rule): a 50 inch route type (`WIDTH50` in `js/map.js`) is closed to a UTV over 50 in, any other route follows the ATV dates; a BLM "ATV trail" shows as not listed for UTVs, because BLM has its own UTV class. The popup and the filter must agree, and share the machine icons (`data-icon`); BLM trails by `use`; a BLM limit it cannot read is left out, a BLM motor trail with
     no `use` is dashed. Green is "listed open", never "legal": keep the warnings. A new date or note format in the data must be handled there.
   - `js/trip.js`: way back (straight line, own GPS watch, kept in `localStorage` as `wayback` and `truck`), share (the visitor's own share sheet or text message, spot after the `#`), climb (whole road or trail
     joined by name, a measured line, the track, a GPX file; heights averaged over about 300 ft, checked against ski runs with known drops: 2 to 5 percent low).
@@ -200,7 +206,10 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   maps to download that cover it (the `SHEETS` list in `js/map.js`: keep it in step with `downloads.html`).
 - Search looks through `layers/places.json` on the visitor's device: every name drawn on the map plus USGS
   place names (`tools/fetch_places.py`), and pasted GPS coordinates. Nothing typed is sent anywhere.
-- No live data for now (no live fire, weather or road feeds).
+- Live data (the owner asked for snow and weather on 25 Dec 2026; still no live fire or road feeds). It loads only when used, shows its source and time, and a failure never looks like "no snow" or "no warning".
+  - `js/weather.js`: "Weather and snow" in every popup and under Tools. National Weather Service forecast and active warnings (`api.weather.gov`), snow depth at the spot (NOAA NOHRSC `identify`, metres). The spot goes out rounded to 3 decimals.
+  - Layer `snowdepth` ("Snow depth today", off; on in the Snow set): NOAA's daily analysis, 1 km squares, colors as in its own legend (inches).
+  - `js/snow.js`: hourly depth and temperature at the USDA SNOTEL station at a ski area (`snotel` and `zone` in `SKI`, and `SNOTEL` in `tools/import_ski.py`). Shown on the ski card and the 3D ski page. Bogus Basin publishes no feed: open lifts and runs are a link to its own page.
 
 ## Warnings the site must always show
 - Property lines are approximate, not a survey.

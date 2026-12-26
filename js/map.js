@@ -25,9 +25,45 @@
   var NAIP = 'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage' +
     '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&f=image';
   // A plain box, not the state's outline: nothing is asked for west of Idaho's westmost point.
-  var IDAHO = [-117.25, 40.0, -111.0, 49.01];      // and Nevada under it
+  var IDAHO = [-117.25, 40.0, -111.0, 49.01];      // and Nevada and Montana beside it
   var NEVADA = [-120.1, 40.0, -117.25, 42.0];       // Nevada west of that box, south of the Oregon line
+  var naipNumber = '', NAIPS = 'naip://{z}/{x}/{y}/{bbox-epsg-3857}', SHARP = 'https://planetarycomputer.microsoft.com/api/data/v1/mosaic/';
+  // Ada County's 2025 photo, 3 inches a pixel, from the Ada County Highway District: only when zoomed far in. See-through outside the county.
+  var ADA = 'https://gis.achdidaho.org/imagery/rest/services/Imagery/Ada_County_Imagery_2025/ImageServer/exportImage' +
+    '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpgpng&interpolation=RSP_BilinearInterpolation&f=image';
+  // Some of these servers now and then drop a request and answer the next: "again://" asks up to three times, a little apart.
+  function again(url, stop) {
+    function gone() { var e = new Error('no longer wanted'); e.name = 'AbortError'; return e; }
+    return (function ask(left) {
+      // One try may take 20 seconds; a server that hangs must not keep the backup photo from showing.
+      var one = new AbortController(), timer = setTimeout(function () { one.abort(); }, 20000), off = function () { one.abort(); };
+      stop.signal.addEventListener('abort', off);
+      function done() { clearTimeout(timer); stop.signal.removeEventListener('abort', off); }
+      return fetch(url, { credentials: 'omit', signal: one.signal }).then(function (r) {
+        if (r.ok) return r.arrayBuffer().then(function (b) { return { data: b, cacheControl: r.headers.get('Cache-Control'), expires: r.headers.get('Expires') }; });
+        var e = new Error('picture ' + r.status); e.status = r.status; throw e;
+      }).then(function (d) { done(); return d; }, function (e) {
+        done();
+        if (stop.signal.aborted) throw gone();
+        if (e.name === 'AbortError') throw new Error('picture took too long');
+        if (left < 2 || e.status === 404) throw e;
+        return new Promise(function (ok) { setTimeout(ok, 700 * (4 - left)); }).then(function () { if (stop.signal.aborted) throw gone(); return ask(left - 1); });
+      });
+    })(3);
+  }
+  if (window.maplibregl) {
+    maplibregl.addProtocol('again', function (q, stop) { return again(q.url.slice(8), stop); });
+    // naip://z/x/y/box: which server is asked is decided piece by piece, see askNaip()
+    maplibregl.addProtocol('naip', function (q, stop) {
+      var a = q.url.slice(7).split('/');
+      return again(naipNumber ? SHARP + naipNumber + '/tiles/WebMercatorQuad/' + a.slice(0, 3).join('/') + '@2x?collection=naip&assets=image&asset_bidx=image%7C1%2C2%2C3&format=jpg' : NAIP.replace('{bbox-epsg-3857}', a[3]), stop);
+    });
+  }
   var USGS_SAT = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}';
+
+  // Snow on the ground, NOAA's daily analysis. A square is about half a mile, so nothing finer than zoom 10 is asked for.
+  var SNOWDEPTH = 'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer/export' +
+    '?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&layers=show:3&transparent=true&format=png32&f=image';
 
   // How steep the ground is, worked out by the USGS elevation server. Under 15 degrees it is see-through.
   // Checked 25 Dec 2026 against slopes computed from the elevations: 98.7% of the ground agrees, no ZFactor needed.
@@ -88,7 +124,10 @@
     var line = { x1: 3, x2: 41, y1: 9, y2: 9, stroke: s.c, 'stroke-width': w, 'stroke-opacity': s.edge === 'white' ? 1 : 0.8 };
     if (s.dash) line['stroke-dasharray'] = (w * 2.6) + ' ' + (w * 1.5);
     put('line', line);
-    if (s.key === 'skiLift') [9, 22, 35].forEach(function (x) { put('line', { x1: x, x2: x, y1: 3, y2: 15, stroke: s.c, 'stroke-width': 2.4 }); });
+    if (s.key === 'skiLift') {             // the chair on it, with its riders
+      put('rect', { x: 11, y: 2, width: 22, height: 14, rx: 2.5, fill: '#fff', stroke: s.c, 'stroke-width': 1.6 });
+      [16, 22, 28].forEach(function (x) { put('circle', { cx: x, cy: 6.5, r: 1.8, fill: '#18222b' }); put('rect', { x: x - 2, y: 9, width: 4, height: 4.5, rx: 1.2, fill: '#18222b' }); });
+    }
     if (/^ski(Easy|More|Most|Expert)$/.test(s.key)) put('path', { d: 'M28 9 18 4l3 5-3 5z', fill: s.key === 'skiExpert' ? '#2b2118' : '#fff' });
     svg.setAttribute('viewBox', '0 0 44 18');
     svg.setAttribute('class', 'swatch-line');
@@ -99,7 +138,7 @@
     { id: 'roads', label: 'Roads', on: true,
       samples: [S('roadMain'), S('roadOpen'), S('roadClosed'), S('roadUnclear'), S('roadOther')] },
     { id: 'mvum', label: 'Motor vehicle routes (MVUM)', on: true,
-      note: 'Oregon: Umatilla National Forest side only. Idaho, Montana and Nevada: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon). Dashed means seasonal: tap the route for dates.',
+      note: 'Oregon: Umatilla National Forest side only. Idaho, Montana and Nevada: the national forests, but almost none for the Beaverhead-Deerlodge (Butte, Anaconda, Philipsburg, Dillon). Dashed means seasonal: tap the route for dates. No route shown does not mean open or closed.',
       samples: [S('mvumAll'), S('mvumHighway'), S('mvumTrail50'), S('mvumMoto'), S('mvumSpecial'), S('mvumSeasonal')] },
     { id: 'trails', label: 'Trails', on: true, samples: [S('trailWilderness'), S('trailMotor'), S('trailOther')] },
     { id: 'land', label: 'Public land', on: true,
@@ -107,14 +146,14 @@
       samples: [S('landForest'), S('landBLM'), S('landState'), S('landTribal'), S('landOther')] },
     { id: 'wilderness', label: 'Wilderness', on: true, samples: [S('wilderness')] },
     { id: 'water', label: 'Rivers, creeks and lakes', on: true, samples: [S('creek'), S('lake')] },
-    { id: 'sites', label: 'Campgrounds, trailheads, fuel and services', on: true,
-      note: 'Forest Service and BLM sites; fuel, clinics, ranger stations, lookouts and hot springs are from OpenStreetMap volunteers. Check it is open before you go.',
+    { id: 'sites', label: 'Camping, OHV parking, boats and services', on: true,
+      note: 'Forest Service, BLM, Oregon State Marine Board and Idaho Fish and Game sites. Fuel, clinics, lookouts, hot springs and some camps, ramps and parking are from OpenStreetMap volunteers. Check it is open before you go.',
       samples: SITES.map(S) },
     { id: 'ski', label: 'Ski areas', on: true,
       note: 'Bogus Basin and Brundage Mountain so far. Unofficial. Runs and lifts open and close daily: follow ski patrol, ropes and signs. Tap the ski area to open its 3D map.',
       samples: [S('skiArea'), S('skiEasy'), S('skiMore'), S('skiMost'), S('skiExpert'), S('skiLift')] },
     { id: 'lots', label: 'Property lines', on: true,
-      note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties. In Montana, parcels of about 10 acres or more. None for the rest of Idaho or for Nevada: tap to see whether land is private.',
+      note: 'Approximate, not a survey. Shown when zoomed in. Around Boise: only parcels of about 10 acres or more, and only Ada, Boise, Washington, Valley, Camas and Gooding counties. In Montana, parcels of about 10 acres or more. None for the rest of Idaho or for Nevada: there a tap tells who manages the land in general, not where the boundary is.',
       samples: [S('lotPrivate'), S('lotPublic')] },
     { id: 'buildings', label: 'Buildings in 3D', on: true,
       note: 'Granite only so far, and only in the 3D and standing views. Shapes and heights are approximate, measured from the air in 2020. Buildings are private property: do not go in without permission.',
@@ -132,6 +171,9 @@
     { id: 'steep', label: 'Steep ground', on: false,
       note: 'Approximate, from USGS elevations; needs signal, shown when zoomed in. It can miss cliffs, banks and gullies: ground with no color is not always safe. Not an avalanche forecast.',
       samples: [S('steep15'), S('steep25'), S('steep35'), S('steep45')] },
+    { id: 'snowdepth', label: 'Snow depth today', on: false,
+      note: 'A daily estimate by NOAA from stations, satellites and a snow model, in squares of about half a mile; needs signal. Wind, sun and shade change it from slope to slope. Not an avalanche forecast, and it does not say a road is passable. Tap a spot and choose “Weather and snow” for its depth.',
+      samples: [S('snow1'), S('snow2'), S('snow3'), S('snow4'), S('snow5'), S('snow6')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
       note: 'Around Granite only so far. Mapped by volunteers, so many are missing: no gate shown does not mean the road is open.',
       samples: [S('gate')] },
@@ -139,7 +181,7 @@
       note: 'From USGS records. A spring can be dry, and the water is not tested: treat it before drinking.',
       samples: [S('spring')] },
     { id: 'plss', label: 'Township and section grid', on: false,
-      note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “More about this spot” for its section.',
+      note: 'The survey grid used in land descriptions. Shown when zoomed in; tap a spot and open “Location details” for its section.',
       samples: [S('section')] },
     { id: 'snow', label: 'Snowmobile trails', on: false,
       note: 'Forest Service snow trails. Grooming, snow depth and closures are not shown.',
@@ -186,10 +228,12 @@
         },
         // The state's 1 ft photo takes several seconds a piece; this quick, softer one shows until it arrives.
         satquick: { type: 'raster', tiles: [USGS_SAT], tileSize: 256, maxzoom: 16, attribution: 'USGS The National Map' },
-        naip: { type: 'raster', tiles: [NAIP], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
-          attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP via USGS The National Map' },
-        naip2: { type: 'raster', tiles: [NAIP], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
-          attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP via USGS The National Map' },
+        naip: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: IDAHO,
+          attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP' },
+        naip2: { type: 'raster', tiles: [NAIPS], tileSize: 512, minzoom: 12, maxzoom: 18, bounds: NEVADA,
+          attribution: 'Idaho, Montana and Nevada imagery: USDA NAIP' },
+        ada: { type: 'raster', tiles: ['again://' + ADA], tileSize: 512, minzoom: 17, maxzoom: 20, bounds: [-116.52, 42.99, -115.97, 43.82],
+          attribution: 'Ada County 2025, ACHD' },
         sat: {
           type: 'raster', tiles: [OSIP], tileSize: 512, maxzoom: 18,
           attribution: 'Imagery: <a href="https://imagery.oregonexplorer.info/">Oregon Statewide Imagery Program 2024</a>'
@@ -199,8 +243,9 @@
         { id: 'bg', type: 'background', paint: { 'background-color': '#dfe6da' } },
         { id: 'topo', type: 'raster', source: 'topo', layout: { visibility: base === 'topo' ? 'visible' : 'none' } },
         { id: 'satquick', type: 'raster', source: 'satquick', layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
-        { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
-        { id: 'naip2', type: 'raster', source: 'naip2', minzoom: 12, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
+        { id: 'naip', type: 'raster', source: 'naip', minzoom: 12, layout: { visibility: 'none' } },          // shown by askNaip()
+        { id: 'naip2', type: 'raster', source: 'naip2', minzoom: 12, layout: { visibility: 'none' } },
+        { id: 'ada', type: 'raster', source: 'ada', minzoom: 17, layout: { visibility: base === 'sat' ? 'visible' : 'none' } },
         { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: base === 'sat' ? 'visible' : 'none' } }
       ]
     }
@@ -227,7 +272,7 @@
   var SOURCES = { roads: ['roads_added'], mvum: ['mvum_roads', 'mvum_trails'], trails: ['trails'],
     land: ['land'], wilderness: ['wilderness'], water: ['creeks', 'lakes'], sites: ['sites'], lots: ['tax_lots'],
     hunting: ['hunt_units', 'hunt_areas'], burns: ['burns'], mines: ['mines'], snow: ['snow_trails'], ski: ['ski_runs', 'ski_lifts'],
-    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], buildings: ['buildings'] };
+    gates: ['gates'], springs: ['springs'], plss: ['plss', 'plss_towns'], steep: [], snowdepth: [], buildings: ['buildings'] };
   function markFailed(id, on) {
     var n = $('failed-' + id);
     if (n) n.hidden = !on;
@@ -463,6 +508,12 @@
       }
       add('steep', { id: 'steep-pic', type: 'raster', source: 'steep', minzoom: 11, paint: { 'raster-opacity': 0.5 } });
     },
+    snowdepth: function () {
+      if (!map.getSource('snowdepth')) {
+        map.addSource('snowdepth', { type: 'raster', tiles: ['again://' + SNOWDEPTH], tileSize: 512, maxzoom: 10, attribution: 'Snow depth: NOAA' });
+      }
+      add('snowdepth', { id: 'snowdepth-pic', type: 'raster', source: 'snowdepth', paint: { 'raster-opacity': 0.6 } });
+    },
     // Drawn only in 3D: js/map3d.js opens and shuts the zoom range (seen from straight above they would hide the photo).
     // The slabs of a roof must keep their common middle, so nothing may be simplified away: tolerance near zero.
     buildings: function () {
@@ -507,11 +558,8 @@
         paint: { 'line-color': ['match', ['get', 'color'], 'expert', '#2b2118', '#ffffff'], 'line-opacity': 0.85, 'line-width': w(1.8) } });
       add('ski', { id: 'ski-runs', type: 'line', source: 'ski_runs', minzoom: 10, layout: ROUND,
         paint: { 'line-color': ['match', ['get', 'color'], 'green', L.skiEasy, 'blue', L.skiMore, 'expert', L.skiExpert, L.skiMost], 'line-width': w(1) } });
-      add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.85, 'line-width': w(2) } });
-      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': w(1.2) } });
-      // a lift is a red line with cross-ties, as on a printed trail map; a run has arrows that point downhill
-      add('ski', { id: 'ski-lift-ties', type: 'line', source: 'ski_lifts', minzoom: 11.5, paint: { 'line-color': L.skiLift,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 11.5, 6, 13, 10, 17, 20], 'line-dasharray': [0.18, 1.5] } });
+      add('ski', { id: 'ski-lift-case', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': '#fff', 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 12, 7] } });
+      add('ski', { id: 'ski-lifts', type: 'line', source: 'ski_lifts', minzoom: 10, paint: { 'line-color': L.skiLift, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 12, 4] } });          // a lift: a plain red line of one width, with chairs on it; a run has arrows that point downhill
       ['light', 'dark'].forEach(function (k) {
         if (map.hasImage('run-' + k)) return;
         var c = document.createElement('canvas'), g = c.getContext('2d');
@@ -522,8 +570,24 @@
         map.addImage('run-' + k, g.getImageData(0, 0, 40, 40), { pixelRatio: 2 });
       });
       add('ski', { id: 'ski-arrows', type: 'symbol', source: 'ski_runs', minzoom: 12.5, filter: ['>=', ['coalesce', ['get', 'drop_ft'], 0], 20],
-        layout: { 'symbol-placement': 'line', 'symbol-spacing': 95, 'icon-image': ['match', ['get', 'color'], 'expert', 'run-dark', 'run-light'],
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 220, 'icon-image': ['match', ['get', 'color'], 'expert', 'run-dark', 'run-light'],
           'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.5, 15, 0.85, 17, 1.1] } });
+      // along each chairlift: a chair with as many riders on it as it carries (tools/import_ski.py draws the same one for the 3D ski map)
+      [1, 2, 3, 4, 6, 8].forEach(function (n) {
+        if (map.hasImage('chair-' + n)) return;
+        var c = document.createElement('canvas'), g = c.getContext('2d'), wide = 13 * n + 11, i;
+        c.width = wide * 2; c.height = 80; g.scale(2, 2);
+        g.beginPath(); g.roundRect(1.25, 1.25, wide - 2.5, 37.5, 6); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = L.skiLift.color || L.skiLift; g.lineWidth = 2.5; g.stroke();
+        g.lineWidth = 2.4; g.beginPath(); g.moveTo(wide / 2, 2); g.lineTo(wide / 2, 9); g.rect(5, 9, wide - 10, 23); g.stroke();
+        g.fillStyle = '#18222b'; g.beginPath();
+        for (i = 0; i < n; i++) { g.moveTo(15.9 + 13 * i, 16); g.arc(12 + 13 * i, 16, 3.9, 0, 7); g.roundRect(7.5 + 13 * i, 20.8, 9, 10, 3); }
+        g.fill();
+        map.addImage('chair-' + n, g.getImageData(0, 0, wide * 2, 80), { pixelRatio: 2 });
+      });
+      add('ski', { id: 'ski-chairs', type: 'symbol', source: 'ski_lifts', minzoom: 11.5, filter: ['in', '-person chair', ['get', 'type']],
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 150, 'icon-allow-overlap': true, 'icon-padding': 0, 'icon-rotation-alignment': 'viewport',
+          'icon-image': ['concat', 'chair-', ['slice', ['get', 'type'], ['-', ['index-of', '-person chair', ['get', 'type']], 1], ['index-of', '-person chair', ['get', 'type']]]],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 13, 0.55, 15, 0.8, 17, 1] } });
       add('ski', { id: 'ski-lift-label', type: 'symbol', source: 'ski_lifts', minzoom: 12.8, filter: ['has', 'name'],
         layout: label({ 'text-field': ['concat', 'Lift: ', ['get', 'name']], 'text-size': 12, 'text-offset': [0, -1.1], 'symbol-spacing': 420 }),
         paint: { 'text-color': '#a30d18', 'text-halo-color': 'rgba(255,255,255,0.97)', 'text-halo-width': 2 } });
@@ -633,7 +697,7 @@
   }
 
   // Drawing order, bottom to top.
-  var ORDER = ['steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
+  var ORDER = ['snowdepth', 'steep', 'land', 'burns', 'plss', 'lots', 'wilderness', 'hunting', 'water', 'roads', 'mvum', 'snow', 'ski', 'trails', 'springs', 'gates', 'buildings', 'mines', 'sites'];
 
   function setGroup(id, on) {
     if (on && failed[id]) {
@@ -706,9 +770,10 @@
   function applyBase() {
     if (base === 'sat') checkImagery();
     map.setLayoutProperty('topo', 'visibility', base === 'topo' ? 'visible' : 'none');
-    ['satquick', 'naip', 'naip2', 'sat'].forEach(function (id) {
-      map.setLayoutProperty(id, 'visibility', base === 'sat' ? 'visible' : 'none');
+    ['satquick', 'naip', 'naip2', 'ada', 'sat'].forEach(function (id) {
+      map.setLayoutProperty(id, 'visibility', base === 'sat' && (!/^naip/.test(id) || /sharp|backup/.test(naipState)) ? 'visible' : 'none');
     });
+    askNaip();
   }
   function setBase(which) {
     base = which;
@@ -736,33 +801,47 @@
       layout: { visibility: base === 'sat' ? 'visible' : 'none' } }, 'naip');   // under the Idaho photo
     showToast('Oregon 2024 imagery is not answering. Showing lower-detail USGS imagery instead.');
   }
-  // The NAIP server now and then refuses a piece when many are asked for at once. Ask again, gently:
-  // one retry at a time, at least 12 seconds apart, at most 12 in a visit, and only while Idaho is
-  // on screen and zoomed in. The softer USGS photo shows meanwhile.
-  var naipRetries = 0, naipLast = 0, naipTimer = null;
+  // Idaho's sharp photo: the 2025 federal one, 1 ft a pixel, from Microsoft's Planetary Computer (open, no key, no account).
+  // Its server first hands out a number for "the newest photo everywhere"; the pieces are then asked for with that number.
+  // Asked only when Idaho is on screen and zoomed in. No number, or pieces that keep failing: the USGS copy, about 2 ft.
+  var naipState = '', naipAsked = 0, naipErrors = 0;
   function naipInView() {
     if (base !== 'sat' || map.getZoom() < 12) return false;
     var b = map.getBounds();
     return [IDAHO, NEVADA].some(function (r) { return b.getEast() > r[0] && b.getWest() < r[2] && b.getNorth() > r[1] && b.getSouth() < r[3]; });
   }
-  function retryNaip() {
-    if (naipTimer || naipRetries >= 12 || !naipInView()) return;
-    var wait = Math.max(4000, 12000 - (Date.now() - naipLast));
-    naipTimer = setTimeout(function () {
-      naipTimer = null;
-      var src = map.getSource('naip');
-      if (!src || !naipInView()) return;
-      naipRetries++;
-      naipLast = Date.now();
-      src.setTiles([NAIP]);
-      if (map.getSource('naip2')) map.getSource('naip2').setTiles([NAIP]);
-    }, wait);
+  function showNaip(state, number) {
+    var again = !!naipNumber || naipState === 'backup';
+    naipState = state; naipNumber = number; naipErrors = 0;
+    if (again) ['naip', 'naip2'].forEach(function (id) { map.getSource(id).setTiles([NAIPS]); });       // pieces asked for before are asked for again
+    applyBase();
   }
-  var steepErrors = 0;
+  function askNaip() {
+    if (!ready || naipState === 'asking' || naipState === 'sharp' || Date.now() - naipAsked < 60000 || !naipInView()) return;
+    var had = naipState;
+    naipState = 'asking'; naipAsked = Date.now();
+    var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
+    fetch(SHARP + 'register', { method: 'POST', credentials: 'omit', signal: stop.signal, headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ collections: ['naip'], 'filter-lang': 'cql2-json', sortby: [{ field: 'datetime', direction: 'desc' }],
+        filter: { op: '>=', args: [{ property: 'datetime' }, '2023-01-01T00:00:00Z'] } })
+    }).then(function (r) { if (!r.ok) throw new Error('photo ' + r.status); return r.json(); }).then(function (d) {
+      clearTimeout(timer);
+      if (!/^[\w.-]+$/.test(d.searchid || '')) throw new Error('photo: no number');
+      if (had === 'backup') naipState = had;
+      showNaip('sharp', d.searchid);
+    }).catch(function () {
+      clearTimeout(timer);
+      if (had === 'backup') naipState = had; else showNaip('backup', '');
+    });
+  }
+  map.on('moveend', askNaip);
+  var steepErrors = 0, snowErrors = 0;
   map.on('error', function (e) {
     var id = e && e.sourceId;
-    if (id === 'naip' || id === 'naip2') { retryNaip(); return; }
+    if (id === 'naip' || id === 'naip2') { if (++naipErrors === 3 && naipState === 'sharp') { naipAsked = Date.now(); showNaip('backup', ''); } return; }
+    if (id === 'ada') return;                 // the 1 ft photo under it stays
     if (id === 'steep') { if (++steepErrors === 6) showToast('The steepness shading is not loading right now. Check your signal, or try again later.', true); return; }
+    if (id === 'snowdepth') { if (++snowErrors === 1) showToast('The snow depth is not loading right now: no color does not mean no snow. Check your signal, or try again later.', true); return; }
     if (id === 'sat') {
       // If the Oregon imagery server keeps failing, fall back to USGS imagery.
       if (!satFallback) { if (++satErrors >= 6 && ready) useBackupImagery(); }
@@ -877,7 +956,16 @@
     p.appendChild(document.createTextNode(String(v)));
     parent.appendChild(p);
   }
-  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : 'not allowed'; }
+  var NO = 'not allowed', WIDTH50 = ['7', '8', '16', '17'];       // the MVUM's route types for vehicles 50 inches wide or less
+  function dates(d) { return d === '01/01-12/31' ? 'all year' : d ? d.replace('-', ' to ') : NO; }
+  function machine(parent, icon, k, v) {     // a line with the machine's picture, the same one as in "What are you driving?"
+    row(parent, k, v);
+    var p = parent.lastChild, words = document.createElement('span');
+    while (p.firstChild) words.appendChild(p.firstChild);
+    p.appendChild(words);
+    p.className = v.indexOf('not ') === 0 ? 'machine machine-no' : 'machine';
+    p.dataset.icon = icon;
+  }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
   function describe(f, land) {
@@ -890,15 +978,22 @@
       h.textContent = (s === 'mvum_roads' ? 'MVUM road ' : 'MVUM trail ') + (p.name || p.id || '');
       row(el, 'Number', p.name ? p.id : '');
       row(el, 'Rule', p.rule);
-      row(el, 'Cars and trucks', dates(p.car));
-      row(el, 'Motorcycles', dates(p.motorcycle));
-      row(el, 'ATVs', dates(p.atv));
+      machine(el, 'jeep', 'Jeeps, cars and trucks', dates(p.car));
+      // The records have no word for UTVs. The owner's rule: a 50 inch limit holds for them too; with no width given they go where ATVs go.
+      machine(el, 'utv', 'UTVs', !p.atv ? NO : WIDTH50.indexOf(p.symbol) >= 0 ? (p.atv === '01/01-12/31' ? '' : dates(p.atv) + ', ') + 'only 50 inches wide or less' : dates(p.atv));
+      machine(el, 'atv', 'ATVs', dates(p.atv));
+      machine(el, 'moto', 'Motorcycles', dates(p.motorcycle));
       row(el, 'Note', 'The printed Forest Service motor vehicle use map is the legal authority.');
     } else if (s === 'trails') {
       h.textContent = p.name || 'Trail';
       row(el, 'Use', LEGEND[p.wilderness ? 'trailWilderness' : p.motor ? 'trailMotor' : 'trailOther'].label);
       if (p.rating) row(el, 'BLM rating', p.rating);
       row(el, 'BLM lists it as', p.use);
+      if (p.motor && p.use) {
+        machine(el, 'utv', 'UTVs', p.use === 'UTV trail' ? 'listed' : p.use === 'ATV trail' ? 'not listed, ask about width' : 'not listed');
+        machine(el, 'atv', 'ATVs', p.use === 'UTV trail' || p.use === 'ATV trail' ? 'listed' : 'not listed');
+        machine(el, 'moto', 'Motorcycles', 'listed');
+      }
       row(el, 'Limit', p.note);
       if (p.motor) row(el, 'Note', 'Ask the BLM office for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
@@ -918,6 +1013,10 @@
     } else if (s === 'sites') {
       h.textContent = p.name;
       row(el, 'What', LEGEND[p.icon] && LEGEND[p.icon].label);
+      row(el, 'Boats', p.boat);
+      row(el, 'On', p.on);
+      row(el, 'Season', p.season);
+      row(el, 'Nearest motor trail', p.motor && p.motor + '. Ask whether you may ride from here.');
       row(el, 'Fee', p.fee);
       row(el, 'Toilets', p.toilets);
       row(el, 'Water', p.water);
@@ -971,10 +1070,12 @@
       row(el, 'Note', 'Grooming, snow depth and closures are not shown. Ask the ranger district.');
     } else if (s === 'land') {
       h.textContent = p.name || p.kind;
-      row(el, 'Land', p.name ? p.kind : '');
+      if (p.name && String(p.name).toLowerCase().indexOf(String(p.kind).toLowerCase()) < 0) row(el, 'Land', p.kind);
       if (p.kind === 'Military land') row(el, 'Warning', 'Access is limited and can be dangerous (live firing). Stay out unless the installation says it is open, and obey what is posted.');
-      if (p.kind === 'Tribal land') row(el, 'Access', 'You may need the tribe’s permission to be here, to camp, hunt or fish, or to ride. Ask the tribal office first.');
-      row(el, 'Note', 'Land type from BLM records or, in Montana, the State Library. Boundaries are approximate.');
+      if (p.kind === 'Tribal land') row(el, 'Access', 'The tribe’s rules apply here, and a state license may not be enough. Get the tribe’s permission before you enter, camp, hunt, fish or ride: ask the tribal office.');
+      var source = document.createElement('p');
+      source.textContent = 'BLM records or, in Montana, the State Library · Boundaries are approximate';
+      el.appendChild(source);
     } else if (s === 'none') {
       h.textContent = 'Public land';
       row(el, 'Note', 'The county lists this lot as public. The records here do not say who manages it.');
@@ -1002,8 +1103,10 @@
   // Keep in step with downloads.html when a sheet is published.
   var RELEASE = 'https://github.com/peptoklife/granite-maps/releases/download/';
   // Ski areas with their own 3D map (ski/<name>/, made by tools/import_ski.py), and the ground each one covers.
-  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823] },
-    { id: 'brundage', name: 'Brundage Mountain', at: 'ski/brundage/', box: [-116.1735, 44.9829, -116.1185, 45.0199] }];
+  var SKI = [{ id: 'bogus-basin', name: 'Bogus Basin', at: 'ski/bogus-basin/', box: [-116.12489, 43.74995, -116.05449, 43.78823],
+    snotel: '978:ID:SNTL', zone: -8, report: 'https://bogusbasin.org/your-mountain/conditions-webcams/' },
+    { id: 'brundage', name: 'Brundage Mountain', at: 'ski/brundage/', box: [-116.1735, 44.9829, -116.1185, 45.0199],
+      snotel: '370:ID:SNTL', zone: -8, station: 'Brundage Reservoir, 3 miles north', report: 'https://brundage.com/' }];
   var SHEETS = [
     { name: 'Granite 3 x 3 miles, satellite (1 ft detail)', file: 'Granite_3x3_Satellite.pdf', mb: 94, set: 'maps-v4', box: [-118.4475, 44.7876, -118.3875, 44.8318] },
     { name: 'Granite 6 x 6 miles, satellite (2 ft detail)', file: 'Granite_6x6_Satellite.pdf', mb: 115, set: 'maps-v4', box: [-118.4774, 44.7655, -118.3575, 44.8539] },
@@ -1048,7 +1151,8 @@
     { name: 'Granite to Sumpter, satellite', file: 'Granite_to_Sumpter_Satellite.pdf', mb: 180, box: [-118.4631, 44.6683, -118.1532, 44.889] },
     { name: 'Granite to Olive Lake, topo', file: 'Granite_to_Olive_Lake_Topo.pdf', mb: 60, box: [-118.6306, 44.7066, -118.382, 44.8837] },
     { name: 'Granite to Olive Lake, satellite', file: 'Granite_to_Olive_Lake_Satellite.pdf', mb: 190, box: [-118.6306, 44.7066, -118.382, 44.8837] },
-    { name: 'Bogus Basin ski map', file: 'Bogus_Basin_Map.pdf', mb: 19, set: 'ski-v1', box: [-116.12489, 43.74995, -116.05449, 43.78823] }
+    { name: 'Bogus Basin ski map', file: 'Bogus_Basin_Map.pdf', mb: 19, set: 'ski-v1', box: [-116.12489, 43.74995, -116.05449, 43.78823] },
+    { name: 'Brundage Mountain ski map', file: 'Brundage_Mountain_Map.pdf', mb: 23, set: 'ski-v1', box: [-116.1735, 44.9829, -116.1185, 45.0199] }
   ];
   function copyButton(text, shown) {
     var b = document.createElement('button');
@@ -1085,9 +1189,20 @@
       b.type = 'button';
       b.className = 'copy';
       b.textContent = a.label;
+      b.dataset.icon = a.icon;
       b.addEventListener('click', function () { var c = about(); close(); a.run(c); });
       box.appendChild(b);
     });
+  }
+  function coordinateStrip(text) {
+    var gps = document.createElement('div'), p = document.createElement('p');
+    gps.className = 'spot-gps';
+    p.className = 'coords';
+    p.textContent = text;
+    var b = copyButton(text, p);
+    b.dataset.icon = 'copy';
+    gps.appendChild(p); gps.appendChild(b);
+    return gps;
   }
   function drawMark(m, open) {
     var text = m.lat.toFixed(6) + ', ' + m.lng.toFixed(6);
@@ -1101,27 +1216,26 @@
     name.placeholder = 'Name this marker';
     name.setAttribute('aria-label', 'Marker name');
     name.addEventListener('input', function () { m.name = name.value; saveMarks(); });
-    var p = document.createElement('p');
-    p.className = 'coords';
-    p.textContent = text;
     var gone = document.createElement('button');
     gone.type = 'button';
     gone.className = 'copy plain';
-    gone.textContent = 'Remove';
+    gone.dataset.icon = 'remove';
+    gone.textContent = 'Remove marker';
     gone.addEventListener('click', function () {
       m.pin.remove();
       marks.splice(marks.indexOf(m), 1);
       saveMarks();
     });
-    el.appendChild(name); el.appendChild(p); el.appendChild(copyButton(text, p)); el.appendChild(gone);
-    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: '280px', offset: 30 }).setDOMContent(el);
+    el.appendChild(name); el.appendChild(coordinateStrip(text));
+    var acts = document.createElement('div'), pop = new maplibregl.Popup({ maxWidth: 'min(304px, 94vw)', className: 'marker-menu', offset: 30 }).setDOMContent(el);
     acts.className = 'acts';
     el.appendChild(acts);
     pop.on('open', function () {              // filled when opened: the other scripts load after the markers are drawn
       acts.textContent = '';
       actionButtons(acts, function () { return { lngLat: new maplibregl.LngLat(m.lng, m.lat), name: m.name }; }, function () { pop.remove(); });
+      acts.appendChild(gone);
     });
-    m.pin = new maplibregl.Marker({ color: '#1565c0' }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map);
+    m.pin = new maplibregl.Marker({ color: '#c85019' }).setLngLat([m.lng, m.lat]).setPopup(pop).addTo(map);
     m.pin.getElement().setAttribute('aria-label', 'Your marker');
     if (open) m.pin.togglePopup();
   }
@@ -1150,7 +1264,8 @@
   }
   function moreHere(lngLat, point) {
     var d = document.createElement('details'), t = document.createElement('summary');
-    t.textContent = 'More about this spot';
+    t.dataset.icon = 'info';
+    t.textContent = 'Location details';
     d.appendChild(t);
     row(d, 'UTM (WGS84)', utm(lngLat.lat, lngLat.lng));
     if (map.getLayer('plss-fill') && map.getLayoutProperty('plss-fill', 'visibility') !== 'none') {
@@ -1165,11 +1280,6 @@
     var b = copyButton(link, p);
     b.textContent = 'Copy a link to this spot';
     d.appendChild(p); d.appendChild(b);
-    var w = document.createElement('a');
-    w.className = 'site-link'; w.target = '_blank'; w.rel = 'noopener noreferrer';
-    w.href = 'https://forecast.weather.gov/MapClick.php?lat=' + lngLat.lat.toFixed(3) + '&lon=' + lngLat.lng.toFixed(3);
-    w.textContent = 'Weather forecast here (National Weather Service)';
-    d.appendChild(w);
     return d;
   }
   function standing() { return !!(window.BCM && window.BCM.stand && window.BCM.stand.on()); }     // js/stand.js
@@ -1179,17 +1289,15 @@
     var text = lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6);
     var el = whatIs({ lngLat: lngLat, point: point || map.project(lngLat) });
     var h = document.createElement(el ? 'h4' : 'h3');
-    h.textContent = el ? 'GPS coordinates' : 'Coordinates here';
+    h.textContent = el ? 'GPS coordinates' : 'Selected location';
+    if (el) h.className = 'sr-only';
     if (!el) { el = document.createElement('div'); el.className = 'pop'; }
-    var p = document.createElement('p');
-    p.className = 'coords';
-    p.textContent = text;
-    var b = copyButton(text, p);
     var acts = document.createElement('div');
     acts.className = 'acts';
-    el.appendChild(h); el.appendChild(p); el.appendChild(acts); acts.appendChild(b);
+    el.appendChild(h); el.appendChild(coordinateStrip(text)); el.appendChild(acts);
     var drop = document.createElement('button');
     drop.type = 'button';
+    drop.dataset.icon = 'pin';
     drop.className = 'copy';
     drop.textContent = 'Drop a marker';
     drop.addEventListener('click', function () { if (spot) spot.remove(); addMark(lngLat); });
@@ -1197,8 +1305,9 @@
     if (window.BCM && window.BCM.stand) {
       var look = document.createElement('button');
       look.type = 'button';
+      look.dataset.icon = 'eye';
       look.className = 'copy';
-      look.textContent = 'Stand here and look around';
+      look.textContent = 'Look around';
       look.addEventListener('click', function () { if (spot) spot.remove(); window.BCM.stand.here(lngLat); });
       acts.appendChild(look);
     }
@@ -1216,15 +1325,21 @@
       return lngLat.lng >= s.box[0] && lngLat.lng <= s.box[2] && lngLat.lat >= s.box[1] && lngLat.lat <= s.box[3];
     });
     var box = document.createElement('details'), t = document.createElement('summary');
-    t.textContent = here.length ? 'Maps to download for this spot (' + here.length + ')' : 'No map to download covers this spot yet';
+    t.dataset.icon = 'map';
+    t.textContent = here.length ? 'Offline maps' : 'No offline maps here yet';
+    if (here.length) {
+      var count = document.createElement('span');
+      count.textContent = here.length;
+      t.appendChild(count);
+    }
     box.appendChild(t);
     el.appendChild(box);
     el.insertBefore(moreHere(lngLat, point || map.project(lngLat)), box);
     Array.prototype.forEach.call(el.querySelectorAll('details'), function (d) {   // make room on a small screen
       d.addEventListener('toggle', function () {
-        if (!d.open || !spot || standing()) return;
-        map.easeTo({ center: lngLat, offset: [0, -map.getContainer().clientHeight / 3], duration: 300 });
-        map.once('moveend', function () { if (spot) spot.setLngLat(lngLat); });
+        if (!d.open) return;
+        el.scrollTop += d.getBoundingClientRect().top - el.getBoundingClientRect().top;
+        fitMenu();
       });
     });
     here.forEach(function (s) {
@@ -1241,14 +1356,49 @@
     all.textContent = 'All maps';
     box.appendChild(all);
     if (spot) spot.remove();
-    spot = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(lngLat).setDOMContent(el).addTo(map);
-    el.scrollTop = 0;       // MapLibre focuses the first button, which would scroll the title out of sight
-    if (standing()) return;
-    // A tall popup: slide the map so all of it shows, clear of the header and the buttons.
-    var room = map.getContainer().getBoundingClientRect(), r = spot.getElement().getBoundingClientRect();
-    var up = r.bottom - (room.bottom - 90), down = room.top + 8 - r.top;
-    if (down > 0) map.panBy([0, -down], { duration: 200 });
-    else if (up > 0) map.panBy([0, Math.min(up, r.top - room.top - 8)], { duration: 200 });
+    var room = map.getContainer();
+    var side = map.project(lngLat).x > room.clientWidth / 2 + 1 ? 'right' : 'left';
+    var pin = document.createElement('div');
+    pin.className = 'spot-pin';
+    pin.setAttribute('aria-hidden', 'true');
+    var marker = new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat(lngLat).addTo(map);
+    var sheet = document.createElement('div');
+    sheet.className = 'spot-sheet';
+    var heading = el.querySelector('h3');
+    if (heading) sheet.appendChild(heading);
+    sheet.appendChild(el);
+    spot = new maplibregl.Popup({
+      className: 'spot-menu', maxWidth: '326px', anchor: side, offset: 34, focusAfterOpen: false
+    }).setLngLat(lngLat).setDOMContent(sheet).addTo(map);
+    var selected = spot, menu = spot.getElement();
+    menu.setAttribute('role', 'region');
+    menu.setAttribute('aria-label', 'Selected location');
+    menu.querySelector('.maplibregl-popup-close-button').focus({ preventScroll: true });
+    function fitMenu() {
+      if (!menu.isConnected) return;
+      if (standing()) { menu.classList.add('in-view'); return; }
+      var pt = map.project(lngLat), w = room.clientWidth, h = room.clientHeight;
+      var dx = 0, dy = 0;
+      if (window.matchMedia('(max-width: 700px)').matches) {
+        dx = pt.x - w / 2;
+        dy = pt.y - (h - menu.offsetHeight) / 2 - 12;
+      } else {
+        var left = pt.x + (side === 'left' ? 34 : -34 - menu.offsetWidth);
+        var top = pt.y - menu.offsetHeight / 2;
+        dx = left - Math.max(12, Math.min(left, w - menu.offsetWidth - 66));
+        dy = top - Math.max(10, Math.min(top, h - menu.offsetHeight - 92));
+      }
+      if (Math.abs(dx) + Math.abs(dy) > 1) map.panBy([dx, dy], { duration: 200 });
+    }
+    function dismiss(e) { if (e.key === 'Escape') selected.remove(); }
+    map.on('resize', fitMenu);
+    document.addEventListener('keydown', dismiss);
+    spot.on('close', function () {
+      marker.remove();
+      map.off('resize', fitMenu);
+      document.removeEventListener('keydown', dismiss);
+    });
+    fitMenu();
   }
   map.on('contextmenu', function (e) {
     e.preventDefault();
@@ -1367,6 +1517,7 @@
 
   var panel = $('panel'), opener = $('panel-open');
   function showPanel(on) {
+    if (on && spot) spot.remove();
     panel.hidden = !on;
     opener.setAttribute('aria-expanded', String(on));
     document.body.classList.toggle('panel-on', on);
@@ -1383,7 +1534,7 @@
   var find = $('find'), findBox = $('find-box'), findList = $('find-list'), findNote = $('find-note'), findOpen = $('find-open');
   var places = null, placesAsked = false, pin = null;
   var RANK = { 'Town or place': 0, 'Wilderness': 1, 'Lake': 2, 'Summit': 2, 'Road or street': 3, 'Creek or river': 3 };
-  var HELP = 'Type a name or a road number, or paste GPS coordinates.';
+  var HELP = 'Search by name, road number or GPS.';
 
   function readCoords(text) {
     // 44.8097, -118.4175   44.8097 N 118.4175 W   44 48.58 N 118 25.05 W   44°48'35"N 118°25'03"W
@@ -1434,7 +1585,7 @@
     el.appendChild(h);
     if (kind) row(el, 'What', kind);
     row(el, 'GPS', lngLat.lat.toFixed(6) + ', ' + lngLat.lng.toFixed(6));
-    var marker = new maplibregl.Marker({ color: '#d7263d' }).setLngLat(lngLat)
+    var marker = new maplibregl.Marker({ color: '#e96929' }).setLngLat(lngLat)
       .setPopup(new maplibregl.Popup({ maxWidth: '260px', offset: 30 }).setDOMContent(el)).addTo(map);
     marker.togglePopup();
     pin = marker;
@@ -1458,8 +1609,7 @@
     var li = document.createElement('li'), b = document.createElement('button'), s = document.createElement('small');
     b.type = 'button';
     b.textContent = title;
-    s.textContent = sub;
-    b.appendChild(s);
+    if (sub) { s.textContent = sub; b.appendChild(s); }
     b.addEventListener('click', act);
     li.appendChild(b);
     findList.appendChild(li);
@@ -1482,11 +1632,11 @@
     var text = findBox.value.trim();
     findList.textContent = '';
     if (!text) {                          // nothing typed yet: the areas, one tap away
-      findNote.textContent = AREAS && AREAS.length ? HELP + ' Or go straight to a place:' : HELP;
+      findNote.textContent = AREAS && AREAS.length ? 'Search by name, road number or GPS, or choose a place.' : HELP;
       SKI.forEach(skiEntry);
       (AREAS || []).forEach(function (a) {
         if (a.beside) return;
-        entry(a.name, 'Go to this area', function () { goArea(a); });
+        entry(a.name, '', function () { goArea(a); });
       });
       return;
     }
@@ -1508,6 +1658,7 @@
       : 'Nothing by that name on this map. Try part of the name, or a road number.';
   }
   function showFind(on, listFirst) {
+    if (on && spot) spot.remove();
     find.hidden = !on;
     $('area-open').setAttribute('aria-expanded', String(on));
     findOpen.setAttribute('aria-expanded', String(on));
@@ -1544,15 +1695,25 @@
   });
 
   // ---- For js/tools.js (measure, GPX, presets) -------------------------------
+  var limits = {};
   window.BCM = {
     ski: SKI.map(function (s) {
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
-      return { id: s.id, name: s.name, at: s.at, box: s.box, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
+      return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
+    width50: WIDTH50, layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },
+    // Several tools may thin out the same layer (the ski card, "What are you driving?"): each keeps its own condition, and all of them hold.
+    limit: function (who, id, extra) {
+      if (!map.getLayer(id)) return;
+      var l = limits[id] || (limits[id] = { base: map.getFilter(id) || null, by: {} });
+      l.by[who] = extra;
+      var parts = [l.base].concat(Object.keys(l.by).map(function (k) { return l.by[k]; })).filter(Boolean);
+      var want = parts.length > 1 ? ['all'].concat(parts) : parts[0] || null;
+      if (JSON.stringify(want) !== JSON.stringify(map.getFilter(id) || null)) map.setFilter(id, want);
+    },
     // One bar at the bottom at a time. The way back is only put aside, and comes back when the other bar closes.
     only: function (id) {
       var bars = this.bars;

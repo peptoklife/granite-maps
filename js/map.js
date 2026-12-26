@@ -180,7 +180,7 @@
       note: 'Rain and snow falling now, from the National Weather Service; needs signal. Mountains block radar beams, and light snow often does not show: no color does not mean it is dry. The pictures run several minutes late.',
       samples: [S('radar1'), S('radar2'), S('radar3'), S('radar4')] },
     { id: 'cell', label: 'Cell coverage', on: false,
-      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. Do not count on it for help.',
+      note: 'What the carriers report to the FCC for 4G data (June 2026), in blocks of about half a mile that are almost all covered. It is not measured: canyons, trees and your phone can leave you with nothing where the map has color. No data yet for Washington: no color there means not known. Do not count on it for help.',
       pick: { key: 'cell-who', label: 'Carrier', of: [['any', 'Any'], ['v', 'Verizon'], ['a', 'AT&T'], ['t', 'T-Mobile']], run: function () { cellShow(); } },
       samples: [S('cell2'), S('cell1')] },
     { id: 'gates', label: 'Gates and cattle guards', on: false,
@@ -788,17 +788,36 @@
     });
     return is;
   }
+  // States no coverage file was loaded for: there an empty map means "no data", never "no signal". Border areas count for both their states.
+  function cellGap(list) {
+    var have = {};
+    AREAS.forEach(function (a) { if (a.files.indexOf('cell') >= 0) have[(a.states || [])[0]] = 1; });
+    var out = {};
+    list.forEach(function (a) { (a.states || []).forEach(function (c) { if (!have[c]) out[stateNames[c] || c] = 1; }); });
+    return Object.keys(out).sort().join(', ');
+  }
+  function cellWords() {
+    var el = $('cell-source');
+    if (!el || !AREAS) return;
+    var b = map.getBounds(), seen = AREAS.filter(function (a) { return b.getEast() > a.box[0] && b.getWest() < a.box[2] && b.getNorth() > a.box[1] && b.getSouth() < a.box[3]; });
+    var gap = cellGap(seen), some = seen.some(function (a) { return a.files.indexOf('cell') >= 0 && got[a.id + '/cell'] !== 'here'; });
+    el.textContent = 'What carriers report · 4G data' + (gap ? ' · No data yet for ' + gap : '') + (some ? ' · Not all loaded: zoom in' : '');
+  }
+  map.on('moveend', cellWords);
+  map.on('idle', cellWords);                    // files that came in since
+  document.addEventListener('bcm:layers', cellWords);
   // What the carriers report at a spot, in words. "Not loaded" and "none reported" must never look the same.
   function cellAt(at) {
     var g = GROUPS.filter(function (x) { return x.id === 'cell'; })[0];
     if (!g.on || !AREAS) return '';
     var here = AREAS.filter(function (a) { return a.files.indexOf('cell') >= 0 && at.lng >= a.box[0] && at.lng <= a.box[2] && at.lat >= a.box[1] && at.lat <= a.box[3]; });
-    if (!here.length) return 'not on this map here';
+    if (!here.length) return 'no data for this place yet, so unknown';
     if (!here.some(function (a) { return got[a.id + '/cell'] === 'here'; })) return 'not loaded yet, so unknown';
     var f = ((held.cell && held.cell.features) || []).filter(function (x) { return x.geometry.coordinates.some(function (p) { return inside(p, at.lng, at.lat); }); })[0];
     var p = f ? f.properties : {};
     var has = Object.keys(CELL).filter(function (c) { return p[c]; });
-    if (!has.length) return 'none reported';
+    var gap = cellGap(here);
+    if (!has.length) return gap ? 'unknown here: no data yet for ' + gap : 'none reported';
     return has.map(function (c) { return CELL[c] + (p[c] === 2 ? '' : ' (outdoors only)'); }).join(', ') + '. Reported by the carriers, not measured.';
   }
 
@@ -1100,7 +1119,7 @@
         machine(el, 'moto', 'Motorcycles', 'listed');
       }
       row(el, 'Limit', p.note);
-      if (p.by) row(el, 'Source', p.by + '. Not meant for finding your way.');
+      if (p.by) row(el, 'Source', p.by + '. For information only: it does not prove the trail is open.');
       if (p.motor) row(el, 'Note', 'Ask the ' + (p.by ? 'land manager' : 'BLM office') + ' for current rules, seasons and vehicle width.');
     } else if (s === 'roads_added') {
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');

@@ -280,6 +280,9 @@ def parking_and_boats(sites):
                 for k in ("status", "boat", "on", "season", "toilets", "fee"):
                     if p.get(k) and not twin.get(k):
                         twin[k] = p[k]
+                sleds = re.search(r"(Not for|For) snowmobiles[^.]*\. ", p.get("note") or "")
+                if sleds and p["icon"] == "siteSno" and "snowmobiles" not in (twin.get("note") or ""):
+                    twin["note"] = sleds[0] + (twin.get("note") or "")
     grid = {}
     motor = [f for f in roads.load("mvum_trails")] + [f for f in roads.load("trails") if f["properties"].get("motor")]
     for f in motor:

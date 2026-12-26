@@ -219,7 +219,7 @@ class Records:
                     add([kind, p.get("name") or p.get("id") or "", p.get("symbol", ""), p.get("car", ""), p.get("motorcycle", ""), p.get("atv", "")], f["geometry"], p.get("id") if kind == "R" else "")
             for f in layer("trails", area):
                 p = f["properties"]
-                if p.get("motor") and not p.get("wilderness"):
+                if p.get("motor") and not p.get("wilderness") and not p.get("by"):       # by: a state's list, for information only: no proof of access
                     add(["B", p.get("name", ""), p.get("use", ""), p.get("note", "")], f["geometry"])
             for f in layer("roads_added", area):
                 p = f["properties"]

@@ -94,14 +94,15 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `"states"` picks an area's sources; `"shown_as"` says under which states the list of places shows it when that differs.
   - Idaho land held in trust (most of Fort Hall) is marked "OTHER / BIA" in BLM Idaho's records; Montana's land source has no tribal entry, so BLM's national map fills it in. Idaho National Laboratory is "access restricted": the planner warns there as on military land.
   - Motor route records are missing, not closed, for the Nez Perce side (`grangeville`, `craigmountain`, `elkcity`, `riggins`, `warren`, `selway`) and for Beaverhead-Deerlodge roads. 27 Idaho counties have no public parcels here.
-- Washington (26 Dec 2026): 56 squares listed in `areas.py`, none built yet. Its sources, with their terms and what was left out, are at the top of `tools/washington.py`.
-  - Start `make_area.py` with `~/.cache/trailcheat/venv/bin/python`: `washington.py` needs shapely. It cuts the land records at the state line, because BLM Oregon's list holds Washington's too.
-  - East of -117.05 the ground belongs to Idaho's squares: `lewiston` and `craigmountain` need `"WA"` added to their states (Clarkston, Asotin, the Snake's west bank), and `priestriver` holds Newport.
-  - The state trail records say "not intended to be used for route-finding": they are a record only, and on national forest land the MVUM decides about motors. The MVUM has almost no roads for the
-    Okanogan-Wenatchee National Forest (8 in all, 323 trails): add it to the warning. Many trails there that the state lists for motorcycles are drawn as plain trails.
-  - "Tribal land" is the reservation's outer line, so towns inside one are shaded too (the Puyallup Reservation covers part of Tacoma).
-  - Before the first square goes live: imagery for Washington and the map's limits in `js/map.js` (OSIP stops at the Oregon line), the MVUM warning, the credits in `map.html` and `index.html`
-    (Washington DNR, Fish and Wildlife, State Parks, RCO, the state's parcels, Wilderness Connect), and the FCC's three Washington files for cell coverage.
+- Washington (26 Dec 2026): 56 areas, 137 in all; `lewiston` and `craigmountain` also use Washington's sources (Clarkston, Asotin). Sources, terms and what was left out: top of `tools/washington.py` (needs shapely: use the venv Python).
+  - It cuts the land records at the state line, because BLM Oregon's list holds Washington's too. `priestriver` still holds Newport.
+  - The state's trail list is "not intended to be used for route-finding": its records carry `by`. "What are you driving?" shows them dashed (never green) and `build_routes.py` never takes them as proof of access.
+    On national forest land the MVUM decides. It has almost no roads for the Okanogan-Wenatchee National Forest: keep the warning.
+  - USGS lists water trails (boat routes) and the line of the Lewis and Clark journey among its trails: `fetch_trails.py` leaves them out.
+  - "Tribal land" is the reservation's outer line, so towns inside one are shaded too (part of Tacoma).
+  - Parcels of 10 acres or more, to about 3 feet (`"big"` in `geom()`): finer lines made one area 19 MB. Photo: NAIP 2023, 2 ft (`naip3`).
+  - No cell coverage yet: the FCC's three Washington files are not here.
+  - A route can have three seasons (`01/01-03/31,07/01-08/14,12/01-12/31`): `js/ride.js` and `check_area.py` read up to three.
 - `data/` holds source GeoJSON (WGS84). `python3 tools/build_layers.py` writes the trimmed
   files the site loads from `layers/`. Edit `data/`, rerun the tool, commit both.
 - Visitors' phones must not query agency servers for vector layers. Fetch once, simplify,

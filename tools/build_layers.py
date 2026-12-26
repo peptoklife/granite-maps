@@ -140,6 +140,8 @@ def geom(g, fine=False, moved=False):
         c = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
         c = [line(x, 0.6, 6) for x in c]
         return {"type": g["type"], "coordinates": c[0] if g["type"] == "LineString" else c}
+    if fine == "big":                     # a whole state's parcels of 10 acres or more, 200,000 of them: to about 3 feet, or a phone carries megabytes for nothing
+        return {"type": "Polygon", "coordinates": [r for r in (line(r, 1.0, 5) for r in g["coordinates"]) if len(r) > 3]}
     if fine:                              # property lines: keep every corner, to about 4 inches
         return {"type": "Polygon", "coordinates": [line(r, 0.3, 6) for r in g["coordinates"]]}
     t, c = g["type"], g["coordinates"]
@@ -355,7 +357,7 @@ def main():
             if not ft.get("geometry"):
                 continue
             g = nearby(ft["geometry"], name)
-            g = sound(geom(g, name == "tax_lots", ft.get("moved"))) if g else None
+            g = sound(geom(g, name == "tax_lots" and ("big" if str((ft.get("properties") or {}).get("county")).startswith(("washington", "utah")) else True), ft.get("moved"))) if g else None
             if not g:
                 continue
             p = ft.get("properties") or {}

@@ -314,7 +314,7 @@ def extent(r, box, bounds, point=False, geographic=False):
     slack = .02 if point else .32 if r.layer in ("wilderness", "roads_added", "places") else .06
     if geographic and .02 < far <= 8:
         r.look("USGS search point outside box, check MultiPoint selection")
-    elif r.layer != "wilderness" and (away > max(.1, 2*slack) or far > max(.2, 2*reach)):   # a wilderness is kept whole, with all its parts
+    elif r.layer not in ("wilderness", "lakes") and (away > max(.1, 2*slack) or far > max(.2, 2*reach)):   # a wilderness and a long lake are kept whole
         r.fail("coordinates far outside box")
     elif away > slack or far > reach:
         r.look("coordinates beyond usual margin")

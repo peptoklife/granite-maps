@@ -81,7 +81,7 @@ def towers(slug, osm):
     """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
     path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
     lifts = json.loads(read(path))
-    osm = osm or next((p for p in (os.path.join(ROOT, "..", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
+    osm = osm or next((p for p in (os.path.join(ROOT, "workshop", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
     if not osm:
         raise SystemExit(f"no OpenStreetMap file found for {slug}: say where it is with --osm")
     every = json.loads(read(osm))["elements"]

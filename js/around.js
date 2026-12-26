@@ -108,7 +108,7 @@
     }, '#2b2118'],
     ['mvum', 'mvum_roads', function (p) { return [/^[34]$/.test(p.symbol) ? L.mvumHighway : /^1[12]$/.test(p.symbol) ? L.mvumSpecial : L.mvumAll, 2, p.seasonal]; }, '#241a10'],
     ['mvum', 'mvum_trails', function (p) {
-      return [/^([78]|1[67])$/.test(p.symbol) ? L.mvumTrail50 : /^(9|10)$/.test(p.symbol) ? L.mvumMoto : L.mvumSpecial, 2, p.seasonal];
+      return [/^[56]$/.test(p.symbol) ? L.mvumAll : /^([78]|1[67])$/.test(p.symbol) ? L.mvumTrail50 : /^(9|10)$/.test(p.symbol) ? L.mvumMoto : L.mvumSpecial, 2, p.seasonal];
     }, '#241a10'],
     ['trails', 'trails', function (p) { return p.wilderness ? [L.trailWilderness, 2] : p.motor ? [L.trailMotor, 1.8] : [L.trailOther, 1.5, 1]; }, '#fff']
   ];

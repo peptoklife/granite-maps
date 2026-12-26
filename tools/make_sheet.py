@@ -545,7 +545,7 @@ class Sheet:
             s = p.get("symbol")
             if kind == "r":
                 return L["mvumHighway"] if s in ("3", "4") else L["mvumSpecial"] if s in ("11", "12") else L["mvumAll"]
-            return L["mvumTrail50"] if s in ("7", "8", "16", "17") else L["mvumMoto"] if s in ("9", "10") else L["mvumSpecial"]
+            return L["mvumAll"] if s in ("5", "6") else L["mvumTrail50"] if s in ("7", "8", "16", "17") else L["mvumMoto"] if s in ("9", "10") else L["mvumSpecial"]
 
         def seasonal(p):
             return any(p.get(k) and p[k] != "01/01-12/31" for k in ("car", "motorcycle", "atv"))

@@ -10,7 +10,7 @@ window.LEGEND =
   "roadClosed":      { "color": "#ff291f", "dash": true,  "label": "Closed road (Forest Service level 1, or BLM)" },
   "roadUnclear":     { "color": "#ffed26", "dash": true,  "label": "High-clearance road, public access not confirmed" },
   "roadOther":       { "color": "#edd19e", "dash": false, "label": "Other road or street (county, town, private), status unknown" },
-  "mvumAll":         { "color": "#ff8000", "dash": false, "label": "Road: all vehicles" },
+  "mvumAll":         { "color": "#ff8000", "dash": false, "label": "Road or trail: all vehicles" },
   "mvumHighway":     { "color": "#4080ff", "dash": false, "label": "Road: highway-legal vehicles only" },
   "mvumTrail50":     { "color": "#bf66ff", "dash": false, "label": "Trail: 50 inches wide or less" },
   "mvumMoto":        { "color": "#ff40b3", "dash": false, "label": "Trail: motorcycles only" },

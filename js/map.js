@@ -697,7 +697,7 @@
     mvum: function () {
       src('mvum_roads'); src('mvum_trails');
       var rc = ['match', ['get', 'symbol'], ['3', '4'], L.mvumHighway, ['11', '12'], L.mvumSpecial, L.mvumAll];
-      var tc = ['match', ['get', 'symbol'], ['7', '8', '16', '17'], L.mvumTrail50, ['9', '10'], L.mvumMoto, L.mvumSpecial];
+      var tc = ['match', ['get', 'symbol'], ['5', '6'], L.mvumAll, ['7', '8', '16', '17'], L.mvumTrail50, ['9', '10'], L.mvumMoto, L.mvumSpecial];
       var w = ['interpolate', ['linear'], ['zoom'], 9, 1.2, 12, 2.4, 15, 4, 18, 7];
       var yes = ['==', ['get', 'seasonal'], true], no = ['!=', ['get', 'seasonal'], true];
       [['mvum_roads', rc, 'mvr'], ['mvum_trails', tc, 'mvt']].forEach(function (d) {

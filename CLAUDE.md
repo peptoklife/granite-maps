@@ -145,6 +145,9 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   Each new resort goes in `SKI` in `js/map.js`. Its worker (`ski/<slug>-sw.js`) reaches only its own page;
   like `sw.js`, never delete one that has been published. It needs the same MapLibre as the site (4.7.1). Each resort needs the owner's yes, and so does any PDF. The owner made the Bogus Basin PDF free (release `ski-v1`, never in the repository): import with `--pdf <its address>` or its buttons vanish. `.vercelignore` must keep the slash in `/data`: without it the ski data is not published.
   Keep: unofficial, follow ski patrol, ropes and signs; credits to OpenStreetMap (run and lift data stays under the ODbL), USGS / USDA NAIP, Meta / World Resources Institute.
+- Card over a ski area (`js/ski.js`, 25 Dec 2026, asked for by the owner): shows when the middle of the map is inside a resort's box, with "3D ski map", the PDF when the
+  resort has a free one, and Ski / Trails & roads / Both. Ski is chosen November to April, otherwise trails and roads. It only filters lines wholly inside the resort (`within`); main roads always stay.
+  Lifts are red with cross-ties and "Lift:" names; runs have downhill arrows (checked against elevations; none under 20 ft of drop). The choice is not stored.
 - Compass (`js/compass.js`, 25 Dec 2026): one button. In 3D a tap turns north up and a double tap looks straight down (again: tilts back),
   as the owner asked. On the flat map, touch devices only, a tap shows the way the device faces (iPhones ask permission first). North is always up on the flat map: it never turns with the phone. An arrow on the location dot shows the way the visitor faces. Readings are
   corrected from magnetic to true north on the device, from a curve fitted to NOAA's World Magnetic Model 2025 (38 to 50 N, 125 to 104 W);

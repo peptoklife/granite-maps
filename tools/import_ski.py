@@ -70,6 +70,51 @@ CHAIRS = [("map.addImage(k, canvas(48, 48, function (g) { g.drawImage(icons[k], 
           ("'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.7, 16, 1.1], 'icon-allow-overlap'", "'icon-size': ['interpolate', ['linear'], ['zoom'], 11.5, 0.36, 12.5, 0.48, 14, 0.7, 16, 0.95], 'icon-allow-overlap'", 1)]
 
 
+def towers(slug, osm):
+    """Give each lift in ski/<slug> its real towers, in the order of its line. They are marked one by one in OpenStreetMap."""
+    path = os.path.join(ROOT, "ski", slug, "data", "lifts.geojson")
+    lifts = json.loads(read(path))
+    osm = osm or next((p for p in (os.path.join(ROOT, "..", d, "resorts", slug, "data", "osm.json") for d in ("ski-maps-overnight", "ski-maps")) if os.path.exists(p)), None)
+    if not osm:
+        raise SystemExit(f"no OpenStreetMap file found for {slug}: say where it is with --osm")
+    every = json.loads(read(osm))["elements"]
+    pylons = {e["id"]: [round(e["lon"], 6), round(e["lat"], 6)] for e in every if e["type"] == "node" and (e.get("tags") or {}).get("aerialway") == "pylon"}
+    ways = {e["id"]: e for e in every if e["type"] == "way"}
+    count = 0
+    for f in lifts["features"]:
+        f["properties"].pop("towers", None)
+        way, line = ways.get(f["properties"].get("osm_id")), f["geometry"]["coordinates"]
+        if not way:
+            continue
+        up = [pylons[n] for n in way["nodes"] if n in pylons]
+        def far(a, b):
+            return ((a[0] - b[0]) * 0.72) ** 2 + (a[1] - b[1]) ** 2
+        if len(up) > 1 and far(up[0], line[0]) > far(up[-1], line[0]):
+            up.reverse()
+        # One tower on a long lift is a map half made: better none than a cable that sags through the hill
+        if len(up) > 1 or (up and len(line) <= 4):
+            f["properties"]["towers"] = up
+            count += 1
+    write(json.dumps(lifts, ensure_ascii=False, separators=(",", ":")), path)
+    print(f"{slug}: {count} of {len(lifts['features'])} lifts hang from their real towers")
+
+
+def renew(slug):
+    """A new version for a page's worker when any file it keeps has changed: the shared code changes for all of them at once."""
+    path = os.path.join(ROOT, "ski", f"{slug}-sw.js")
+    sw = re.sub(rf"'shell-{slug}-[0-9a-f]{{12}}'", f"'shell-{slug}-VERSION'", read(path), count=1)
+    h = hashlib.sha256()
+    for u in json.loads(re.search(r"FILES = (\[.*?\]);", sw, re.S)[1]):
+        with open(os.path.join(ROOT, u.replace("%20", " ").lstrip("/") + ("index.html" if u.endswith("/") else "")), "rb") as f:
+            h.update(u.encode() + f.read())
+    h.update(sw.encode())
+    write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), path)
+
+
+def published():
+    return sorted(d for d in os.listdir(os.path.join(ROOT, "ski")) if os.path.exists(os.path.join(ROOT, "ski", d, "index.html")))
+
+
 def chair_svg(n):
     w = 13 * n + 11
     riders = "".join(f'<circle cx="{12 + 13 * i}" cy="16" r="3.9"/><rect x="{7.5 + 13 * i}" y="20.8" width="9" height="10" rx="3"/>' for i in range(n))
@@ -104,11 +149,22 @@ def write(text, *p):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("source")
+    ap.add_argument("source", nargs="?")
+    ap.add_argument("--osm", help="the resort's OpenStreetMap file, if it is not in the ski project")
+    ap.add_argument("--towers", action="store_true", help="no import: give the pages already here their real lift towers and the newest cable code")
     ap.add_argument("--pdf")
     ap.add_argument("--mb", type=int)
     a = ap.parse_args()
+    if a.towers:
+        shutil.copy(os.path.join(ROOT, "tools", "ski_cable.js"), os.path.join(ROOT, "ski", "app", "js", "cable.js"))
+        for d in published():
+            towers(d, None)
+        for d in published():
+            renew(d)
+        return
     src = a.source
+    if not src:
+        ap.error("say which finished page to bring in")
     html = read(src, "index.html")
     slug = re.search(r'data-base="/([a-z0-9-]+)/"', html).group(1)
     name = re.search(r"</a><span>([^<]+)</span></h1>", html).group(1)
@@ -173,6 +229,7 @@ def main():
     shutil.rmtree(out, ignore_errors=True)
     for k in ("data", "dem", "photo", "topo"):
         shutil.copytree(os.path.join(src, slug, k), os.path.join(out, k))
+    towers(slug, a.osm)
     write(html, out, "index.html")
     write(json.dumps({"name": f"{name} ski map, Trailcheat", "short_name": name, "start_url": at, "scope": f"/ski/{slug}", "display": "standalone",
                       "background_color": "#1f3a2b", "theme_color": "#1f3a2b",
@@ -202,6 +259,9 @@ def main():
               ("tools/build_site.py fills in", "tools/import_ski.py fills in", 1))
     h.update(sw.encode())
     write(swap(sw, ("VERSION'", h.hexdigest()[:12] + "'", 1)), ROOT, "ski", f"{slug}-sw.js")
+
+    for d in published():
+        renew(d)
 
     # For the main map: into the area the resort is in, beside any other resort there
     def features(n):

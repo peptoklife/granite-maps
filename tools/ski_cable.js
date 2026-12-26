@@ -1,5 +1,6 @@
 /* Lifts in the 3D view: cables in the air, not lines painted on the ground. tools/import_ski.py copies this into ski/app/js/.
-   A lift hangs in straight spans from tower to tower: a tower only where the ground would otherwise touch the cable.
+   A lift hangs in straight spans from tower to tower. Where OpenStreetMap has the real towers (properties.towers, put there by
+   tools/import_ski.py) the cable hangs from those, and they are drawn. Elsewhere a tower is put only where the ground would otherwise touch the cable.
    The line is as wide on screen near as far, and a chair with its riders hangs on it again and again. */
 (function () {
   'use strict';
@@ -19,7 +20,30 @@
         return far > 10 ? thin(a, k).slice(0, -1).concat(thin(k, b)) : [c[a], c[b]];
       })(0, c.length - 1);
     }
+    function flat(p) { var m = maplibregl.MercatorCoordinate.fromLngLat([p[0], p[1]], 0); return [(m.x - at.x) / unit, (m.y - at.y) / unit]; }
+    function floor(x, y) { return o.ground(new maplibregl.MercatorCoordinate(at.x + x * unit, at.y + y * unit, 0).toLngLat()); }
+    // From the real towers. How tall each one is, nobody mapped: the usual height (11 m and 7.5 m, times 1.5 as the hills are drawn), and more where the ground between two would come too close.
+    function real(f) {
+      var g = f.geometry.coordinates, chair = f.properties.seats, clear = chair ? 16 : 11, d = 0, i, k, pass, pts, low = [];
+      pts = [g[0]].concat(f.properties.towers, [g[g.length - 1]]).map(function (p, n, all) {
+        var q = flat(p), z = floor(q[0], q[1]);
+        return [q[0], q[1], z + (n && n < all.length - 1 ? clear : clear * 0.45), 0, z];
+      });
+      for (i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(len / 10);
+        for (k = 1; k < n; k++) low.push([i, k / n, floor(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) + clear * 0.55]);
+        b[3] = d += len;
+      }
+      for (pass = 0; pass < 6; pass++) low.forEach(function (s) {
+        var a = pts[s[0] - 1], b = pts[s[0]], t = s[1], miss = s[2] - (a[2] + (b[2] - a[2]) * t), ends = [s[0] > 1 ? 1 - t : 0, s[0] < pts.length - 1 ? t : 0];
+        if (miss <= 0.05 || (ends[0] ? 0 : t < 0.12) || (ends[1] ? 0 : 1 - t < 0.12)) return;      // beside a station the cable comes down: a bump there must not make the next tower a giant
+        var by = miss / (ends[0] * ends[0] + ends[1] * ends[1]);
+        a[2] = Math.max(a[2], Math.min(a[4] + 45, a[2] + by * ends[0])); b[2] = Math.max(b[2], Math.min(b[4] + 45, b[2] + by * ends[1]));
+      });
+      return { f: f, pts: pts, towers: pts.slice(1, -1), chair: chair && rows[chair] ? chair : 0 };
+    }
     function hang(f) {
+      if (f.properties.towers) return real(f);
       var p = plan(f), chair = f.properties.seats, clear = chair ? 11 : 1.5, pts = [], d = 0, i, k, n, len, x, y, z, hull = [];
       for (i = 1; i < p.length; i++) {
         len = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); n = Math.max(1, Math.ceil(len / 12));
@@ -78,6 +102,20 @@
     function build() {
       var cam = map.transform.cameraToCenterDistance, half = LINE / 2 + EDGE, size = scale(), near = 1e-3 * cam, seen = [];
       verts = [];
+      lifts.forEach(function (L) {                // towers first: the cables and chairs go over them
+        (L.towers || []).forEach(function (t) {
+          var top = clip(t), foot = clip([t[0], t[1], t[4]]);
+          if (top[3] < near || foot[3] < near) return;
+          var a = px(top), b = px(foot), tall = Math.hypot(a[0] - b[0], a[1] - b[1]), w = Math.max(1.2, Math.min(4.5, tall * 0.06)), arm = Math.max(4, Math.min(18, tall * 0.24)), l = top.slice(), r = top.slice();
+          if (tall < 9 || a[0] < -60 || a[0] > W + 60) return;
+          l[0] -= arm * 2 / W * l[3]; r[0] += arm * 2 / W * r[3];
+          [[1.3, 0.6, 0.012], [0, 0.1, 0.014]].forEach(function (k) {            // a pale rim, then the grey: seen against trees and against snow
+            var c = [k[1], (sheetH - 60) / sheetH, k[1] + 0.1, (sheetH - 30) / sheetH, 1];
+            quad(top, foot, w + k[0], 0, w + k[0], 0, k[2], c);
+            quad(l, r, 0, w * 0.8 + k[0], 0, w * 0.8 + k[0], k[2], c);
+          });
+        });
+      });
       lifts.forEach(function (L) {
         var c = L.pts.map(clip), i, a, b, p, q, len, nx, ny;
         for (i = 1; i < c.length; i++) {
@@ -135,8 +173,9 @@
       return Promise.all(need.map(function (n) {
         return new Promise(function (ok) { var im = new Image(); im.onload = function () { ok([n, im]); }; im.onerror = function () { ok(null); }; im.src = o.signs + 'lift-' + n + '.svg'; });
       })).then(function (all) {
-        all = all.filter(Boolean); sheetH = Math.max(1, all.length) * 84;
+        all = all.filter(Boolean); sheetH = (all.length + 1) * 84;          // the last row: the grey of the towers
         var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = sheetW; c.height = sheetH;
+        g.fillStyle = '#3d4650'; g.fillRect(0, sheetH - 84, sheetW / 2, 84); g.fillStyle = '#f4f6f8'; g.fillRect(sheetW / 2, sheetH - 84, sheetW / 2, 84);
         all.forEach(function (a, i) { rows[a[0]] = { w: a[1].naturalWidth, y: i * 84 }; g.drawImage(a[1], 0, i * 84, a[1].naturalWidth * 2, 80); });
         return c;
       });

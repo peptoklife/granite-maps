@@ -362,7 +362,7 @@
     var eye = new MutationObserver(function () { if (box.hidden) setTimeout(function () { if (B.pick) back(); }, 0); });
     eye.observe(box, { attributes: true, attributeFilter: ['hidden'] });
   });
-  $('plan-add-me').addEventListener('click', function () { B.whereAmI(function (r) { if (add({ lng: r.at[0], lat: r.at[1] }, 'Where I was')) look(); }); });
+  $('plan-add-me').addEventListener('click', function () { B.whereAmI(function (r) { if (!bar.hidden && add({ lng: r.at[0], lat: r.at[1] }, 'Where I was')) look(); }); });
   $('plan-add-marks').addEventListener('click', function () { go('marks'); });
   function listMarks() {
     var box = $('plan-marks-list');

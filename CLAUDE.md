@@ -196,6 +196,7 @@ they need fitting to the photo area by area, as was done for the Granite 3x3.
   - `js/heights.js` reads the 3D view's height tiles on the device, only when climb or sun is opened. Works offline inside a saved area.
 - Plan a trip (`js/plan.js`, `js/plan-worker.js`, `tools/build_routes.py` -> `layers/<id>/routes.json`, 25 Dec 2026, the owner's ask): start, end and points between, one route along
   real roads and trails, saved trips, GPX, a link (`#trip=`, after the `#`), and following it with distances. Tools, "Plan a trip"; "Add to trip" in every popup.
+  - Built for all 32 areas on 25 Dec 2026: 0.04 to 1.1 MB an area, `boise` 1.5 MB (0.8 MB sent).
   - The roads are OpenStreetMap's, because they share points at junctions (the agencies' lines do not). The file is a derived database under the ODbL: keep the license line in it and in the credits.
     Forest Service (MVUM, level 1 closed) and BLM records are matched onto it by position, heading and road number; a match under 80 percent, or with another number, only warns. Run it LAST for an area (it reads
     that area's `mvum_*`, `trails`, `roads_added`, `land` and `wilderness`), then `--list` puts `routes` back in `areas.json` (`build_layers.py` also finds it by itself).

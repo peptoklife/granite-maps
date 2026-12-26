@@ -76,7 +76,7 @@ def everything(url, fields, where="1=1", batch=40, **more):
     for n in range(4):
         ids = ask(url, returnIdsOnly="true", **box).get("objectIds") or []
         count = ask(url, returnCountOnly="true", **box).get("count")
-        if count is not None and len(ids) == count:
+        if count is not None and (len(ids) == count or n == 3 and len(ids) > count > 0):     # listing more than it counts loses nothing
             break
         time.sleep(3 + 5 * n)
     else:

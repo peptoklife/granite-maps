@@ -215,15 +215,19 @@ def main():
         import montana
         blm += [("closed" if p["closed"] else "other", "", g, {k: p[k] for k in ("name", "note") if p[k]})
                 for trail, p, g in montana.routes() if not trail]
+    dnr = []
+    if areas.WASHINGTON:
+        import washington
+        dnr = washington.roads()
     usgs = [("other", "", f["geometry"]) for f in arcgis(USGS, 0.14)]
     osm = [("other", "", {"type": "LineString", "coordinates": [(q["lon"], q["lat"]) for q in e["geometry"]]})
            for e in overpass(osm_q)
            # in the Boise metro box, town streets and driveways are left to the base map (areas.METRO)
-           if not ((areas.IDAHO or areas.MONTANA) and e.get("tags", {}).get("highway") in ("residential", "service")
+           if not ((areas.IDAHO or areas.MONTANA or areas.WASHINGTON) and e.get("tags", {}).get("highway") in ("residential", "service")
                    and areas.in_metro((e["geometry"][0]["lon"], e["geometry"][0]["lat"])))]
 
     out = []
-    for source, items in (("Forest Service", fs), ("BLM", blm), ("USGS", usgs), ("OpenStreetMap", osm)):
+    for source, items in (("Forest Service", fs), ("BLM", blm), ("Washington DNR", dnr), ("USGS", usgs), ("OpenStreetMap", osm)):
         miles = 0
         for kind, rid, g, *more in items:
             for line in parts(g):

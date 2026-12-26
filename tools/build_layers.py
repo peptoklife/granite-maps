@@ -24,7 +24,7 @@ KEEP = {
     "roads_added": ["kind", "id", "name", "note"],     # note: BLM's own words where it limits a route
     "mvum_roads": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
     "mvum_trails": ["id", "name", "symbol", "rule", "car", "motorcycle", "atv"],
-    "trails": ["name", "wilderness", "motor", "rating", "use", "note"],   # use: BLM Idaho's kind of motor trail
+    "trails": ["name", "wilderness", "motor", "rating", "use", "note", "by"],   # use: BLM Idaho's kind of motor trail; by: who lists it, when not BLM
     "wilderness": ["name"],
     "creeks": ["name"],
     "lakes": ["name"],

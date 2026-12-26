@@ -754,11 +754,15 @@
 
   // Cell coverage: for each carrier 2 = also in a moving vehicle, 1 = outdoors only, absent = nothing reported (tools/build_cell.py).
   var CELL = { v: 'Verizon', a: 'AT&T', t: 'T-Mobile' };
+  function cellLevel() {
+    var who = store.get('cell-who'), of = function (c) { return ['coalesce', ['get', c], 0]; };
+    return CELL[who] ? of(who) : ['max', of('v'), of('a'), of('t')];
+  }
   function cellShow() {
     if (!map.getLayer('cell-fill')) return;
-    var who = store.get('cell-who'), of = function (c) { return ['coalesce', ['get', c], 0]; };
-    var level = CELL[who] ? of(who) : ['max', of('v'), of('a'), of('t')];
-    map.setFilter('cell-fill', ['>', level, 0]);
+    var level = cellLevel();
+    window.BCM.limit('cell', 'cell-fill', ['>', level, 0]);
+    if (window.BCM.layers) { window.BCM.layers.apply(); window.BCM.layers.changed(); }
     map.setPaintProperty('cell-fill', 'fill-color', ['case', ['>=', level, 2], LEGEND.cell2.color, LEGEND.cell1.color]);
     map.setPaintProperty('cell-fill', 'fill-opacity', 0.38);
   }
@@ -802,6 +806,7 @@
       builders[id]();
       insertBefore = undefined;
       loaded[id] = true;
+      if (window.BCM && window.BCM.layers) window.BCM.layers.apply();      // js/layers.js: parts that are switched off
     }
     (groupLayers[id] || []).forEach(function (lid) {
       map.setLayoutProperty(lid, 'visibility', on ? 'visible' : 'none');
@@ -1055,7 +1060,7 @@
   }
   var ROAD_KIND = { main: LEGEND.roadMain.label, open: LEGEND.roadOpen.label, closed: LEGEND.roadClosed.label,
     unclear: LEGEND.roadUnclear.label, other: LEGEND.roadOther.label };
-  function describe(f, land) {
+  function describe(f, land, hiddenRoute) {
     var p = f.properties || {}, el = document.createElement('div');
     el.className = 'pop';
     var h = document.createElement('h3');
@@ -1087,6 +1092,7 @@
       h.textContent = p.name || (p.id ? 'Road ' + p.id : 'Road');
       row(el, 'Status', ROAD_KIND[p.kind] || ROAD_KIND.other);
       row(el, 'Limit', p.note);
+      if (hiddenRoute) row(el, 'Hidden', 'A motor vehicle route (MVUM) here is switched off in Layers. Its rule and dates decide, not this record.');
     } else if (s === 'tax_lots') {
       h.textContent = 'Private property';
       row(el, 'Note', 'Lines are approximate, not a survey.');
@@ -1553,7 +1559,9 @@
         (lot && { layer: { source: 'none' }, properties: {} });
       if (!top) return null;
     }
-    var node = describe(top, land);
+    // The same road can be a motor route whose part is switched off (js/layers.js): this road's own record must not stand in for its rule.
+    var hiddenRoute = top.layer.source === 'roads_added' && window.BCM.layers && window.BCM.layers.hiddenAt(e.lngLat).some(function (x) { return x.source.indexOf('mvum') === 0; });
+    var node = describe(top, land, hiddenRoute);
     var src = top.layer.source;
     if (node) { node._source = src; node._props = top.properties; }
     if (node && src !== 'tax_lots' && src !== 'wilderness' && src !== 'land' && src !== 'none') {
@@ -1585,9 +1593,7 @@
     cb.id = 'sw-' + g.id;
     cb.checked = g.on;
     cb.addEventListener('change', function () {
-      g.on = cb.checked;
-      store.set('layer:' + g.id, g.on ? '1' : '0');
-      if (ready) setGroup(g.id, g.on);   // otherwise the load handler applies it
+      window.BCM.setGroup(g.id, cb.checked);
     });
     var name = document.createElement('span');
     name.textContent = g.label;
@@ -1629,6 +1635,7 @@
     ul.className = 'samples';
     g.samples.forEach(function (s) {
       var li = document.createElement('li');
+      li.dataset.key = s.key;
       var sw;
       if (s.icon) {
         sw = badge(s.key, 44);
@@ -1944,7 +1951,7 @@
       var p = SHEETS.filter(function (x) { return x.set === 'ski-v1' && x.name.indexOf(s.name) === 0; })[0];
       return { id: s.id, name: s.name, at: s.at, box: s.box, snotel: s.snotel, zone: s.zone, station: s.station, report: s.report, pdf: p && RELEASE + p.set + '/' + p.file, mb: p && p.mb };
     }),
-    width50: WIDTH50, ask: ask, layers: groupLayers, sample: function (key) { return sampleLine(S(key)); },
+    width50: WIDTH50, drawn: groupLayers, cellLevel: cellLevel, ask: ask, sample: function (key) { return sampleLine(S(key)); },
     embed: EMBED, busy: false, actions: [], bars: {}, lines: {}, addMark: addMark, flatBounds: flatBounds, firstOverlay: firstOverlay,
     src: src, held: function (name) { return held[name] && held[name].features; },
     letGo: function (name) { var g = groupOf(name); if (g && !g.on) delete wanted[name]; },
@@ -1974,7 +1981,7 @@
       g.on = on;
       store.set('layer:' + id, on ? '1' : '0');
       $('sw-' + id).checked = on;
-      if (ready) setGroup(id, on);
+      if (ready) setGroup(id, on);         // otherwise the load handler applies it
     }
   };
 

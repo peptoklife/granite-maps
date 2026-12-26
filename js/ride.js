@@ -48,7 +48,7 @@
     var motor = ['all', ['==', ['get', 'motor'], true], ['!=', ['get', 'wilderness'], true], ['!', ['in', ['coalesce', ['get', 'note'], ''], ['literal', shut]]]];
     var note = ['coalesce', ['get', 'note'], ''];
     return { roads: ['all', ['!=', ['get', 'kind'], 'closed'], ['!', ['in', note, ['literal', shut]]]], agency: agency, blm: motor.concat([['in', ['coalesce', ['get', 'use'], ''], ['literal', uses]]]),
-      unsure: kind === 'car' ? false : motor.concat([kind === 'utv' ? ['any', ['!', ['has', 'use']], ['==', ['get', 'use'], 'ATV trail']] : ['!', ['has', 'use']]]) };
+      unsure: kind === 'car' ? ['literal', false] : motor.concat([kind === 'utv' ? ['any', ['!', ['has', 'use']], ['==', ['get', 'use'], 'ATV trail']] : ['!', ['has', 'use']]]) };
   }
   var W = ['interpolate', ['linear'], ['zoom'], 9, 2, 12, 3.4, 15, 5, 18, 8], CASE = ['interpolate', ['linear'], ['zoom'], 9, 3.6, 12, 6, 15, 8, 18, 12];
   function layers() {
@@ -72,9 +72,10 @@
     layers();
     var f = filters();
     ['', '-case', '-name'].forEach(function (e) {
-      map.setFilter('ride-roads' + e, f.agency); map.setFilter('ride-trails' + e, f.agency); map.setFilter('ride-blm' + e, f.blm);
+      B.limit('ride', 'ride-roads' + e, f.agency); B.limit('ride', 'ride-trails' + e, f.agency); B.limit('ride', 'ride-blm' + e, f.blm);
     });
-    map.setFilter('ride-unsure', f.unsure); map.setFilter('ride-unsure-case', f.unsure);
+    B.limit('ride', 'ride-unsure', f.unsure); B.limit('ride', 'ride-unsure-case', f.unsure);
+    B.layers.apply();                         // a part switched off in Layers stays off here too
     map.getLayersOrder().forEach(function (id) {
       if (id.indexOf('ride-') === 0) map.setLayoutProperty(id, 'visibility', 'visible');
       else if (ROUTES.test(id) && map.getLayoutProperty(id, 'visibility') !== 'none') { if (hid.indexOf(id) < 0) hid.push(id); map.setLayoutProperty(id, 'visibility', 'none'); }
@@ -91,6 +92,7 @@
     $('ride-legend').hidden = false;
     $('ride-key').hidden = bike;
     $('ride-unsure-key').hidden = kind === 'car';
+    B.layers.changed();
   }
   function folded(yes) {                     small = yes;   // once chosen, a small card at the top leaves the map and its buttons free
     if (yes) $('top-bars').appendChild(bar); else document.body.appendChild(bar);
@@ -116,6 +118,7 @@
     ROADS.concat(WILD).forEach(function (id) { B.limit('ride', id, null); });
     showRoutes();
     ['mvum_roads', 'mvum_trails', 'trails'].forEach(function (s) { B.letGo(s); });
+    B.layers.changed();
   }
   function showRoutes() {                    // our green lines away, the map's own routes back
     map.getLayersOrder().forEach(function (id) { if (id.indexOf('ride-') === 0) map.setLayoutProperty(id, 'visibility', 'none'); });

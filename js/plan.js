@@ -344,10 +344,12 @@
   };
 
   // ---- Ways to add a point
-  var NAMED = { sites: '', lakes: '', trails: 'On ', roads_added: 'On ' };
+  var NAMED = { sites: '', lakes: '', trails: 'On ', roads_added: 'On ' }, TOP = ['sites', 'trails', 'roads_added', 'lakes'];
   map.on('click', function (e) {
     if (!adding) return;
-    var near = B.ask([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], map.getLayersOrder().reverse()).filter(function (f) { return f.source in NAMED && f.properties.name; })[0];
+    var near = B.ask([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], map.getLayersOrder()).concat(B.layers.hiddenAt(e.lngLat, 11))
+      .filter(function (f) { return f.source in NAMED && f.properties.name; })
+      .sort(function (a, b) { return TOP.indexOf(a.source) - TOP.indexOf(b.source); })[0];      // a part switched off in Layers still gives its name
     if (add(e.lngLat, near ? NAMED[near.source] + near.properties.name : '')) show();
   });
   $('plan-add-tap').addEventListener('click', function () { tapping(true); show(); $('plan-tap-done').focus(); });

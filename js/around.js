@@ -119,7 +119,7 @@
     var e = view.eye, dy = KM / 111, dx = dy / Math.cos(e.lat * RAD), out = [];
     all.forEach(function (f) {
       var g = f.geometry;
-      if (!g) return;
+      if (!g || !B.layers.shows(name, f.properties || {})) return;      // its part is switched off (js/layers.js)
       (g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []).forEach(function (c) {
         if (!c.some(function (p) { return Math.abs(p[0] - e.lng) < dx && Math.abs(p[1] - e.lat) < dy; })) return;
         var at = [];
@@ -324,7 +324,8 @@
 
   window.addEventListener('resize', fit);
   window.addEventListener('online', function () { if (ground) request(); });
-  // Roads that load after the visitor arrived, or a switch that was changed.
+  document.addEventListener('bcm:layers', function () { near = {}; paint(); });
+  // Roads that load after the visitor arrived.
   map.on('idle', function () {
     if (ground && LINES.some(function (d) { var h = B.held(d[1]); return h && h.length && (!near[d[1]] || near[d[1]].all !== h); })) paint();
   });

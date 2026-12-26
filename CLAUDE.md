@@ -23,7 +23,7 @@ no charge. This repository is PUBLIC: everything committed here can be read by a
 
 ## Making a map sheet
 Sizes (the owner's plan, 25 Dec 2026): 24x24 mile sheets for everywhere on the map (topo: it stays sharp at that size; not built yet), 12x12 for OHV and
-other good riding areas, 3x3 only for places the owner picks.
+other good riding areas, 3x3 only for places the owner picks. No sheets over cities like Boise.
 Use the skill for its size: `map-3x3`, `map-6x6` or `map-12x12` (in `.claude/skills/`). They share
 the locked rules in `.claude/map-rules.md`; `tools/check_sheet.py` tests a finished sheet.
 `tools/fetch_roads.py` fills in roads from the Forest Service, USGS and OpenStreetMap.

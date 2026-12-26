@@ -32,6 +32,9 @@ HOSTS = ("https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/to
 def ask(body):
     w, s, e, n = areas.BOX
     q = f"[out:json][timeout:180][bbox:{s},{w},{n},{e}];{body}"
+    import osm_local
+    if osm_local.ready():
+        return osm_local.answer(q)
     for n in range(8):                       # a busy public server: wait and ask again
         try:
             host = HOSTS[n % len(HOSTS)]

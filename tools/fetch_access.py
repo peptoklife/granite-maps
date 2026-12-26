@@ -100,8 +100,8 @@ def main():
         elif t.get("leisure") == "marina":
             add(at, name or "Marina", "siteBoat", osm.NOTE, boat="Marina")
         elif t.get("amenity") == "parking":
-            if OHV.search(name) or "atv" in t or "ohv" in t:
-                add(at, name, "siteOhv", osm.NOTE)
+            if OHV.search(name or "") or "atv" in t or "ohv" in t:
+                add(at, name or "OHV parking", "siteOhv", osm.NOTE)
         else:
             rv = t["tourism"] == "caravan_site"
             fee = {"yes": "Fee charged", "no": "No fee"}.get(t.get("fee"), "")
